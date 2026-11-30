@@ -1474,7 +1474,7 @@ export const en: Dictionary = {
     },
     title: "Competitive programming contest",
     problems: "Problems",
-    problemsLead: "A problem is Accepted when every test passes, for full points. Every wrong submission takes points off your team.",
+    problemsLead: "Each problem scores by the share of tests passed, and your best submission counts. Accepted means every test passed, for full points.",
     level: "Level {level}",
     points: "{points} points",
     solved: "Solved",
