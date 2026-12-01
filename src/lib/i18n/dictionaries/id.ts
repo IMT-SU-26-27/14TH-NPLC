@@ -1669,7 +1669,7 @@ export const id = {
       },
       time_limit_exceeded: {
         title: "Melebihi batas waktu",
-        description: "Program terlalu lambat dan dihentikan setelah melewati batas waktu soal.",
+        description: "Program terlalu lambat dan dihentikan setelah melewati batas waktu untuk bahasamu (Java 2×, Python 5× batas soal).",
         causes: ["Kompleksitas algoritma terlalu besar untuk ukuran input, misalnya O(n²) saat n = 100.000.", "Loop yang tidak pernah berhenti.", "Program menunggu input yang tidak pernah datang, misalnya membaca lebih banyak baris dari yang diberikan."],
         fixes: ["Hitung kompleksitas: sekitar 10⁸ operasi sederhana per detik adalah batas aman.", "Gunakan struktur data yang lebih cepat (sorting, prefix sum, hash map, binary search).", "Percepat input/output: sys.stdin di Python, ios::sync_with_stdio(false) di C++, BufferedReader di Java."],
       },

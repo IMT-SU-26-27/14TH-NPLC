@@ -1668,7 +1668,7 @@ export const en: Dictionary = {
       },
       time_limit_exceeded: {
         title: "Time limit exceeded",
-        description: "The program was too slow and was stopped after the problem's time limit.",
+        description: "The program was too slow and was stopped after the time limit for your language (Java 2×, Python 5× the problem's limit).",
         causes: ["The algorithm's complexity is too high for the input size, for example O(n²) when n = 100,000.", "A loop that never ends.", "The program waits for input that never comes, for example reading more lines than were given."],
         fixes: ["Estimate the complexity: about 10⁸ simple operations per second is the safe limit.", "Use faster data structures (sorting, prefix sums, hash maps, binary search).", "Speed up input/output: sys.stdin in Python, ios::sync_with_stdio(false) in C++, BufferedReader in Java."],
       },
