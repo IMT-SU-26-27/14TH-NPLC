@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
-import { BellRingIcon, SmartphoneIcon } from "lucide-react";
+import { BellRingIcon } from "lucide-react";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -34,15 +34,13 @@ function isDismissed() {
 }
 
 // Nudge, while a team waits for its review, to turn on notifications for the result. Hidden once they turn them on or
-// block them. On an iPhone browser tab push needs the site on the Home Screen first, so the nudge explains that instead.
+// block them, and where push can't be turned on here (an iPhone Safari tab): the review email covers those teams.
 export function PushPrompt() {
   const { t } = useI18n();
   const push = usePushNotifications();
   const [dismissed, setDismissed] = useState(isDismissed);
 
-  const needsInstall = push.support === "needs-install";
-  const undecided = push.support === "supported" && !push.subscribed && push.permission === "default";
-  if (dismissed || !(needsInstall || undecided)) return null;
+  if (dismissed || push.support !== "supported" || push.subscribed || push.permission !== "default") return null;
 
   function dismiss() {
     try {
@@ -61,17 +59,14 @@ export function PushPrompt() {
 
   return (
     <Alert>
-      {needsInstall ? <SmartphoneIcon /> : <BellRingIcon />}
-      <AlertTitle>{t(needsInstall ? "push.installTitle" : "push.promptTitle")}</AlertTitle>
+      <BellRingIcon />
+      <AlertTitle>{t("push.promptTitle")}</AlertTitle>
       <AlertDescription>
-        {needsInstall && <p>{t("push.install")}</p>}
         <div className="mt-2 flex flex-wrap gap-2">
-          {!needsInstall && (
-            <Button size="sm" onClick={enable} disabled={push.busy}>
-              {push.busy && <Spinner />}
-              {t("push.turnOn")}
-            </Button>
-          )}
+          <Button size="sm" onClick={enable} disabled={push.busy}>
+            {push.busy && <Spinner />}
+            {t("push.turnOn")}
+          </Button>
           <Button size="sm" variant="ghost" onClick={dismiss}>
             {t("push.notNow")}
           </Button>
