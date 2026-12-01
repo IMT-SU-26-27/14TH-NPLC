@@ -1843,10 +1843,10 @@ export const id = {
   email: {
     acceptedSubject: "Pendaftaran tim diterima",
     acceptedBody:
-      "Halo, tim {team}!\n\nPendaftaran timmu di {competition} sudah diterima. Login ke website 14th NPLC, lalu buka Dashboard untuk melihat link grup WhatsApp peserta dan informasi selanjutnya:\n{url}\n\nSalam,\nPanitia 14th NPLC",
+      "Halo, {team}!\n\nPendaftaran timmu di {competition} sudah diterima. Login ke website 14th NPLC, lalu buka Dashboard untuk melihat link grup WhatsApp peserta dan informasi selanjutnya:\n{url}\n\nSalam,\nPanitia 14th NPLC",
     rejectedSubject: "Pendaftaran tim ditolak",
     rejectedBody:
-      "Halo, tim {team}!\n\nPendaftaran timmu di {competition} belum bisa kami terima.\nAlasan: {reason}\n\nLogin ke website 14th NPLC, lalu buka Dashboard untuk melihat apa yang perlu diperbaiki:\n{url}\n\nSalam,\nPanitia 14th NPLC",
+      "Halo, {team}!\n\nPendaftaran timmu di {competition} belum bisa kami terima.\nAlasan: {reason}\n\nLogin ke website 14th NPLC, lalu buka Dashboard untuk melihat apa yang perlu diperbaiki:\n{url}\n\nSalam,\nPanitia 14th NPLC",
     footer: "Email ini dikirim otomatis, mohon tidak dibalas.",
   },
   validation: {
