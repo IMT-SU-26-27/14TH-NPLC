@@ -210,6 +210,7 @@ cp .env.local.example .env.local
 | `JUDGE0_AUTH_TOKEN` | The `AUTHN_TOKEN` configured in Judge0's `judge0.conf` | CP contest |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Generate once with `pnpm exec web-push generate-vapid-keys`. **The private key is secret, server only.** Optional: without them the notification switch is hidden. | web push |
 | `VAPID_SUBJECT` | A contact for push services: `mailto:you@example.com` or an `https://` URL | web push |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | The Gmail noreply account Supabase Auth uses (`smtp.gmail.com`, port 465, a Gmail App Password). **`SMTP_PASS` is secret, server only.** Optional and production only: without them no email is sent. | team review emails |
 
 Never commit `.env` / `.env.local`; they are git-ignored. Only `.env.local.example` is tracked.
 

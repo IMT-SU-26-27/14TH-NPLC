@@ -13,6 +13,7 @@ import { deleteAsset, privateAssetUrl } from "@/lib/cloudinary/server";
 import { proofFileNames } from "@/lib/proof-file-name";
 import { registrationsXlsx } from "@/lib/registrations-xlsx";
 import { notifyRegistrationReviewed } from "@/lib/push/notify";
+import { originFromHeaders } from "@/lib/request-origin";
 import { databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
 import { localePath } from "@/lib/i18n/config";
 import { getRequestLocale } from "@/lib/i18n/server";
@@ -42,13 +43,18 @@ export async function reviewRegistration(_prev: FormState, formData: FormData): 
 
   const { registrationId, status, rejectionReason } = parsed.data;
   const supabase = await createSupabaseServerClient();
+  const { data: before } = await supabase.from("registrations").select("status").eq("id", registrationId).maybeSingle();
   const { error } = await supabase
     .from("registrations")
     .update({ status, rejection_reason: status === "rejected" ? rejectionReason : null })
     .eq("id", registrationId);
   if (error) return errorState(databaseErrorMessage(error));
 
-  if (status === "accepted" || status === "rejected") after(() => notifyRegistrationReviewed(registrationId));
+  // Saving "accepted" again sends nothing; a rejection always goes out, as the reason may have changed.
+  if (status === "rejected" || (status === "accepted" && before?.status !== "accepted")) {
+    const origin = originFromHeaders(await headers());
+    after(() => notifyRegistrationReviewed(registrationId, origin));
+  }
   updateTag(COMPETITIONS_TAG);
   refresh();
   return successState(
