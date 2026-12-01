@@ -1367,14 +1367,6 @@ export const id = {
     toReviewBody: "{team} · {competition} menunggu pemeriksaan.",
     memberJoinedTitle: "Anggota baru di tim",
     memberJoinedBody: "{name} bergabung dengan {team}.",
-    contestStartedTitle: "Lomba dimulai",
-    contestStartedBody: "{competition} sudah dimulai. Buka soal sekarang.",
-    contestResumedTitle: "Lomba dilanjutkan",
-    contestResumedBody: "{competition} dilanjutkan. Waktu jeda tidak mengurangi durasi lomba.",
-    contestPausedTitle: "Lomba dijeda",
-    contestPausedBody: "{competition} dijeda oleh panitia. Tunggu di ruang tunggu.",
-    contestEndedTitle: "Lomba selesai",
-    contestEndedBody: "{competition} sudah selesai. Hasil akhir akan diumumkan oleh panitia.",
   },
   // Team review emails: sent in Indonesian, then English, in one email.
   email: {

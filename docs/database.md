@@ -224,9 +224,8 @@ Sent from Server Actions with `after()`, so the user never waits for them (`src/
 | Admin accepts or rejects a team | Every member of that team |
 | New team registered, or a proof re-sent after a rejection | Every admin |
 | Someone joins with the team code | The team leader |
-| Contest started, paused, resumed or ended | Every member of every accepted team in that competition |
 
-Each device gets the text in the language it subscribed with. Needs `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`; without them nothing is sent and the switch on `/profile` is hidden. Participants turn it on from the Profile switch or the dashboard prompt (`PARTICIPANT_PUSH_ENABLED` in `src/lib/push/config.ts`), which shows only while a team awaits review and never in an iPhone Safari tab, where push needs the site on the Home Screen first.
+Contest start, pause and end are not pushed (decided 1 Dec 2026): participants are on the contest page, which updates through Realtime. Each device gets the text in the language it subscribed with. Needs `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`; without them nothing is sent and the switch on `/profile` is hidden. Participants turn it on from the Profile switch or the dashboard prompt (`PARTICIPANT_PUSH_ENABLED` in `src/lib/push/config.ts`), which shows only while a team awaits review and never in an iPhone Safari tab, where push needs the site on the Home Screen first.
 
 **Email.** When an admin accepts or rejects a team, every member also gets one email (Indonesian, then English) that points to the dashboard, sent from the app with `SMTP_*` (the same Gmail account Supabase Auth uses). Saving "accepted" again sends nothing; saving a rejection always does. Without `SMTP_HOST`, `SMTP_USER` and `SMTP_PASS` nothing is sent.
 
