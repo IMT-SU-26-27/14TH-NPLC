@@ -1663,7 +1663,7 @@ export const en: Dictionary = {
       wrong_answer: {
         title: "Wrong answer",
         description: "The program ran to the end, but its output differs from the correct answer.",
-        causes: ["The algorithm isn't right yet, or it misses an edge case (n = 0, n = 1, negative numbers, all values equal).", "The output format differs: missing or extra spaces or lines, letter case, number of decimal places.", "Extra text such as \"Answer:\" or an input prompt such as \"Enter n:\"."],
+        causes: ["The algorithm isn't right yet, or it misses an edge case (n = 0, n = 1, negative numbers, all values equal).", "The output format differs: missing or extra spaces or lines, or decimals that aren't precise enough.", "Extra text such as \"Answer:\" or an input prompt such as \"Enter n:\"."],
         fixes: ["Print only the answer, exactly like the sample output.", "Test edge cases yourself and compare with a hand calculation.", "Watch the value limits: results above 2³¹ need long long (C++) or long (Java)."],
       },
       time_limit_exceeded: {
