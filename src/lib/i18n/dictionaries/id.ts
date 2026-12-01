@@ -1475,7 +1475,7 @@ export const id = {
     },
     title: "Kontes competitive programming",
     problems: "Soal",
-    problemsLead: "Soal diterima (Accepted) jika semua test lulus dan bernilai penuh. Setiap kiriman yang salah mengurangi skor tim.",
+    problemsLead: "Skor tiap soal mengikuti jumlah test yang lulus, dan yang dihitung kiriman terbaikmu. Accepted berarti semua test lulus dan dapat poin penuh.",
     level: "Level {level}",
     points: "{points} poin",
     solved: "Selesai",
