@@ -24,4 +24,10 @@ export const serverEnvSchema = publicEnvSchema.extend({
   JUDGE0_AUTH_TOKEN: z.string().min(1),
   VAPID_PRIVATE_KEY: z.string().min(1).optional().catch(undefined),
   VAPID_SUBJECT: vapidSubject.optional().catch(undefined),
+  // Team review emails, optional like push: without the SMTP values nothing is sent and reviews still work.
+  SMTP_HOST: z.string().trim().min(1).optional().catch(undefined),
+  SMTP_PORT: z.coerce.number().int().positive().default(465).catch(465),
+  SMTP_USER: z.string().trim().min(1).optional().catch(undefined),
+  SMTP_PASS: z.string().min(1).optional().catch(undefined),
+  SMTP_FROM: z.string().trim().min(1).optional().catch(undefined),
 });

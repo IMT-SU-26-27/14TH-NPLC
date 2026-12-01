@@ -1363,7 +1363,7 @@ export const en: Dictionary = {
     acceptedTitle: "Registration accepted",
     acceptedBody: "{team} is officially registered for {competition}.",
     rejectedTitle: "Registration rejected",
-    rejectedBody: "{team} ({competition}): {reason}. Open your dashboard to upload a new payment proof.",
+    rejectedBody: "{team} ({competition}): {reason}. Open your dashboard to see what to fix.",
     newRegistrationTitle: "New registration",
     proofResubmittedTitle: "Payment proof resubmitted",
     toReviewBody: "{team} · {competition} is waiting for review.",
@@ -1377,6 +1377,15 @@ export const en: Dictionary = {
     contestPausedBody: "{competition} was paused by the committee. Wait in the waiting room.",
     contestEndedTitle: "Contest ended",
     contestEndedBody: "{competition} has ended. The committee will announce the final results.",
+  },
+  email: {
+    acceptedSubject: "Registration accepted",
+    acceptedBody:
+      "Hi, team {team}!\n\nYour team's registration for {competition} has been accepted. Sign in to the 14th NPLC website and open your Dashboard for the participants' WhatsApp group link and next steps:\n{url}\n\nRegards,\nThe 14th NPLC Committee",
+    rejectedSubject: "Registration rejected",
+    rejectedBody:
+      "Hi, team {team}!\n\nWe couldn't accept your team's registration for {competition} yet.\nReason: {reason}\n\nSign in to the 14th NPLC website and open your Dashboard to see what to fix:\n{url}\n\nRegards,\nThe 14th NPLC Committee",
+    footer: "This email was sent automatically. Please do not reply.",
   },
   validation: {
     rallyPostName: "Post name must be 2-80 characters",

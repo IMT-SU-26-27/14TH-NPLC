@@ -1,9 +1,13 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { sendPushToUsers } from "@/lib/push/server";
+import { sendEmail } from "@/lib/email/server";
+import { localePath } from "@/lib/i18n/config";
+import { getT } from "@/lib/i18n/get-dictionary";
 import type { CpSessionStatus } from "@/types/cp";
+import type { Locale } from "@/types/i18n";
 
-// The events that send a push. Each is run with after() from a Server Action, so the user
+// The events that send a push (and, for team reviews, an email). Each is run with after() from a Server Action, so the user
 // never waits for it, and logs instead of throwing so a push failure can't break the action.
 
 async function safely(name: string, run: () => Promise<unknown>) {
@@ -18,7 +22,7 @@ async function loadTeam(registrationId: string) {
   const admin = createSupabaseAdminClient();
   const { data } = await admin
     .from("registrations")
-    .select("id, team_name, status, rejection_reason, leader_id, competition:competitions ( name ), members:registration_members ( user_id )")
+    .select("id, team_name, status, rejection_reason, leader_id, competition:competitions ( name ), members:registration_members ( user_id, email )")
     .eq("id", registrationId)
     .maybeSingle();
   return data;
@@ -30,21 +34,39 @@ async function adminIds() {
   return (data ?? []).map((p) => p.id);
 }
 
-// Accepted or rejected by an admin: every member of the team.
-export function notifyRegistrationReviewed(registrationId: string) {
+// Accepted or rejected by an admin: a push and one email (Indonesian, then English) to every member of the team.
+// `origin` is the site's public origin, for the dashboard link in the email.
+export function notifyRegistrationReviewed(registrationId: string, origin: string) {
   return safely("registration reviewed", async () => {
     const team = await loadTeam(registrationId);
     if (!team || (team.status !== "accepted" && team.status !== "rejected")) return;
-    await sendPushToUsers(
-      team.members.map((m) => m.user_id),
-      {
-        title: team.status === "accepted" ? "push.acceptedTitle" : "push.rejectedTitle",
-        body: team.status === "accepted" ? "push.acceptedBody" : "push.rejectedBody",
-        params: { team: team.team_name, competition: team.competition?.name ?? "", reason: team.rejection_reason ?? "" },
-        url: "/dashboard",
-        tag: `registration-${team.id}`,
-      },
-    );
+    const accepted = team.status === "accepted";
+    const params = { team: team.team_name, competition: team.competition?.name ?? "", reason: team.rejection_reason ?? "" };
+
+    await Promise.all([
+      safely("registration reviewed push", () =>
+        sendPushToUsers(
+          team.members.map((m) => m.user_id),
+          {
+            title: accepted ? "push.acceptedTitle" : "push.rejectedTitle",
+            body: accepted ? "push.acceptedBody" : "push.rejectedBody",
+            params,
+            url: "/dashboard",
+            tag: `registration-${team.id}`,
+          },
+        ),
+      ),
+      safely("registration reviewed email", () => {
+        const tr = (key: string, lang: Locale) => getT(lang)(key, { ...params, url: `${origin}${localePath(lang, "/dashboard")}` });
+        const subject = accepted ? "email.acceptedSubject" : "email.rejectedSubject";
+        const body = accepted ? "email.acceptedBody" : "email.rejectedBody";
+        return sendEmail({
+          to: team.members.map((m) => m.email),
+          subject: `${tr("meta.siteName", "id")}: ${tr(subject, "id")} · ${tr(subject, "en")}`,
+          text: [tr(body, "id"), tr(body, "en"), `${tr("email.footer", "id")}\n${tr("email.footer", "en")}`].join("\n\n----------\n\n"),
+        });
+      }),
+    ]);
   });
 }
 
