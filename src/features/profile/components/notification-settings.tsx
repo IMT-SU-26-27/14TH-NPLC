@@ -9,7 +9,7 @@ import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -66,7 +66,6 @@ export function NotificationSettings() {
             <Field orientation="horizontal">
               <FieldContent>
                 <FieldLabel htmlFor="push-switch">{t("push.thisDevice")}</FieldLabel>
-                <FieldDescription>{push.subscribed ? t("push.onDescription") : t("push.offDescription")}</FieldDescription>
               </FieldContent>
               <Switch id="push-switch" checked={push.subscribed} disabled={push.busy || blocked} onCheckedChange={toggle} />
             </Field>

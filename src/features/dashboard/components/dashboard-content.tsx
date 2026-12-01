@@ -35,6 +35,8 @@ export async function DashboardContent({ lang, searchParams }: DashboardContentP
   // An accepted Rally team sees its QR and the leaderboard only once the admin has started the session.
   const rallyTeam = teams.find((item) => item.status === "accepted" && item.competition.type === "logic");
   const rallyStatus = rallyTeam ? (await getRallySession(rallyTeam.competition.id)).status : null;
+  // Push is offered for the review result only, so the prompt goes once every team is accepted.
+  const awaitingReview = teams.some((item) => item.status !== "accepted");
 
   return (
     <div className="space-y-5">
@@ -54,7 +56,7 @@ export async function DashboardContent({ lang, searchParams }: DashboardContentP
         </Alert>
       )}
 
-      {pushEnabledFor(user.role) && <PushPrompt hasTeams={teams.length > 0} />}
+      {pushEnabledFor(user.role) && awaitingReview && <PushPrompt />}
 
       {/* No realtime here (the server has 2 cores): the page refreshes when the tab is opened again, or by hand. */}
       {teams.length > 0 && (

@@ -8,30 +8,43 @@ import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import type { PushPromptProps } from "@/types/push";
 
 const DISMISS_KEY = "nplc:push-prompt-dismissed";
+// "Not now" hides the prompt for a week, and after the third time for good (the Profile switch stays).
+const ASK_AGAIN_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_DISMISSALS = 3;
 
-function readDismissed() {
+function readDismissals(): { count: number; at: number } {
   try {
-    return typeof window !== "undefined" && window.localStorage.getItem(DISMISS_KEY) === "1";
+    const value: unknown = JSON.parse(window.localStorage.getItem(DISMISS_KEY) ?? "null");
+    if (value && typeof value === "object" && "count" in value && "at" in value) {
+      return { count: Number(value.count) || 0, at: Number(value.at) || 0 };
+    }
+    // Before the weekly re-ask the key held "1".
+    return { count: value === 1 ? 1 : 0, at: 0 };
   } catch {
-    return false;
+    return { count: 0, at: 0 };
   }
 }
 
-// One-time nudge for team members who haven't decided on notifications yet. Hidden once they turn
-// them on, block them, or press "Not now"; the switch on the profile page stays available.
-export function PushPrompt({ hasTeams }: PushPromptProps) {
+function isDismissed() {
+  if (typeof window === "undefined") return false;
+  const { count, at } = readDismissals();
+  return count >= MAX_DISMISSALS || Date.now() - at < ASK_AGAIN_MS;
+}
+
+// Nudge, while a team waits for its review, to turn on notifications for the result. Hidden once they turn them on or
+// block them, and where push can't be turned on here (an iPhone Safari tab): the review email covers those teams.
+export function PushPrompt() {
   const { t } = useI18n();
   const push = usePushNotifications();
-  const [dismissed, setDismissed] = useState(readDismissed);
+  const [dismissed, setDismissed] = useState(isDismissed);
 
-  if (!hasTeams || dismissed || push.support !== "supported" || push.subscribed || push.permission !== "default") return null;
+  if (dismissed || push.support !== "supported" || push.subscribed || push.permission !== "default") return null;
 
   function dismiss() {
     try {
-      window.localStorage.setItem(DISMISS_KEY, "1");
+      window.localStorage.setItem(DISMISS_KEY, JSON.stringify({ count: readDismissals().count + 1, at: Date.now() }));
     } catch {
       // Private mode: the prompt just comes back next visit.
     }
@@ -49,7 +62,6 @@ export function PushPrompt({ hasTeams }: PushPromptProps) {
       <BellRingIcon />
       <AlertTitle>{t("push.promptTitle")}</AlertTitle>
       <AlertDescription>
-        <p>{t("push.promptDescription")}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           <Button size="sm" onClick={enable} disabled={push.busy}>
             {push.busy && <Spinner />}
