@@ -5,6 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/data/auth";
 import { Judge0Error, runOnJudge0, verdictFor } from "@/lib/judge0/server";
+import { languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { readDeviceId } from "@/lib/team-device";
 import { codeSubmissionSchema } from "@/lib/validations/cp";
 import type { ActionResult } from "@/types";
@@ -20,7 +21,7 @@ async function judge(input: CodeSubmissionInput, problem: JudgeProblem, cases: J
       sourceCode: input.sourceCode,
       language: input.language,
       stdin: c.input,
-      cpuTimeLimitSeconds: problem.time_limit_ms / 1000,
+      cpuTimeLimitSeconds: languageTimeLimitMs(problem.time_limit_ms, input.language) / 1000,
       memoryLimitKb: problem.memory_limit_kb,
     })),
   );
