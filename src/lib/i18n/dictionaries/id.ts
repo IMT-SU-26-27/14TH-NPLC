@@ -1824,7 +1824,7 @@ export const id = {
     acceptedTitle: "Pendaftaran diterima",
     acceptedBody: "{team} resmi terdaftar di {competition}.",
     rejectedTitle: "Pendaftaran ditolak",
-    rejectedBody: "{team} ({competition}): {reason}. Buka dashboard untuk mengunggah bukti pembayaran baru.",
+    rejectedBody: "{team} ({competition}): {reason}. Buka dashboard untuk melihat yang perlu diperbaiki.",
     newRegistrationTitle: "Pendaftaran baru",
     proofResubmittedTitle: "Bukti pembayaran dikirim ulang",
     toReviewBody: "{team} · {competition} menunggu pemeriksaan.",
@@ -1838,6 +1838,16 @@ export const id = {
     contestPausedBody: "{competition} dijeda oleh panitia. Tunggu di ruang tunggu.",
     contestEndedTitle: "Lomba selesai",
     contestEndedBody: "{competition} sudah selesai. Hasil akhir akan diumumkan oleh panitia.",
+  },
+  // Team review emails: sent in Indonesian, then English, in one email.
+  email: {
+    acceptedSubject: "Pendaftaran tim diterima",
+    acceptedBody:
+      "Halo, {team}!\n\nPendaftaran timmu di {competition} sudah diterima. Login ke website 14th NPLC, lalu buka Dashboard untuk melihat link grup WhatsApp peserta dan informasi selanjutnya:\n{url}\n\nSalam,\nPanitia 14th NPLC",
+    rejectedSubject: "Pendaftaran tim ditolak",
+    rejectedBody:
+      "Halo, {team}!\n\nPendaftaran timmu di {competition} belum bisa kami terima.\nAlasan: {reason}\n\nLogin ke website 14th NPLC, lalu buka Dashboard untuk melihat apa yang perlu diperbaiki:\n{url}\n\nSalam,\nPanitia 14th NPLC",
+    footer: "Email ini dikirim otomatis, mohon tidak dibalas.",
   },
   validation: {
     rallyPostName: "Nama pos harus 2-80 karakter",
