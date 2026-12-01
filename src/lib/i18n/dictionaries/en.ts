@@ -1381,10 +1381,10 @@ export const en: Dictionary = {
   email: {
     acceptedSubject: "Registration accepted",
     acceptedBody:
-      "Hi, team {team}!\n\nYour team's registration for {competition} has been accepted. Sign in to the 14th NPLC website and open your Dashboard for the participants' WhatsApp group link and next steps:\n{url}\n\nRegards,\nThe 14th NPLC Committee",
+      "Hi, {team}!\n\nYour team's registration for {competition} has been accepted. Sign in to the 14th NPLC website and open your Dashboard for the participants' WhatsApp group link and next steps:\n{url}\n\nRegards,\nThe 14th NPLC Committee",
     rejectedSubject: "Registration rejected",
     rejectedBody:
-      "Hi, team {team}!\n\nWe couldn't accept your team's registration for {competition} yet.\nReason: {reason}\n\nSign in to the 14th NPLC website and open your Dashboard to see what to fix:\n{url}\n\nRegards,\nThe 14th NPLC Committee",
+      "Hi, {team}!\n\nWe couldn't accept your team's registration for {competition} yet.\nReason: {reason}\n\nSign in to the 14th NPLC website and open your Dashboard to see what to fix:\n{url}\n\nRegards,\nThe 14th NPLC Committee",
     footer: "This email was sent automatically. Please do not reply.",
   },
   validation: {
