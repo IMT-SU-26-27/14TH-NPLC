@@ -1,10 +1,9 @@
 import type { CurrentUser } from "@/types/auth";
 
-// Web push for participants (dashboard prompt and the Profile switch). Off for the launch: it is not in design v86
-// (07 Dashboard, 12 Profile) and has not been tested end to end yet. Admins keep it, so they hear about new
-// payment proofs. With it off, participants never register the service worker or see a permission prompt; the
-// server still sends to whoever is subscribed, which is then only admins.
-export const PARTICIPANT_PUSH_ENABLED = false;
+// Web push for participants (dashboard prompt and the Profile switch). Off for the launch (not in design v86, untested end
+// to end); turned on 1 Dec 2026 so teams hear about reviews and contest start/pause without a WhatsApp reminder.
+// Browsers only allow push after the person taps "turn on" and grants permission, so it can never be on by default.
+export const PARTICIPANT_PUSH_ENABLED = true;
 
 export function pushEnabledFor(role: CurrentUser["role"]): boolean {
   return PARTICIPANT_PUSH_ENABLED || role === "admin";
