@@ -1,8 +1,6 @@
 "use server";
 
-import { after } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { notifyContestStatus } from "@/lib/push/notify";
 import { uuidSchema } from "@/lib/validations/admin";
 import type { ActionResult } from "@/types";
 
@@ -23,6 +21,5 @@ export async function finishContestIfTimeUp(competitionId: string): Promise<Acti
   const { data: ended, error } = await supabase.rpc("cp_finish_if_time_up", { p_competition_id: id.data });
   if (error) return { ok: false, message: "errors.generic" };
 
-  if (ended) after(() => notifyContestStatus(id.data, "ended", false));
   return { ok: true, data: { ended: !!ended } };
 }

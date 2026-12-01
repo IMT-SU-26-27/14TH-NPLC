@@ -4,7 +4,6 @@ import { sendPushToUsers } from "@/lib/push/server";
 import { sendEmail } from "@/lib/email/server";
 import { localePath } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n/get-dictionary";
-import type { CpSessionStatus } from "@/types/cp";
 import type { Locale } from "@/types/i18n";
 
 // The events that send a push (and, for team reviews, an email). Each is run with after() from a Server Action, so the user
@@ -96,28 +95,5 @@ export function notifyLeaderMemberJoined(registrationId: string, memberName: str
       params: { name: memberName, team: team.team_name },
       url: "/dashboard",
     });
-  });
-}
-
-// The admin started, paused, resumed or ended the contest: every member of every accepted team.
-export function notifyContestStatus(competitionId: string, status: CpSessionStatus, resumed: boolean) {
-  return safely("contest status", async () => {
-    if (status === "scheduled") return;
-    const admin = createSupabaseAdminClient();
-    const [{ data: competition }, { data: members }] = await Promise.all([
-      admin.from("competitions").select("name").eq("id", competitionId).maybeSingle(),
-      admin.from("registration_members").select("user_id, registration:registrations!inner ( status )").eq("competition_id", competitionId).eq("registration.status", "accepted"),
-    ]);
-    const key = status === "live" ? (resumed ? "contestResumed" : "contestStarted") : status === "paused" ? "contestPaused" : "contestEnded";
-    await sendPushToUsers(
-      (members ?? []).map((m) => m.user_id),
-      {
-        title: `push.${key}Title`,
-        body: `push.${key}Body`,
-        params: { competition: competition?.name ?? "" },
-        url: status === "live" ? "/cp" : "/cp/waiting",
-        tag: `contest-${competitionId}`,
-      },
-    );
   });
 }
