@@ -25,10 +25,6 @@ export type PushPayload = {
 // "off": the server has no VAPID keys, so push is not offered at all.
 export type PushSupport = "checking" | "off" | "unsupported" | "needs-install" | "supported";
 
-export type PushPromptProps = {
-  hasTeams: boolean;
-};
-
 export type PushNotificationsState = {
   support: PushSupport;
   permission: NotificationPermission | null;
