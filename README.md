@@ -7,7 +7,7 @@ Registration website and online competitive programming contest for the 14th Nat
 - Accepted competitive programming teams compete on `/cp`: a waiting room that opens when the admin starts the contest, problems judged by Judge0, and a live leaderboard.
 - Bilingual: Bahasa Indonesia (default, `/id/...`) and English (`/en/...`).
 
-**Team member running it on your own laptop?** Follow [Setup cepat anggota tim (Windows)](#setup-cepat-anggota-tim-windows): no Docker, no Supabase account, no team secrets. The numbered steps further down are for setting up a real deployment.
+**Team member running it on your own laptop?** Follow [Setup cepat anggota tim (Windows)](#setup-cepat-anggota-tim-windows): no Docker and no Supabase account; the Koor Tech sends you the team's `.env.local`. The numbered steps further down are for setting up a real deployment.
 
 **Stack:** Next.js 16 (App Router, Cache Components) · Supabase (Postgres, Auth, Realtime) · Cloudinary · Judge0 · shadcn/ui · Tailwind CSS v4 · Zod · GSAP.
 
@@ -15,14 +15,14 @@ Registration website and online competitive programming contest for the 14th Nat
 
 ## Setup cepat anggota tim (Windows)
 
-Jalur utama untuk anggota tim yang ingin menjalankan web di laptop sendiri dan **menguji alur pendaftaran**: daftar akun, daftar tim, gabung tim, dan dasbor. Web jalan di laptopmu dan terhubung ke **Supabase DEV tim**.
+Jalur utama untuk anggota tim yang ingin menjalankan web di laptop sendiri: alur pendaftaran, dasbor, dan **kontes CP** (kirim kode, dinilai Judge0, papan peringkat). Web jalan di laptopmu dan terhubung ke **Supabase DEV tim** (`nplc-xiv-dev`) dan **Judge0 DEV**. Keduanya juga dipakai situs uji https://nplc14.vercel.app.
 
 Yang **tidak** perlu disiapkan:
 - Docker;
-- akun Supabase;
-- kunci rahasia tim.
+- akun Supabase, Supabase CLI, atau Judge0 sendiri;
+- akun Cloudinary sendiri.
 
-Yang dibutuhkan hanya **URL + anon key DEV dari Koor Tech** (lewat japri) dan akun Cloudinary gratis milikmu sendiri.
+Yang dibutuhkan hanya **file `.env.local` tim dari Koor Tech** (lewat japri). Isinya sudah lengkap.
 
 ### Prasyarat
 
@@ -31,7 +31,6 @@ Yang dibutuhkan hanya **URL + anon key DEV dari Koor Tech** (lewat japri) dan ak
 | Git | terbaru | `winget install Git.Git` | `git --version` |
 | Node.js | **22 LTS** (minimal 20.9) | `winget install OpenJS.NodeJS.LTS` | `node -v` |
 | pnpm | **10.17.0** | `corepack enable` | `pnpm -v` |
-| Cloudinary | akun gratis **milik sendiri** | daftar di [cloudinary.com](https://cloudinary.com) | — |
 
 Catatan pemasangan:
 - Setelah memasang Git atau Node, **tutup lalu buka lagi** PowerShell supaya perintah barunya dikenali.
@@ -52,16 +51,12 @@ Catatan pemasangan:
 2. **Buat `.env.local`:**
 
    ```powershell
-   Copy-Item .env.local.example .env.local
    notepad .env.local
    ```
 
-   Isi file itu:
-   - `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`: **minta ke Koor Tech lewat japri**, lalu tempel menggantikan nilai `isi-dari-koor`.
-   - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`: dari **akun Cloudinary milikmu**. Login di cloudinary.com, buka **Console → Settings** (ikon roda gigi) **→ API Keys**, lalu salin *Cloud name*, *API Key*, dan *API Secret*.
-   - **Sisanya biarkan apa adanya:** `SUPABASE_SERVICE_ROLE_KEY` dan `JUDGE0_*` sudah berisi dummy yang lolos validasi, dan baris VAPID tetap dikomentari.
+   Notepad menanyakan apakah file baru mau dibuat; pilih **Yes**. Tempel **seluruh isi** file env tim dari Koor Tech, lalu simpan. Pastikan nama file-nya persis `.env.local` (bukan `.env.local.txt`) dan letaknya di folder `14TH-NPLC`.
 
-   Simpan file-nya.
+   `.env.local.example` hanya contoh nama variabel untuk setup mandiri; anggota tim tidak perlu mengisinya.
 
 3. **Jalankan:**
 
@@ -75,6 +70,8 @@ Catatan pemasangan:
    1. Klik **Daftar** di header, lalu buat akun dengan data fiktif.
    2. Buka **Pilih lomba**, pilih lomba, isi form, unggah bukti bayar (gambar apa saja), lalu kirim.
    3. Buat akun kedua di jendela *Incognito*. Klik **Gabung tim** dan masukkan **kode tim** dari dasbor ketua.
+
+   **Uji kontes CP:** login sebagai `e2e-cp-04@nplc.test` (tim Byte Squad) dengan password `E2E_CP_PASSWORD` dari `.env.local`, lalu buka **http://localhost:3000/id/cp**. Akun `e2e-cp-01` sampai `e2e-cp-20` dibuat oleh seed kontes uji (lihat [docs/dev-seed-cp.md](docs/dev-seed-cp.md)); kalau kontesnya sudah selesai, minta Koor Tech menjalankan ulang seed. Satu tim hanya boleh aktif di satu browser: kalau muncul "Tim kamu sedang aktif di device lain", pakai akun `e2e-cp-NN` lain.
 
 5. **Berhenti:** tekan `Ctrl+C` di terminal `pnpm dev`.
 
@@ -109,10 +106,8 @@ Kalau kabel dicabut, ulangi `adb reverse`.
 
 | Fitur | Kenapa |
 |---|---|
-| Panel Admin (menerima tim, melihat bukti bayar, mengatur lomba) | Butuh akun admin di DEV. Tes admin dilakukan Koor di server tim. |
-| Melihat bukti bayar dari server tim | Bukti tersimpan di Cloudinary **milikmu**, jadi admin di server tim hanya melihat gambar kosong. Menerima atau menolak tim tetap bisa. |
-| Lupa sandi sampai selesai | Email terkirim, tetapi link di dalamnya membuka alamat web DEV (*Site URL*), bukan `localhost`. |
-| Kontes CP (menilai kode), akun LO, notifikasi push | Butuh kunci rahasia tim (service role, Judge0, VAPID), yang memang tidak dibagikan. |
+| Panel Admin (menerima tim, melihat bukti bayar, mengatur lomba, mulai kontes) | Butuh akun admin di DEV. Minta Koor Tech kalau tugasmu menyentuh halaman admin. |
+| Lupa sandi sampai selesai | Email terkirim, tetapi link di dalamnya membuka situs uji (https://nplc14.vercel.app), bukan `localhost`. |
 
 ### Troubleshooting
 
@@ -122,16 +117,18 @@ Kalau kabel dicabut, ulangi `adb reverse`.
 | *Port 3000 is in use* | Masih ada `pnpm dev` lain yang jalan. Tutup terminalnya, atau buka port yang tercetak (mis. 3001). Untuk HP, sesuaikan `adb reverse tcp:3001 tcp:3001`. |
 | `.env.local` sudah diubah tapi tidak berpengaruh | Hentikan `pnpm dev` (Ctrl+C) lalu jalankan lagi. Env hanya dibaca saat start. |
 | Error aneh setelah `git pull` (modul tidak ditemukan dsb.) | Jalankan `pnpm install`, lalu `pnpm dev` lagi. |
-| Upload bukti bayar gagal (mis. *cloud_name is disabled*, *Invalid API key*) | `CLOUDINARY_*` masih nilai contoh atau salah salin. Cek lagi di Console → Settings → API Keys, lalu restart `pnpm dev`. |
+| Upload bukti bayar gagal (mis. *cloud_name is disabled*, *Invalid API key*) | `CLOUDINARY_*` salah salin. Tempel ulang isi file env tim, lalu restart `pnpm dev`. |
+| Login `e2e-cp-NN` gagal, atau `/cp` bilang kontes sudah selesai | Seed kontes uji sudah habis waktunya atau di-reset. Minta Koor Tech menjalankan `pnpm seed:cp` lagi. |
 | Login gagal: "akun belum aktif" | Laporkan ke Koor: pengaturan "Confirm email" di DEV. |
 | HP tidak bisa membuka `localhost:3000` | Cek `adb devices` (harus `device`), ulangi `adb reverse tcp:3000 tcp:3000`, dan pastikan `pnpm dev` masih menyala. |
 
 ### Aturan
 
 - **Jangan commit `.env.local` atau `.env*` apa pun.** File-file itu sudah di-`.gitignore`, kecuali `.env.local.example`. Cek `git status` sebelum commit.
-- **Jangan bagikan URL atau anon key DEV di grup**, dokumen, atau screenshot. Koor memberikannya lewat japri.
+- **Jangan bagikan isi `.env.local` di grup**, dokumen, atau screenshot. Isinya termasuk kunci rahasia DEV (service role, Cloudinary, Judge0). Koor memberikannya lewat japri.
 - **Data uji harus fiktif:** nama, email, NISN, nomor WA, dan bukti bayar karangan. Jangan memakai data peserta asli.
-- **Setelah selesai tes, hapus akun dan tim ujimu**, atau laporkan email-nya ke Koor supaya dihapus. DEV dipakai bersama.
+- **DEV dipakai bersama** oleh semua anggota tim dan situs uji nplc14.vercel.app. Setelah selesai tes, hapus akun dan tim ujimu, atau laporkan email-nya ke Koor supaya dihapus. Jangan menghapus data orang lain.
+- **Kerja lewat branch dan PR.** Buat branch dari `staging` (`feature/...`, `fix/...`), lalu buka PR ke `staging`. Branch `main` dan `staging` dikunci: tidak bisa di-push langsung, dan hanya Koor yang bisa merge. Aturan lengkapnya ada di `CLAUDE.md`.
 
 ---
 
@@ -161,7 +158,7 @@ Untuk yang ingin database **sendiri**, misalnya untuk mencoba panel Admin. Kamu 
    update public.profiles set role = 'admin' where email = 'email-adminmu@example.com';
    ```
 
-6. Isi `.env.local` dari **Project Settings → API** project-mu: Project URL, `anon` key, dan `service_role` key ke `SUPABASE_SERVICE_ROLE_KEY`. Cloudinary tetap dari akunmu sendiri. Lalu jalankan `pnpm dev`.
+6. Mulai dari file env tim, lalu ganti tiga baris Supabase dengan nilai dari **Project Settings → API** project-mu: Project URL, `anon` key, dan `service_role` key ke `SUPABASE_SERVICE_ROLE_KEY`. Cloudinary dan Judge0 boleh tetap memakai nilai tim. Lalu jalankan `pnpm dev`.
 
 Catatan:
 - `pnpm sb link` menyimpan ref project di `supabase/.temp` (tidak ikut di-commit). Jangan pernah me-*link* ke project tim.
