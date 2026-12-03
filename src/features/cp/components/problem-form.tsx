@@ -18,6 +18,8 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Markdown } from "@/components/shared/markdown";
+import { TestCaseValueField } from "@/features/cp/components/test-case-value-field";
+import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
 import { CP_DIFFICULTIES, CP_ROUNDS } from "@/lib/validations/cp";
 import type { FieldErrors } from "@/types";
 import type { CpDifficulty, CpRound, ProblemFormProps } from "@/types/cp";
@@ -34,12 +36,24 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   const roundItems = CP_ROUNDS.map((value) => ({ value, label: t(`admin.cp.round.${value}`) }));
   const difficultyItems = CP_DIFFICULTIES.map((value) => ({ value, label: t(`cp.difficulty.${value}`) }));
   const tests = useTestCases(
-    (problem?.testCases ?? []).map((c) => ({ input: c.input, expectedOutput: c.expected_output, isSample: c.is_sample })),
+    (problem?.testCases ?? []).map((c) => ({
+      id: c.id,
+      input: c.input,
+      expectedOutput: c.expected_output,
+      inputKeptChars: c.inputChars,
+      outputKeptChars: c.outputChars,
+      isSample: c.is_sample,
+    })),
   );
 
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    // Pasted text this long would push the form past its 1 MB request limit: it has to come in as a .txt.
+    if (tests.cases.some((c) => c.input.length > TEST_CASE_INLINE_MAX_CHARS || c.expectedOutput.length > TEST_CASE_INLINE_MAX_CHARS)) {
+      toast.error(t("admin.cp.form.testTooLongToPaste"));
+      return;
+    }
     startTransition(async () => {
       const result = await saveProblem({
         id: problem?.id,
@@ -56,7 +70,16 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
         memoryLimitKb: Number(data.get("memoryLimitKb")),
         points: Number(data.get("points")),
         isPublished: published,
-        testCases: tests.cases.map(({ input, expectedOutput, isSample }) => ({ input, expectedOutput, isSample })),
+        testCases: tests.cases.map((c) => ({
+          id: c.id,
+          input: c.input,
+          expectedOutput: c.expectedOutput,
+          inputFile: c.inputFile?.publicId,
+          outputFile: c.outputFile?.publicId,
+          keepInput: c.inputKeptChars !== undefined,
+          keepOutput: c.outputKeptChars !== undefined,
+          isSample: c.isSample,
+        })),
       });
       if (result.ok) {
         setErrors({});
@@ -223,14 +246,27 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
                   </div>
                 </div>
                 <div className="grid gap-4 md:grid-cols-2">
-                  <Field>
-                    <FieldLabel htmlFor={`in-${c.key}`}>{t("admin.cp.form.input")}</FieldLabel>
-                    <Textarea id={`in-${c.key}`} value={c.input} onChange={(e) => tests.update(c.key, { input: e.target.value })} rows={4} className="min-h-24 font-mono text-xs" />
-                  </Field>
-                  <Field>
-                    <FieldLabel htmlFor={`out-${c.key}`}>{t("admin.cp.form.expectedOutput")}</FieldLabel>
-                    <Textarea id={`out-${c.key}`} value={c.expectedOutput} onChange={(e) => tests.update(c.key, { expectedOutput: e.target.value })} rows={4} className="min-h-24 font-mono text-xs" required />
-                  </Field>
+                  <TestCaseValueField
+                    id={`in-${c.key}`}
+                    label={t("admin.cp.form.input")}
+                    value={c.input}
+                    file={c.inputFile}
+                    keptChars={c.inputKeptChars}
+                    onText={(input) => tests.update(c.key, { input })}
+                    onFile={(inputFile) => tests.update(c.key, { inputFile, input: "", inputKeptChars: undefined })}
+                    onClear={() => tests.update(c.key, { inputFile: undefined, input: "", inputKeptChars: undefined })}
+                  />
+                  <TestCaseValueField
+                    id={`out-${c.key}`}
+                    label={t("admin.cp.form.expectedOutput")}
+                    value={c.expectedOutput}
+                    file={c.outputFile}
+                    keptChars={c.outputKeptChars}
+                    required
+                    onText={(expectedOutput) => tests.update(c.key, { expectedOutput })}
+                    onFile={(outputFile) => tests.update(c.key, { outputFile, expectedOutput: "", outputKeptChars: undefined })}
+                    onClear={() => tests.update(c.key, { outputFile: undefined, expectedOutput: "", outputKeptChars: undefined })}
+                  />
                 </div>
               </FieldGroup>
             ))}

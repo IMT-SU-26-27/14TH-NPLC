@@ -39,19 +39,19 @@ export function useCloudinaryUpload({ getSignature, maxBytes, accept }: UseCloud
       body.append("signature", s.signature);
       body.append("folder", s.folder);
       body.append("type", s.type);
-      body.append("allowed_formats", s.allowedFormats);
+      if (s.allowedFormats) body.append("allowed_formats", s.allowedFormats);
       body.append("use_asset_folder_as_public_id_prefix", String(s.useAssetFolderAsPublicIdPrefix));
 
       return await new Promise<CloudinaryUploadResult | null>((resolve) => {
         const xhr = new XMLHttpRequest();
-        xhr.open("POST", `https://api.cloudinary.com/v1_1/${s.cloudName}/image/upload`);
+        xhr.open("POST", `https://api.cloudinary.com/v1_1/${s.cloudName}/${s.resourceType}/upload`);
         xhr.upload.onprogress = (e) => {
           if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
         };
         xhr.onload = () => {
           const res = JSON.parse(xhr.responseText || "{}");
           if (xhr.status >= 200 && xhr.status < 300) {
-            resolve({ publicId: res.public_id, format: res.format });
+            resolve({ publicId: res.public_id, format: res.format, bytes: res.bytes });
           } else {
             setError(res.error?.message ?? "errors.uploadFailed");
             resolve(null);

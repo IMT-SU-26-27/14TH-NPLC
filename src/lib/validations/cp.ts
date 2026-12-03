@@ -21,11 +21,21 @@ export const codeSubmissionSchema = z.object({
     .refine((v) => new TextEncoder().encode(v).length <= 65536, "cp.errors.codeTooLong"),
 });
 
-export const testCaseSchema = z.object({
-  input: z.string().max(2_000_000),
-  expectedOutput: z.string().min(1, "validation.expectedOutput").max(2_000_000),
-  isSample: z.boolean(),
-});
+// A value is typed in (input / expectedOutput), an uploaded .txt (inputFile / outputFile, a Cloudinary public_id the
+// server reads), or, for a saved value too large to send back, kept as it is (keepInput / keepOutput, with id).
+export const testCaseSchema = z
+  .object({
+    id: z.uuid().optional(),
+    input: z.string().max(2_000_000),
+    expectedOutput: z.string().max(2_000_000),
+    inputFile: z.string().trim().min(1).max(255).optional(),
+    outputFile: z.string().trim().min(1).max(255).optional(),
+    keepInput: z.boolean().default(false),
+    keepOutput: z.boolean().default(false),
+    isSample: z.boolean(),
+  })
+  .refine((t) => t.expectedOutput.length > 0 || !!t.outputFile || t.keepOutput, { path: ["expectedOutput"], message: "validation.expectedOutput" })
+  .refine((t) => !(t.keepInput || t.keepOutput) || !!t.id, { path: ["id"], message: "errors.invalidRequest" });
 
 export const problemSchema = z.object({
   id: z.uuid().optional(),

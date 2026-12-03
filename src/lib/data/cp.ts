@@ -1,6 +1,7 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { CompetitionOption } from "@/types/admin";
+import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
 import type {
   AdminContest,
   AdminProblemDetail,
@@ -285,7 +286,17 @@ export async function getAdminProblem(problemId: string): Promise<AdminProblemDe
     .eq("id", problemId)
     .order("ordinal", { referencedTable: "cp_test_cases" })
     .maybeSingle();
-  return data as unknown as AdminProblemDetail | null;
+  const problem = data as unknown as AdminProblemDetail | null;
+  if (!problem) return null;
+  // A value too large to send back with the form stays in the database: the form shows its length and keeps it.
+  return {
+    ...problem,
+    testCases: problem.testCases.map((c) => ({
+      ...c,
+      ...(c.input.length > TEST_CASE_INLINE_MAX_CHARS ? { input: "", inputChars: c.input.length } : {}),
+      ...(c.expected_output.length > TEST_CASE_INLINE_MAX_CHARS ? { expected_output: "", outputChars: c.expected_output.length } : {}),
+    })),
+  };
 }
 
 const SUBMISSIONS_PAGE_SIZE = 30;
