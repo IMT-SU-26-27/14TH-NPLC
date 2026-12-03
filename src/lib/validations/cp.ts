@@ -48,6 +48,12 @@ export const problemSchema = z.object({
   inputFormat: z.string().trim().max(5000),
   outputFormat: z.string().trim().max(5000),
   constraints: z.string().trim().max(5000),
+  // English version, optional: empty fields fall back to the Indonesian text for readers in English.
+  titleEn: z.string().trim().max(120).default(""),
+  statementEn: z.string().trim().default(""),
+  inputFormatEn: z.string().trim().max(5000).default(""),
+  outputFormatEn: z.string().trim().max(5000).default(""),
+  constraintsEn: z.string().trim().max(5000).default(""),
   // At most 3 s: Python gets 5x (src/lib/cp/time-limit.ts), and Judge0 caps CPU time at 15 s.
   timeLimitMs: z.coerce.number().int().min(100, "validation.timeLimit").max(3000, "validation.timeLimit"),
   memoryLimitKb: z.coerce.number().int().min(16384, "validation.memoryLimit").max(512000, "validation.memoryLimit"),

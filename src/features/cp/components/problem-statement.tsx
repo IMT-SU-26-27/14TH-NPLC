@@ -8,9 +8,11 @@ import { INTL_LOCALE } from "@/lib/i18n/config";
 import { LANGUAGE_TIME_FACTOR } from "@/lib/cp/time-limit";
 import type { CpLanguage } from "@/types/cp";
 import type { ProblemStatementProps } from "@/types/cp";
+import { problemText, problemTitle } from "@/lib/cp/problem-text";
 
 export function ProblemStatement({ problem, lang }: ProblemStatementProps) {
   const t = getT(lang);
+  const text = problemText(problem, lang);
   const memory = problem.memory_limit_kb >= 1024 ? `${Math.round(problem.memory_limit_kb / 1024)} MB` : `${problem.memory_limit_kb} KB`;
   const seconds = new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: 2 });
   // Each language's own limit, e.g. "C++ 1 dtk, Java 2 dtk, Python 5 dtk".
@@ -22,7 +24,7 @@ export function ProblemStatement({ problem, lang }: ProblemStatementProps) {
     <Card>
       <CardHeader>
         <CardTitle className="text-lg">
-          {t("cp.level", { level: problem.level })} · {problem.title}
+          {t("cp.level", { level: problem.level })} · {problemTitle(problem, lang)}
         </CardTitle>
         <CardAction className="flex items-center gap-2">
           <DifficultyBadge difficulty={problem.difficulty} label={t(`cp.difficulty.${problem.difficulty}`)} />
@@ -31,11 +33,11 @@ export function ProblemStatement({ problem, lang }: ProblemStatementProps) {
       </CardHeader>
       <CardContent className="space-y-5">
         <p className="text-muted-foreground text-sm">{t("cp.limits", { time, memory })}</p>
-        <Markdown>{problem.statement}</Markdown>
+        <Markdown>{text.statement}</Markdown>
         {[
-          { title: t("cp.inputFormat"), body: problem.input_format },
-          { title: t("cp.outputFormat"), body: problem.output_format },
-          { title: t("cp.constraints"), body: problem.constraints },
+          { title: t("cp.inputFormat"), body: text.inputFormat },
+          { title: t("cp.outputFormat"), body: text.outputFormat },
+          { title: t("cp.constraints"), body: text.constraints },
         ]
           .filter((section) => section.body)
           .map((section) => (

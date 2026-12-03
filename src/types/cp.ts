@@ -106,7 +106,7 @@ export type CpAccessRow = {
   is_finalist: boolean;
 };
 
-export type ContestProblemListItem = Pick<CpProblem, "id" | "level" | "difficulty" | "title" | "points"> & {
+export type ContestProblemListItem = Pick<CpProblem, "id" | "level" | "difficulty" | "title" | "title_en" | "points"> & {
   // Net points on this problem (+points once solved, minus penalties); null when not tried yet.
   netPoints: number | null;
   wrongAttempts: number;
@@ -148,7 +148,23 @@ export type ContestContext = {
 
 export type ProblemView = Pick<
   CpProblem,
-  "id" | "competition_id" | "level" | "difficulty" | "title" | "statement" | "input_format" | "output_format" | "constraints" | "time_limit_ms" | "memory_limit_kb" | "points"
+  | "id"
+  | "competition_id"
+  | "level"
+  | "difficulty"
+  | "title"
+  | "statement"
+  | "input_format"
+  | "output_format"
+  | "constraints"
+  | "title_en"
+  | "statement_en"
+  | "input_format_en"
+  | "output_format_en"
+  | "constraints_en"
+  | "time_limit_ms"
+  | "memory_limit_kb"
+  | "points"
 > & {
   samples: Pick<CpTestCase, "id" | "ordinal" | "input" | "expected_output">[];
 };
@@ -189,7 +205,8 @@ export type LeaderboardRow = Pick<
 export type ProblemStatus = { solved: boolean; wrong: number };
 
 // A leaderboard column.
-export type LeaderboardProblem = Pick<CpProblem, "id" | "level" | "title">;
+// title_en is left out where only admins look (the admin leaderboard shows the Indonesian title).
+export type LeaderboardProblem = Pick<CpProblem, "id" | "level" | "title"> & Partial<Pick<CpProblem, "title_en">>;
 
 // ----- Contest foundation components (design v89) -----
 

@@ -31,6 +31,7 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   const [pending, startTransition] = useTransition();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [statement, setStatement] = useState(problem?.statement ?? "");
+  const [statementEn, setStatementEn] = useState(problem?.statement_en ?? "");
   const statementRef = useRef<HTMLTextAreaElement>(null);
 
   // Puts an uploaded image at the cursor, as a paragraph of its own.
@@ -78,6 +79,11 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
         inputFormat: String(data.get("inputFormat") ?? ""),
         outputFormat: String(data.get("outputFormat") ?? ""),
         constraints: String(data.get("constraints") ?? ""),
+        titleEn: String(data.get("titleEn") ?? ""),
+        statementEn,
+        inputFormatEn: String(data.get("inputFormatEn") ?? ""),
+        outputFormatEn: String(data.get("outputFormatEn") ?? ""),
+        constraintsEn: String(data.get("constraintsEn") ?? ""),
         timeLimitMs: Number(data.get("timeLimitMs")),
         memoryLimitKb: Number(data.get("memoryLimitKb")),
         points: Number(data.get("points")),
@@ -215,6 +221,51 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
                 <FieldLabel htmlFor="isPublished">{t("admin.cp.form.publish")}</FieldLabel>
                 <FieldDescription>{t("admin.cp.form.publishHint")}</FieldDescription>
               </FieldContent>
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("admin.cp.form.english")}</CardTitle>
+          <CardDescription>{t("admin.cp.form.englishLead")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup>
+            <Field data-invalid={!!errors.titleEn}>
+              <FieldLabel htmlFor="titleEn">{t("admin.cp.form.titleLabel")}</FieldLabel>
+              <Input id="titleEn" name="titleEn" defaultValue={problem?.title_en} maxLength={120} lang="en" />
+              <FieldError errors={fieldErrors(errors.titleEn)} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="statementEn">{t("admin.cp.form.statement")}</FieldLabel>
+              <Tabs defaultValue="write" className="gap-2">
+                <TabsList>
+                  <TabsTrigger value="write">{t("admin.cp.form.write")}</TabsTrigger>
+                  <TabsTrigger value="preview">{t("admin.cp.form.preview")}</TabsTrigger>
+                </TabsList>
+                <TabsContent value="write">
+                  <Textarea id="statementEn" lang="en" value={statementEn} onChange={(e) => setStatementEn(e.target.value)} rows={10} className="min-h-60 font-mono text-sm" />
+                </TabsContent>
+                <TabsContent value="preview" className="min-h-40 rounded-lg border p-4" lang="en">
+                  <Markdown>{statementEn}</Markdown>
+                </TabsContent>
+              </Tabs>
+            </Field>
+            <div className="grid gap-6 md:grid-cols-2">
+              <Field>
+                <FieldLabel htmlFor="inputFormatEn">{t("admin.cp.form.inputFormat")}</FieldLabel>
+                <Textarea id="inputFormatEn" name="inputFormatEn" lang="en" defaultValue={problem?.input_format_en} rows={3} />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor="outputFormatEn">{t("admin.cp.form.outputFormat")}</FieldLabel>
+                <Textarea id="outputFormatEn" name="outputFormatEn" lang="en" defaultValue={problem?.output_format_en} rows={3} />
+              </Field>
+            </div>
+            <Field>
+              <FieldLabel htmlFor="constraintsEn">{t("admin.cp.form.constraints")}</FieldLabel>
+              <Textarea id="constraintsEn" name="constraintsEn" lang="en" defaultValue={problem?.constraints_en} rows={2} />
             </Field>
           </FieldGroup>
         </CardContent>

@@ -17,6 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { TablePagination } from "@/components/shared/table-pagination";
 import { LeaderboardProblemCell } from "@/features/cp/components/leaderboard-problem-cell";
 import type { LeaderboardTableProps } from "@/types/cp";
+import { problemTitle } from "@/lib/cp/problem-text";
 
 const PAGE_SIZE = 10;
 
@@ -93,9 +94,9 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
               <TableHead className="w-12">{t("cp.rank")}</TableHead>
               <TableHead>{t("cp.team")}</TableHead>
               {problems.map((p) => (
-                <TableHead key={p.id} className="w-12 text-center tabular-nums" title={p.title}>
+                <TableHead key={p.id} className="w-12 text-center tabular-nums" title={problemTitle(p, lang)}>
                   <span aria-hidden>{p.level}</span>
-                  <span className="sr-only">{t("cp.level", { level: p.level })}: {p.title}</span>
+                  <span className="sr-only">{t("cp.level", { level: p.level })}: {problemTitle(p, lang)}</span>
                 </TableHead>
               ))}
               <TableHead className="text-right">{t("cp.solvedCount")}</TableHead>

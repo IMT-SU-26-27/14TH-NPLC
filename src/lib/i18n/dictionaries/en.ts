@@ -1179,6 +1179,8 @@ export const en: Dictionary = {
         statementHint: "Supports Markdown and LaTeX math: $a_i \\le 10^9$ inside a sentence, $$...$$ for a formula on its own line. Images: PNG, JPG or WEBP, up to 5 MB.",
         write: "Write",
         preview: "Preview",
+        english: "English version",
+        englishLead: "Optional. Participants reading in English see this version. Empty fields use the Indonesian text.",
         loadTxt: "Load from .txt",
         testKept: "Large value saved",
         testChars: "{n} characters",

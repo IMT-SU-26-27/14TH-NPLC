@@ -1180,6 +1180,8 @@ export const id = {
         statementHint: "Mendukung Markdown dan rumus LaTeX: $a_i \\le 10^9$ di dalam kalimat, $$...$$ untuk rumus di baris sendiri. Gambar: PNG, JPG, atau WEBP, maksimal 5 MB.",
         write: "Tulis",
         preview: "Pratinjau",
+        english: "Versi bahasa Inggris",
+        englishLead: "Opsional. Peserta yang memilih bahasa Inggris melihat versi ini. Kolom yang kosong memakai versi bahasa Indonesia.",
         loadTxt: "Muat dari .txt",
         testKept: "Data besar tersimpan",
         testChars: "{n} karakter",

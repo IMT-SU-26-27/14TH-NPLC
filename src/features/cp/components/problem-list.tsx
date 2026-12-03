@@ -8,6 +8,7 @@ import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empt
 import { DifficultyBadge } from "@/features/cp/components/difficulty-badge";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import type { ProblemListProps } from "@/types/cp";
+import { problemTitle } from "@/lib/cp/problem-text";
 
 export function ProblemList({ problems, lang }: ProblemListProps) {
   const t = getT(lang);
@@ -34,7 +35,7 @@ export function ProblemList({ problems, lang }: ProblemListProps) {
           </ItemMedia>
           <ItemContent>
             <ItemTitle>
-              {t("cp.level", { level: p.level })} · {p.title}
+              {t("cp.level", { level: p.level })} · {problemTitle(p, lang)}
             </ItemTitle>
             <ItemDescription>
               {p.netPoints === null
