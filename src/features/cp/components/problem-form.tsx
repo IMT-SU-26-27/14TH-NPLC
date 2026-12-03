@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { InfoIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { toast } from "sonner";
@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Markdown } from "@/components/shared/markdown";
 import { TestCaseValueField } from "@/features/cp/components/test-case-value-field";
 import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
+import { ProblemImageButton } from "@/features/cp/components/problem-image-button";
 import { CP_DIFFICULTIES, CP_ROUNDS } from "@/lib/validations/cp";
 import type { FieldErrors } from "@/types";
 import type { CpDifficulty, CpRound, ProblemFormProps } from "@/types/cp";
@@ -31,6 +32,17 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [statement, setStatement] = useState(problem?.statement ?? "");
   const [statementEn, setStatementEn] = useState(problem?.statement_en ?? "");
+  const statementRef = useRef<HTMLTextAreaElement>(null);
+
+  // Puts an uploaded image at the cursor, as a paragraph of its own.
+  function insertIntoStatement(markdown: string) {
+    const at = statementRef.current?.selectionStart ?? statement.length;
+    setStatement((s) => {
+      const before = s.slice(0, at).replace(/\s+$/, "");
+      const after = s.slice(at).replace(/^\s+/, "");
+      return [before, markdown, after].filter(Boolean).join("\n\n");
+    });
+  }
   const [published, setPublished] = useState(problem?.is_published ?? false);
   const [difficulty, setDifficulty] = useState<CpDifficulty>(problem?.difficulty ?? "easy");
   const [round, setRound] = useState<CpRound>(problem?.round ?? "preliminary");
@@ -158,12 +170,15 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
             <Field data-invalid={!!errors.statement}>
               <FieldLabel htmlFor="statement">{t("admin.cp.form.statement")}</FieldLabel>
               <Tabs defaultValue="write" className="gap-2">
-                <TabsList>
-                  <TabsTrigger value="write">{t("admin.cp.form.write")}</TabsTrigger>
-                  <TabsTrigger value="preview">{t("admin.cp.form.preview")}</TabsTrigger>
-                </TabsList>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <TabsList>
+                    <TabsTrigger value="write">{t("admin.cp.form.write")}</TabsTrigger>
+                    <TabsTrigger value="preview">{t("admin.cp.form.preview")}</TabsTrigger>
+                  </TabsList>
+                  <ProblemImageButton onInsert={insertIntoStatement} />
+                </div>
                 <TabsContent value="write">
-                  <Textarea id="statement" value={statement} onChange={(e) => setStatement(e.target.value)} rows={10} className="min-h-60 font-mono text-sm" />
+                  <Textarea ref={statementRef} id="statement" value={statement} onChange={(e) => setStatement(e.target.value)} rows={10} className="min-h-60 font-mono text-sm" />
                 </TabsContent>
                 <TabsContent value="preview" className="min-h-40 rounded-lg border p-4">
                   <Markdown>{statement}</Markdown>
@@ -190,7 +205,8 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
             <div className="grid gap-6 sm:grid-cols-2">
               <Field data-invalid={!!errors.timeLimitMs}>
                 <FieldLabel htmlFor="timeLimitMs">{t("admin.cp.form.timeLimit")}</FieldLabel>
-                <Input id="timeLimitMs" name="timeLimitMs" type="number" min={100} max={15000} step={100} defaultValue={problem?.time_limit_ms ?? 1000} required />
+                <Input id="timeLimitMs" name="timeLimitMs" type="number" min={100} max={3000} step={100} defaultValue={problem?.time_limit_ms ?? 1000} required />
+                <FieldDescription>{t("admin.cp.form.timeLimitHint")}</FieldDescription>
                 <FieldError errors={fieldErrors(errors.timeLimitMs)} />
               </Field>
               <Field data-invalid={!!errors.memoryLimitKb}>

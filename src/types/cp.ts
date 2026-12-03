@@ -419,6 +419,11 @@ export type ProblemListProps = {
   lang: Locale;
 };
 
+export type ProblemImageButtonProps = {
+  // Receives the Markdown to insert, e.g. "![Gambar](https://res.cloudinary.com/...)".
+  onInsert: (markdown: string) => void;
+};
+
 export type ProblemFormProps = {
   competitionId: string;
   problem: AdminProblemDetail | null;

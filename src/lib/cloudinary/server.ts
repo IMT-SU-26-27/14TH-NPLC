@@ -11,6 +11,8 @@ export const newRegistrationProofFolder = (userId: string) => `${CLOUDINARY_ROOT
 export const QRIS_FOLDER = `${CLOUDINARY_ROOT}/qris`;
 // Test case .txt files: private, read once by the server when the problem is saved, then deleted.
 export const CP_TEST_FILES_FOLDER = `${CLOUDINARY_ROOT}/cp-tests`;
+// Public delivery: the random public_id only shows up once the statement does, when the contest starts.
+export const CP_PROBLEM_IMAGES_FOLDER = `${CLOUDINARY_ROOT}/cp-problems`;
 
 function client() {
   const env = getServerEnv();
