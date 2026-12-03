@@ -1,13 +1,19 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import remarkMath from "remark-math";
+import rehypeKatex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import type { MarkdownProps } from "@/types/content";
 
 // Problem statements and other admin-written Markdown, styled with theme tokens. Raw HTML is not rendered.
+// LaTeX math ($...$ inline, $$...$$ on its own line) is rendered to HTML by KaTeX on the server; a typo shows the
+// formula in red instead of breaking the page.
 export function Markdown({ children }: MarkdownProps) {
   return (
-    <div className="text-foreground space-y-3 text-sm leading-relaxed">
+    <div className="text-foreground space-y-3 text-sm leading-relaxed [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1">
       <ReactMarkdown
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={[remarkGfm, remarkMath]}
+        rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}
         components={{
           h1: ({ children }) => <h3 className="font-heading mt-4 text-lg font-semibold">{children}</h3>,
           h2: ({ children }) => <h3 className="font-heading mt-4 text-base font-semibold">{children}</h3>,

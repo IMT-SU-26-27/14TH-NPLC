@@ -38,7 +38,8 @@ export const problemSchema = z.object({
   inputFormat: z.string().trim().max(5000),
   outputFormat: z.string().trim().max(5000),
   constraints: z.string().trim().max(5000),
-  timeLimitMs: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
+  // At most 3 s: Python gets 5x (src/lib/cp/time-limit.ts), and Judge0 caps CPU time at 15 s.
+  timeLimitMs: z.coerce.number().int().min(100, "validation.timeLimit").max(3000, "validation.timeLimit"),
   memoryLimitKb: z.coerce.number().int().min(16384, "validation.memoryLimit").max(512000, "validation.memoryLimit"),
   points: z.coerce.number().int().min(1, "validation.atLeastOne").max(100000),
   isPublished: z.boolean(),
