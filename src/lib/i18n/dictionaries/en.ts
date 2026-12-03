@@ -1176,7 +1176,7 @@ export const en: Dictionary = {
         difficulty: "Difficulty",
         points: "Points",
         statement: "Statement",
-        statementHint: "Markdown is supported.",
+        statementHint: "Supports Markdown and LaTeX math: $a_i \le 10^9$ inside a sentence, $$...$$ for a formula on its own line.",
         write: "Write",
         preview: "Preview",
         inputFormat: "Input format",

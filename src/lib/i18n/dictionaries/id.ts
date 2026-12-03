@@ -1177,7 +1177,7 @@ export const id = {
         difficulty: "Tingkat kesulitan",
         points: "Poin",
         statement: "Deskripsi soal",
-        statementHint: "Mendukung Markdown.",
+        statementHint: "Mendukung Markdown dan rumus LaTeX: $a_i \le 10^9$ di dalam kalimat, $$...$$ untuk rumus di baris sendiri.",
         write: "Tulis",
         preview: "Pratinjau",
         inputFormat: "Format input",
