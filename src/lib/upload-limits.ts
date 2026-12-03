@@ -6,3 +6,7 @@ export const PAYMENT_PROOF_FORMATS_ALLOWED = ["jpg", "png", "webp", "pdf"] as co
 
 export const QRIS_MAX_BYTES = 5 * 1024 * 1024;
 export const QRIS_FORMATS_ALLOWED = ["jpg", "png", "webp"] as const;
+
+// Images and diagrams in CP problem statements.
+export const PROBLEM_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const PROBLEM_IMAGE_FORMATS_ALLOWED = ["jpg", "png", "webp"] as const;

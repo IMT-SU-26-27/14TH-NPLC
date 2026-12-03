@@ -8,6 +8,8 @@ export const paymentProofFolder = (registrationId: string) => `${CLOUDINARY_ROOT
 // Proofs uploaded while registering, before the team (and its id) exists.
 export const newRegistrationProofFolder = (userId: string) => `${CLOUDINARY_ROOT}/payment-proofs/new/${userId}`;
 export const QRIS_FOLDER = `${CLOUDINARY_ROOT}/qris`;
+// Public delivery: the random public_id only shows up once the statement does, when the contest starts.
+export const CP_PROBLEM_IMAGES_FOLDER = `${CLOUDINARY_ROOT}/cp-problems`;
 
 function client() {
   const env = getServerEnv();

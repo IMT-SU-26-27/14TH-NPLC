@@ -45,6 +45,10 @@ export const problemSchema = z.object({
   testCases: z.array(testCaseSchema).min(1, "validation.testCasesMin").max(CP_MAX_TEST_CASES, "validation.testCasesMax"),
 });
 
+export const problemImageSchema = z.object({
+  publicId: z.string().trim().min(1).max(255),
+});
+
 export const finalistsSchema = z.object({
   competitionId: z.uuid(),
   registrationIds: z.array(z.uuid()).max(200),
