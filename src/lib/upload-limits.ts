@@ -7,6 +7,10 @@ export const PAYMENT_PROOF_FORMATS_ALLOWED = ["jpg", "png", "webp", "pdf"] as co
 export const QRIS_MAX_BYTES = 5 * 1024 * 1024;
 export const QRIS_FORMATS_ALLOWED = ["jpg", "png", "webp"] as const;
 
+// CP test case files (.txt). A value longer than TEST_CASE_INLINE_MAX_CHARS never travels in the problem form's own
+// request (1 MB server action limit): it goes to Cloudinary as a file and the server reads it back.
+export const TEST_CASE_FILE_MAX_BYTES = 2_000_000;
+export const TEST_CASE_INLINE_MAX_CHARS = 20_000;
 // Images and diagrams in CP problem statements.
 export const PROBLEM_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 export const PROBLEM_IMAGE_FORMATS_ALLOWED = ["jpg", "png", "webp"] as const;

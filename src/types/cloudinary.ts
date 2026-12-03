@@ -1,6 +1,8 @@
 import type { ActionResult } from "@/types";
 
 export type CloudinaryDeliveryType = "upload" | "authenticated";
+// "raw" = any other file (test case .txt), uploaded to /raw/upload.
+export type CloudinaryResourceType = "image" | "raw";
 
 export type CloudinaryUploadSignature = {
   cloudName: string;
@@ -9,7 +11,9 @@ export type CloudinaryUploadSignature = {
   signature: string;
   folder: string;
   type: CloudinaryDeliveryType;
+  // Empty for raw files: Cloudinary checks formats on images only.
   allowedFormats: string;
+  resourceType: CloudinaryResourceType;
   // Signed too: puts the folder in front of the public_id on dynamic-folder accounts (see signUpload).
   useAssetFolderAsPublicIdPrefix: true;
 };
@@ -25,7 +29,11 @@ export type UploadCheck = { ok: true; format: string; bytes: number } | { ok: fa
 export type CloudinaryUploadResult = {
   publicId: string;
   format: string;
+  bytes: number;
 };
+
+// A test case .txt read back from Cloudinary on the server.
+export type TestCaseFileRead = { ok: true; text: string } | { ok: false; reason: "missing" | "tooLarge" };
 
 export type GetUploadSignature = () => Promise<ActionResult<CloudinaryUploadSignature>>;
 

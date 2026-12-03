@@ -28,7 +28,8 @@ export type CpTestCase = Tables<"cp_test_cases">;
 export type CpScore = Tables<"cp_scores">;
 
 export type CodeSubmissionInput = z.infer<typeof codeSubmissionSchema>;
-export type ProblemInput = z.infer<typeof problemSchema>;
+// What the form sends (keepInput / keepOutput may be left out).
+export type ProblemInput = z.input<typeof problemSchema>;
 export type SessionInput = z.infer<typeof sessionSchema>;
 
 // ----- Judge0 -----
@@ -276,8 +277,9 @@ export type AdminProblemRow = Pick<CpProblem, "id" | "level" | "round" | "diffic
   testCaseCount: number;
 };
 
+// A value over TEST_CASE_INLINE_MAX_CHARS comes back empty, with its length in inputChars / outputChars.
 export type AdminProblemDetail = CpProblem & {
-  testCases: Pick<CpTestCase, "id" | "ordinal" | "input" | "expected_output" | "is_sample">[];
+  testCases: (Pick<CpTestCase, "id" | "ordinal" | "input" | "expected_output" | "is_sample"> & { inputChars?: number; outputChars?: number })[];
 };
 
 export type AdminContest = {
@@ -452,11 +454,33 @@ export type DeleteProblemButtonProps = {
   problemId: string;
 };
 
+// An uploaded test case .txt waiting for the save.
+export type TestCaseFile = { publicId: string; name: string; bytes: number };
+
 export type TestCaseDraft = {
   key: string;
+  id?: string;
   input: string;
   expectedOutput: string;
+  inputFile?: TestCaseFile;
+  outputFile?: TestCaseFile;
+  // Length of a saved value too large to load into the form; set means "keep it as it is".
+  inputKeptChars?: number;
+  outputKeptChars?: number;
   isSample: boolean;
+};
+
+export type TestCaseValueFieldProps = {
+  id: string;
+  label: string;
+  value: string;
+  file?: TestCaseFile;
+  keptChars?: number;
+  required?: boolean;
+  onText: (value: string) => void;
+  onFile: (file: TestCaseFile) => void;
+  // Drops a file or a kept value and goes back to an empty text box.
+  onClear: () => void;
 };
 
 // ----- Admin submissions -----

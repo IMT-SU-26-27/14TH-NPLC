@@ -5,7 +5,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/data/auth";
 import { databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
 import { contestStatusSchema, finalistsSchema, leaderboardFreezeSchema, problemImageSchema, problemSchema, sessionSchema } from "@/lib/validations/cp";
-import { CP_PROBLEM_IMAGES_FOLDER, publicImageUrl, signUpload, uploadErrorKey, verifyUpload } from "@/lib/cloudinary/server";
+import { CP_PROBLEM_IMAGES_FOLDER, CP_TEST_FILES_FOLDER, deleteAsset, publicImageUrl, readTestCaseFile, signUpload, uploadErrorKey, verifyUpload } from "@/lib/cloudinary/server";
 import { PROBLEM_IMAGE_FORMATS_ALLOWED, PROBLEM_IMAGE_MAX_BYTES } from "@/lib/upload-limits";
 import { uuidSchema } from "@/lib/validations/admin";
 import type { ActionResult, FieldErrors, FormState } from "@/types";
@@ -28,6 +28,15 @@ export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ i
   }
   const p = parsed.data;
 
+  // Uploaded .txt files are read here, on the server, so a large test case never passes through this request.
+  const files = p.testCases.flatMap((t) => [t.inputFile, t.outputFile]).filter((f): f is string => !!f);
+  const texts = new Map<string, string>();
+  for (const publicId of files) {
+    const file = await readTestCaseFile(publicId);
+    if (!file.ok) return { ok: false, message: file.reason === "tooLarge" ? "admin.cp.form.testFileTooLarge" : "admin.cp.form.testFileMissing" };
+    texts.set(publicId, file.text);
+  }
+
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.rpc("admin_save_problem", {
     p_problem: {
@@ -46,9 +55,19 @@ export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ i
       points: p.points,
       is_published: p.isPublished,
     },
-    p_test_cases: p.testCases.map((t) => ({ input: t.input, expected_output: t.expectedOutput, is_sample: t.isSample })),
+    p_test_cases: p.testCases.map((t) => ({
+      input: t.inputFile ? texts.get(t.inputFile) : t.input,
+      expected_output: t.outputFile ? texts.get(t.outputFile) : t.expectedOutput,
+      is_sample: t.isSample,
+      keep_id: t.id,
+      keep_input: t.keepInput && !t.inputFile,
+      keep_output: t.keepOutput && !t.outputFile,
+    })),
   });
   if (error) return { ok: false, message: databaseErrorMessage(error) };
+
+  // The text is in the database now; the uploaded files are not needed any more.
+  await Promise.all(files.map((publicId) => deleteAsset(publicId, "authenticated", "raw")));
 
   refresh();
   return { ok: true, data: { id: data }, message: "admin.cp.problemSaved" };
@@ -204,6 +223,12 @@ export async function startFinalRound(competitionId: string): Promise<ActionResu
 
   refresh();
   return { ok: true, data: undefined, message: "admin.cp.final.started" };
+}
+
+// Signs a direct browser upload of a test case .txt (admins only). Private: hidden test data never gets a public URL.
+export async function getTestCaseUploadSignature(): Promise<ActionResult<CloudinaryUploadSignature>> {
+  if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
+  return { ok: true, data: signUpload(CP_TEST_FILES_FOLDER, "authenticated", "", "raw") };
 }
 
 // Signs a direct browser upload of an image for a problem statement (admins only).

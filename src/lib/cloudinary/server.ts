@@ -1,13 +1,16 @@
 import "server-only";
 import { v2 as cloudinary } from "cloudinary";
 import { getServerEnv } from "@/lib/server-env";
-import type { CloudinaryDeliveryType, CloudinaryUploadSignature, UploadCheck, UploadRules } from "@/types/cloudinary";
+import { TEST_CASE_FILE_MAX_BYTES } from "@/lib/upload-limits";
+import type { CloudinaryDeliveryType, CloudinaryResourceType, CloudinaryUploadSignature, TestCaseFileRead, UploadCheck, UploadRules } from "@/types/cloudinary";
 
 export const CLOUDINARY_ROOT = "14th-nplc";
 export const paymentProofFolder = (registrationId: string) => `${CLOUDINARY_ROOT}/payment-proofs/${registrationId}`;
 // Proofs uploaded while registering, before the team (and its id) exists.
 export const newRegistrationProofFolder = (userId: string) => `${CLOUDINARY_ROOT}/payment-proofs/new/${userId}`;
 export const QRIS_FOLDER = `${CLOUDINARY_ROOT}/qris`;
+// Test case .txt files: private, read once by the server when the problem is saved, then deleted.
+export const CP_TEST_FILES_FOLDER = `${CLOUDINARY_ROOT}/cp-tests`;
 // Public delivery: the random public_id only shows up once the statement does, when the contest starts.
 export const CP_PROBLEM_IMAGES_FOLDER = `${CLOUDINARY_ROOT}/cp-problems`;
 
@@ -27,10 +30,16 @@ function client() {
 // dynamic ones) it is the public_id prefix; on newer dynamic-folder accounts it only sets the asset folder and the
 // public_id comes back as a bare random string. use_asset_folder_as_public_id_prefix asks those accounts for the
 // prefix as well; verifyUpload accepts either way of being in the folder.
-export function signUpload(folder: string, type: CloudinaryDeliveryType, allowedFormats: string): CloudinaryUploadSignature {
+export function signUpload(
+  folder: string,
+  type: CloudinaryDeliveryType,
+  allowedFormats: string,
+  resourceType: CloudinaryResourceType = "image",
+): CloudinaryUploadSignature {
   const env = getServerEnv();
   const timestamp = Math.round(Date.now() / 1000);
-  const params = { folder, type, allowed_formats: allowedFormats, use_asset_folder_as_public_id_prefix: true, timestamp };
+  // Raw files carry no allowed_formats (Cloudinary checks formats on images only); the server checks them instead.
+  const params = { folder, type, ...(allowedFormats ? { allowed_formats: allowedFormats } : {}), use_asset_folder_as_public_id_prefix: true, timestamp };
   const signature = client().utils.api_sign_request(params, env.CLOUDINARY_API_SECRET);
   return {
     cloudName: env.CLOUDINARY_CLOUD_NAME,
@@ -40,6 +49,7 @@ export function signUpload(folder: string, type: CloudinaryDeliveryType, allowed
     folder,
     type,
     allowedFormats,
+    resourceType,
     useAssetFolderAsPublicIdPrefix: true,
   };
 }
@@ -73,9 +83,9 @@ export function uploadErrorKey(reason: "missing" | "tooLarge" | "format"): strin
   return { missing: "errors.uploadMissing", tooLarge: "errors.uploadTooLarge", format: "errors.uploadFormat" }[reason];
 }
 
-export async function deleteAsset(publicId: string, type: CloudinaryDeliveryType): Promise<void> {
+export async function deleteAsset(publicId: string, type: CloudinaryDeliveryType, resourceType: CloudinaryResourceType = "image"): Promise<void> {
   try {
-    await client().uploader.destroy(publicId, { type, resource_type: "image", invalidate: true });
+    await client().uploader.destroy(publicId, { type, resource_type: resourceType, invalidate: true });
   } catch {
     // A leftover file is harmless; never block the user's action on cleanup.
   }
@@ -92,4 +102,20 @@ export function privateAssetUrl(publicId: string, format: string, ttlSeconds = 6
     resource_type: "image",
     expires_at: Math.round(Date.now() / 1000) + ttlSeconds,
   });
+}
+
+// Reads an uploaded test case .txt back with the server's credentials: it must be in the test files folder and within
+// the size limit. Callers delete the file once the problem is saved.
+export async function readTestCaseFile(publicId: string): Promise<TestCaseFileRead> {
+  let info: { public_id: string; asset_folder?: string; bytes: number };
+  try {
+    info = await client().api.resource(publicId, { type: "authenticated", resource_type: "raw" });
+  } catch {
+    return { ok: false, reason: "missing" };
+  }
+  if (!info.public_id.startsWith(`${CP_TEST_FILES_FOLDER}/`) && info.asset_folder !== CP_TEST_FILES_FOLDER) return { ok: false, reason: "missing" };
+  if (info.bytes > TEST_CASE_FILE_MAX_BYTES) return { ok: false, reason: "tooLarge" };
+  const res = await fetch(client().url(publicId, { resource_type: "raw", type: "authenticated", sign_url: true, secure: true }), { cache: "no-store" });
+  if (!res.ok) return { ok: false, reason: "missing" };
+  return { ok: true, text: await res.text() };
 }
