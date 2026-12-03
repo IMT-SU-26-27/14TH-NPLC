@@ -1648,8 +1648,9 @@ export const en: Dictionary = {
     guideTitle: "What judging results mean",
     guideLead: "Your submission's result comes from the first test that fails. Run uses only the sample tests; Submit uses every test, hidden ones included.",
     guideJudging: "How output is judged",
-    judgeA: "Output is compared exactly with the answer, including spaces inside a line and letter case.",
+    judgeA: "Output is compared with the answer line by line, including spaces inside a line. Letter case is ignored (YES equals yes).",
     judgeB: "Trailing spaces at the end of lines, blank lines at the end, and Windows/Linux line endings are ignored.",
+    judgeD: "A decimal number is correct if its absolute or relative error from the answer is at most 10⁻⁶. Integers must match exactly.",
     judgeC: "Print only what the problem asks for: don't print prompts such as \"Enter n:\".",
     guideCauses: "Common causes",
     guideFixes: "What to try",
@@ -1662,7 +1663,7 @@ export const en: Dictionary = {
       wrong_answer: {
         title: "Wrong answer",
         description: "The program ran to the end, but its output differs from the correct answer.",
-        causes: ["The algorithm isn't right yet, or it misses an edge case (n = 0, n = 1, negative numbers, all values equal).", "The output format differs: missing or extra spaces or lines, letter case, number of decimal places.", "Extra text such as \"Answer:\" or an input prompt such as \"Enter n:\"."],
+        causes: ["The algorithm isn't right yet, or it misses an edge case (n = 0, n = 1, negative numbers, all values equal).", "The output format differs: missing or extra spaces or lines, or decimals that aren't precise enough.", "Extra text such as \"Answer:\" or an input prompt such as \"Enter n:\"."],
         fixes: ["Print only the answer, exactly like the sample output.", "Test edge cases yourself and compare with a hand calculation.", "Watch the value limits: results above 2³¹ need long long (C++) or long (Java)."],
       },
       time_limit_exceeded: {

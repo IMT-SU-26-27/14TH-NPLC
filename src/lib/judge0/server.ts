@@ -1,5 +1,6 @@
 import "server-only";
 import { getServerEnv } from "@/lib/server-env";
+import { outputsMatch } from "@/lib/judge0/output";
 import type { CpLanguage, CpVerdict, Judge0Result, Judge0Run } from "@/types/cp";
 
 // Language ids on the self-hosted Judge0 (GET /languages). Java sources must declare `public class Main`.
@@ -111,18 +112,8 @@ export async function runOnJudge0(runs: Judge0Run[]): Promise<Judge0Result[]> {
   return tokens.map((t) => results.get(t)!);
 }
 
-// Trailing spaces on each line and trailing blank lines are ignored; Windows line endings are normalised.
-export function normalizeOutput(text: string): string {
-  return text
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
-    .map((line) => line.trimEnd())
-    .join("\n")
-    .replace(/\n+$/, "");
-}
-
 export function verdictFor(result: Judge0Result, expectedOutput: string): CpVerdict {
   const verdict = STATUS_VERDICT[result.statusId] ?? "internal_error";
   if (verdict !== "accepted") return verdict;
-  return normalizeOutput(result.stdout) === normalizeOutput(expectedOutput) ? "accepted" : "wrong_answer";
+  return outputsMatch(result.stdout, expectedOutput) ? "accepted" : "wrong_answer";
 }

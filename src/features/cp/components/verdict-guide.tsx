@@ -42,6 +42,7 @@ export function VerdictGuide({ className }: VerdictGuideProps) {
             <ul className="text-muted-foreground list-disc space-y-1 pl-5">
               <li>{t("cp.judgeA")}</li>
               <li>{t("cp.judgeB")}</li>
+              <li>{t("cp.judgeD")}</li>
               <li>{t("cp.judgeC")}</li>
             </ul>
           </section>

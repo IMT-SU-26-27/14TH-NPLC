@@ -1649,8 +1649,9 @@ export const id = {
     guideTitle: "Arti hasil penilaian",
     guideLead: "Hasil kirimanmu ditentukan oleh test pertama yang gagal. Tombol Jalankan hanya memakai contoh test; Kirim memakai semua test, termasuk yang tersembunyi.",
     guideJudging: "Cara output dinilai",
-    judgeA: "Output dibandingkan persis dengan jawaban, termasuk spasi di dalam baris dan huruf besar/kecil.",
+    judgeA: "Output dibandingkan baris per baris dengan jawaban, termasuk spasi di dalam baris. Huruf besar/kecil tidak dibedakan (YES sama dengan yes).",
     judgeB: "Spasi di akhir baris, baris kosong di akhir, dan perbedaan akhir baris Windows/Linux diabaikan.",
+    judgeD: "Bilangan desimal dianggap benar jika selisih mutlak atau relatifnya dengan jawaban paling banyak 10⁻⁶. Bilangan bulat harus persis.",
     judgeC: "Cetak hanya yang diminta soal: jangan cetak prompt seperti \"Masukkan n:\".",
     guideCauses: "Penyebab umum",
     guideFixes: "Yang bisa dicoba",
@@ -1663,7 +1664,7 @@ export const id = {
       wrong_answer: {
         title: "Jawaban salah",
         description: "Program berjalan sampai selesai, tapi outputnya berbeda dengan jawaban yang benar.",
-        causes: ["Algoritma belum benar, atau ada kasus tepi yang terlewat (n = 0, n = 1, angka negatif, semua nilai sama).", "Format output berbeda: spasi atau baris kurang/lebih, huruf besar/kecil, jumlah angka di belakang koma.", "Ada teks tambahan seperti \"Jawaban:\" atau prompt input seperti \"Masukkan n:\"."],
+        causes: ["Algoritma belum benar, atau ada kasus tepi yang terlewat (n = 0, n = 1, angka negatif, semua nilai sama).", "Format output berbeda: spasi atau baris kurang/lebih, atau angka desimal kurang teliti.", "Ada teks tambahan seperti \"Jawaban:\" atau prompt input seperti \"Masukkan n:\"."],
         fixes: ["Cetak hanya jawabannya, persis seperti contoh output.", "Uji sendiri dengan kasus tepi dan bandingkan dengan hitungan manual.", "Perhatikan batas nilai: hasil yang melebihi 2³¹ butuh long long (C++) atau long (Java)."],
       },
       time_limit_exceeded: {
