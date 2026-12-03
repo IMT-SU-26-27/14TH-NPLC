@@ -389,55 +389,69 @@ export type Database = {
         Row: {
           competition_id: string
           constraints: string
+          constraints_en: string
           created_at: string
           difficulty: Database["public"]["Enums"]["cp_difficulty"]
           id: string
           input_format: string
+          input_format_en: string
           is_published: boolean
           level: number
           memory_limit_kb: number
           output_format: string
+          output_format_en: string
           points: number
           round: Database["public"]["Enums"]["cp_round"]
           statement: string
+          statement_en: string
           time_limit_ms: number
           title: string
+          title_en: string
           updated_at: string
         }
         Insert: {
           competition_id: string
           constraints?: string
+          constraints_en?: string
           created_at?: string
           difficulty?: Database["public"]["Enums"]["cp_difficulty"]
           id?: string
           input_format?: string
+          input_format_en?: string
           is_published?: boolean
           level: number
           memory_limit_kb?: number
           output_format?: string
+          output_format_en?: string
           points: number
           round?: Database["public"]["Enums"]["cp_round"]
           statement: string
           time_limit_ms?: number
           title: string
+          title_en?: string
           updated_at?: string
         }
         Update: {
           competition_id?: string
           constraints?: string
+          constraints_en?: string
           created_at?: string
           difficulty?: Database["public"]["Enums"]["cp_difficulty"]
           id?: string
           input_format?: string
+          input_format_en?: string
           is_published?: boolean
           level?: number
           memory_limit_kb?: number
           output_format?: string
+          output_format_en?: string
           points?: number
           round?: Database["public"]["Enums"]["cp_round"]
           statement?: string
+          statement_en?: string
           time_limit_ms?: number
           title?: string
+          title_en?: string
           updated_at?: string
         }
         Relationships: [

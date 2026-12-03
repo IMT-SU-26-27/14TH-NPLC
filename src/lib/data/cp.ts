@@ -112,7 +112,7 @@ export async function listContestProblems(
   const [{ data: problems }, { data: scores }] = await Promise.all([
     supabase
       .from("cp_problems")
-      .select("id, level, difficulty, title, points")
+      .select("id, level, difficulty, title, title_en, points")
       .eq("competition_id", competitionId)
       .eq("round", round)
       .eq("is_published", true)
@@ -152,7 +152,7 @@ export async function getProblemView(problemId: string): Promise<ProblemView | n
   const supabase = await createSupabaseServerClient();
   const { data: problem } = await supabase
     .from("cp_problems")
-    .select("id, competition_id, level, difficulty, title, statement, input_format, output_format, constraints, time_limit_ms, memory_limit_kb, points")
+    .select("id, competition_id, level, difficulty, title, statement, input_format, output_format, constraints, title_en, statement_en, input_format_en, output_format_en, constraints_en, time_limit_ms, memory_limit_kb, points")
     .eq("id", problemId)
     .maybeSingle();
   if (!problem) return null;
@@ -222,7 +222,7 @@ export async function listLeaderboardProblems(competitionId: string, round: CpRo
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
     .from("cp_problems")
-    .select("id, level, title")
+    .select("id, level, title, title_en")
     .eq("competition_id", competitionId)
     .eq("round", round)
     .eq("is_published", true)

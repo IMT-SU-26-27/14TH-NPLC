@@ -1179,6 +1179,8 @@ export const en: Dictionary = {
         statementHint: "Markdown is supported.",
         write: "Write",
         preview: "Preview",
+        english: "English version",
+        englishLead: "Optional. Participants reading in English see this version. Empty fields use the Indonesian text.",
         loadTxt: "Load from .txt",
         testKept: "Large value saved",
         testChars: "{n} characters",

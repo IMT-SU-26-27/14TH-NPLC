@@ -1180,6 +1180,8 @@ export const id = {
         statementHint: "Mendukung Markdown.",
         write: "Tulis",
         preview: "Pratinjau",
+        english: "Versi bahasa Inggris",
+        englishLead: "Opsional. Peserta yang memilih bahasa Inggris melihat versi ini. Kolom yang kosong memakai versi bahasa Indonesia.",
         loadTxt: "Muat dari .txt",
         testKept: "Data besar tersimpan",
         testChars: "{n} karakter",
