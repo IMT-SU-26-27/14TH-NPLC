@@ -20,6 +20,7 @@ import { SubmissionCodeViewer } from "@/features/cp/components/submission-code-v
 import { SubmissionFilters } from "@/features/cp/components/submission-filters";
 import { VerdictBadge } from "@/features/cp/components/verdict-badge";
 import { TestVerdictBadge } from "@/features/cp/components/test-verdict-badge";
+import { languageTimeLimitMs } from "@/lib/cp/time-limit";
 import type { AdminSubmissionPageProps, AdminSubmissionsSectionProps } from "@/types/cp";
 
 function one(value: string | string[] | undefined) {
@@ -113,7 +114,7 @@ export async function AdminSubmissionDetailSection({ params }: AdminSubmissionPa
     { label: t("admin.submissions.score"), value: formatPointsDelta(Number(s.score), lang) },
     {
       label: t("admin.submissions.slowest"),
-      value: s.max_time_ms === null ? "—" : `${s.max_time_ms} / ${s.problem.time_limit_ms} ms`,
+      value: s.max_time_ms === null ? "—" : `${s.max_time_ms} / ${languageTimeLimitMs(s.problem.time_limit_ms, s.language)} ms`,
     },
     {
       label: t("admin.submissions.peakMemory"),

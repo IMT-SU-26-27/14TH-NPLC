@@ -4,9 +4,10 @@ import { refresh } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/data/auth";
 import { databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
-import { contestStatusSchema, finalistsSchema, leaderboardFreezeSchema, problemSchema, sessionSchema } from "@/lib/validations/cp";
+import { contestStatusSchema, finalistsSchema, leaderboardFreezeSchema, problemImageSchema, problemSchema, sessionSchema } from "@/lib/validations/cp";
+import { CP_PROBLEM_IMAGES_FOLDER, CP_TEST_FILES_FOLDER, deleteAsset, publicImageUrl, readTestCaseFile, signUpload, uploadErrorKey, verifyUpload } from "@/lib/cloudinary/server";
+import { PROBLEM_IMAGE_FORMATS_ALLOWED, PROBLEM_IMAGE_MAX_BYTES } from "@/lib/upload-limits";
 import { uuidSchema } from "@/lib/validations/admin";
-import { CP_TEST_FILES_FOLDER, deleteAsset, readTestCaseFile, signUpload } from "@/lib/cloudinary/server";
 import type { ActionResult, FieldErrors, FormState } from "@/types";
 import type { CloudinaryUploadSignature } from "@/types/cloudinary";
 import type { CpSessionStatus, ProblemInput } from "@/types/cp";
@@ -228,4 +229,24 @@ export async function startFinalRound(competitionId: string): Promise<ActionResu
 export async function getTestCaseUploadSignature(): Promise<ActionResult<CloudinaryUploadSignature>> {
   if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
   return { ok: true, data: signUpload(CP_TEST_FILES_FOLDER, "authenticated", "", "raw") };
+}
+
+// Signs a direct browser upload of an image for a problem statement (admins only).
+export async function getProblemImageUploadSignature(): Promise<ActionResult<CloudinaryUploadSignature>> {
+  if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
+  return { ok: true, data: signUpload(CP_PROBLEM_IMAGES_FOLDER, "upload", PROBLEM_IMAGE_FORMATS_ALLOWED.join(",")) };
+}
+
+// Checks the uploaded image on Cloudinary (folder, real format and size) and returns the URL the statement embeds.
+// shortcut: an image removed from a statement stays on Cloudinary; add a cleanup if the folder grows large.
+export async function confirmProblemImage(input: { publicId: string }): Promise<ActionResult<{ url: string }>> {
+  if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
+  const parsed = problemImageSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "errors.uploadFailed" };
+  const image = await verifyUpload(parsed.data.publicId, "upload", CP_PROBLEM_IMAGES_FOLDER, {
+    maxBytes: PROBLEM_IMAGE_MAX_BYTES,
+    formats: PROBLEM_IMAGE_FORMATS_ALLOWED,
+  });
+  if (!image.ok) return { ok: false, message: uploadErrorKey(image.reason) };
+  return { ok: true, data: { url: publicImageUrl(parsed.data.publicId) } };
 }
