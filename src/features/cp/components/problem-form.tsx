@@ -161,7 +161,8 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
             <div className="grid gap-6 sm:grid-cols-2">
               <Field data-invalid={!!errors.timeLimitMs}>
                 <FieldLabel htmlFor="timeLimitMs">{t("admin.cp.form.timeLimit")}</FieldLabel>
-                <Input id="timeLimitMs" name="timeLimitMs" type="number" min={100} max={15000} step={100} defaultValue={problem?.time_limit_ms ?? 1000} required />
+                <Input id="timeLimitMs" name="timeLimitMs" type="number" min={100} max={3000} step={100} defaultValue={problem?.time_limit_ms ?? 1000} required />
+                <FieldDescription>{t("admin.cp.form.timeLimitHint")}</FieldDescription>
                 <FieldError errors={fieldErrors(errors.timeLimitMs)} />
               </Field>
               <Field data-invalid={!!errors.memoryLimitKb}>

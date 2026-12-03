@@ -4,11 +4,19 @@ import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/componen
 import { Separator } from "@/components/ui/separator";
 import { Markdown } from "@/components/shared/markdown";
 import { DifficultyBadge } from "@/features/cp/components/difficulty-badge";
+import { INTL_LOCALE } from "@/lib/i18n/config";
+import { LANGUAGE_TIME_FACTOR } from "@/lib/cp/time-limit";
+import type { CpLanguage } from "@/types/cp";
 import type { ProblemStatementProps } from "@/types/cp";
 
 export function ProblemStatement({ problem, lang }: ProblemStatementProps) {
   const t = getT(lang);
   const memory = problem.memory_limit_kb >= 1024 ? `${Math.round(problem.memory_limit_kb / 1024)} MB` : `${problem.memory_limit_kb} KB`;
+  const seconds = new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: 2 });
+  // Each language's own limit, e.g. "C++ 1 dtk, Java 2 dtk, Python 5 dtk".
+  const time = (Object.entries(LANGUAGE_TIME_FACTOR) as [CpLanguage, number][])
+    .map(([language, factor]) => `${t(`cp.languages.${language}`)} ${seconds.format((problem.time_limit_ms * factor) / 1000)} ${t("cp.contest.units.seconds")}`)
+    .join(", ");
 
   return (
     <Card>
@@ -22,7 +30,7 @@ export function ProblemStatement({ problem, lang }: ProblemStatementProps) {
         </CardAction>
       </CardHeader>
       <CardContent className="space-y-5">
-        <p className="text-muted-foreground text-sm">{t("cp.limits", { time: `${problem.time_limit_ms} ms`, memory })}</p>
+        <p className="text-muted-foreground text-sm">{t("cp.limits", { time, memory })}</p>
         <Markdown>{problem.statement}</Markdown>
         {[
           { title: t("cp.inputFormat"), body: problem.input_format },
