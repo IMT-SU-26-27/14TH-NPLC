@@ -329,6 +329,8 @@ export const en: Dictionary = {
     leaderHint: "That's you. Teammates join later with your team code.",
     leaderNameFallback: "Leader Name",
     submit: "Submit & create team",
+    blockedNoQris: "You can't submit yet: the committee hasn't uploaded the QRIS code. Your answers are saved automatically, so you can come back later.",
+    blockedNoBank: "You can't submit yet: the committee hasn't set the destination account. Your answers are saved automatically, so you can come back later.",
     closedTitle: "Registration is closed",
     closedDescription: "This competition isn't accepting new teams right now.",
     maintenanceTitle: "Registration is under maintenance",
