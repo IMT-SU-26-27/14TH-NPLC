@@ -1752,6 +1752,7 @@ export const id = {
       disqualified: "Tim kamu didiskualifikasi dan tidak bisa mengumpulkan jawaban lagi",
       noSamples: "Soal ini tidak punya test contoh",
       cooldown: "Tunggu {seconds} detik sebelum mengumpulkan lagi",
+      runCooldown: "Tunggu {seconds} detik sebelum menjalankan lagi",
       judgeUnavailable: "Sistem penilaian sedang tidak tersedia. Coba lagi sebentar lagi.",
       otherDevice: "Tim kamu sedang memakai device lain. Minta izin dulu untuk memakai device ini.",
       adminPreview: "Admin hanya bisa menjalankan contoh, tidak mengumpulkan",
