@@ -330,6 +330,8 @@ export const id = {
     leaderHint: "Itu kamu. Anggota bergabung nanti dengan kode tim.",
     leaderNameFallback: "Nama Ketua",
     submit: "Kirim & buat tim",
+    blockedNoQris: "Pendaftaran belum bisa dikirim karena panitia belum mengunggah kode QRIS. Isianmu tersimpan otomatis, jadi kamu bisa kembali nanti.",
+    blockedNoBank: "Pendaftaran belum bisa dikirim karena panitia belum mengatur rekening tujuan. Isianmu tersimpan otomatis, jadi kamu bisa kembali nanti.",
     closedTitle: "Pendaftaran ditutup",
     closedDescription: "Lomba ini sedang tidak menerima tim baru.",
     maintenanceTitle: "Pendaftaran sedang maintenance",
