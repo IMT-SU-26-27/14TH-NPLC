@@ -25,8 +25,9 @@ async function claimJudge(registrationId: string, kind: "run" | "submit", second
     p_kind: kind,
     p_seconds: seconds,
   });
-  // Fails open: a database hiccup (or the migration not applied yet) must not stop a contest.
-  if (error) return true;
+  // Open only while the migration is not applied yet (PGRST202: function not found). Any other error refuses, so a
+  // database under load does not drop the limit exactly when it is needed.
+  if (error) return error.code === "PGRST202";
   return data === true;
 }
 
