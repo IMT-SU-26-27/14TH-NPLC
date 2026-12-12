@@ -1751,6 +1751,7 @@ export const en: Dictionary = {
       disqualified: "Your team has been disqualified and can no longer submit",
       noSamples: "This problem has no sample tests",
       cooldown: "Wait {seconds} seconds before submitting again",
+      runCooldown: "Wait {seconds} seconds before running again",
       judgeUnavailable: "The judge is not available right now. Try again shortly.",
       otherDevice: "Your team is using another device. Ask for permission before using this one.",
       adminPreview: "Admins can run samples but not submit",
