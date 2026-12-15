@@ -2,12 +2,15 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { InfoIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { CheckCircle2Icon, InfoIcon, PlusIcon, ShieldCheckIcon, Trash2Icon, XCircleIcon } from "lucide-react";
 import { toast } from "sonner";
-import { saveProblem } from "@/lib/actions/admin-cp";
+import { saveProblem, validateTestCases, type TestCaseValidationResult } from "@/lib/actions/admin-cp";
+import { parseForbiddenPatterns } from "@/lib/cp/constraints";
+import { CP_LANGUAGE_ORDER, languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { useI18n } from "@/hooks/use-i18n";
 import { useTestCases } from "@/hooks/use-test-cases";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
@@ -21,17 +24,21 @@ import { Markdown } from "@/components/shared/markdown";
 import { TestCaseValueField } from "@/features/cp/components/test-case-value-field";
 import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
 import { ProblemImageButton } from "@/features/cp/components/problem-image-button";
-import { CP_DIFFICULTIES, CP_ROUNDS } from "@/lib/validations/cp";
+import { CP_DIFFICULTIES, CP_LANGUAGES, CP_ROUNDS } from "@/lib/validations/cp";
 import type { FieldErrors } from "@/types";
-import type { CpDifficulty, CpRound, ProblemFormProps } from "@/types/cp";
+import type { CpDifficulty, CpLanguage, CpRound, ProblemFormProps } from "@/types/cp";
 
 export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   const { t, href, fieldErrors } = useI18n();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [validating, startValidating] = useTransition();
   const [errors, setErrors] = useState<FieldErrors>({});
   const [statement, setStatement] = useState(problem?.statement ?? "");
   const [statementEn, setStatementEn] = useState(problem?.statement_en ?? "");
+  const [validatorLanguage, setValidatorLanguage] = useState<CpLanguage>(problem?.validator_language ?? "python");
+  const [validatorCode, setValidatorCode] = useState(problem?.validator_code ?? "");
+  const [validationResults, setValidationResults] = useState<TestCaseValidationResult[] | null>(null);
   const statementRef = useRef<HTMLTextAreaElement>(null);
 
   // Puts an uploaded image at the cursor, as a paragraph of its own.
@@ -48,6 +55,7 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   const [round, setRound] = useState<CpRound>(problem?.round ?? "preliminary");
   const roundItems = CP_ROUNDS.map((value) => ({ value, label: t(`admin.cp.round.${value}`) }));
   const difficultyItems = CP_DIFFICULTIES.map((value) => ({ value, label: t(`cp.difficulty.${value}`) }));
+  const languageItems = CP_LANGUAGES.map((value) => ({ value, label: value.toUpperCase() }));
   const tests = useTestCases(
     (problem?.testCases ?? []).map((c) => ({
       id: c.id,
@@ -59,9 +67,29 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
     })),
   );
 
+  function handleValidateTests() {
+    startValidating(async () => {
+      const result = await validateTestCases({
+        validatorLanguage,
+        validatorCode,
+        inputs: tests.cases.map((c) => c.input),
+      });
+      if (result.ok) {
+        setValidationResults(result.data);
+        const allValid = result.data.every((r) => r.valid);
+        if (allValid) toast.success(t(result.message ?? "admin.cp.validatorPassed"));
+        else toast.error(t(result.message ?? "admin.cp.validatorFailed"));
+      } else {
+        toast.error(t(result.message, result.params));
+      }
+    });
+  }
+
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    const maxCodeBytesRaw = String(data.get("maxCodeBytes") ?? "").trim();
+    const forbiddenPatternsRaw = String(data.get("forbiddenPatterns") ?? "");
     // Pasted text this long would push the form past its 1 MB request limit: it has to come in as a .txt.
     if (tests.cases.some((c) => c.input.length > TEST_CASE_INLINE_MAX_CHARS || c.expectedOutput.length > TEST_CASE_INLINE_MAX_CHARS)) {
       toast.error(t("admin.cp.form.testTooLongToPaste"));
@@ -84,10 +112,22 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
         inputFormatEn: String(data.get("inputFormatEn") ?? ""),
         outputFormatEn: String(data.get("outputFormatEn") ?? ""),
         constraintsEn: String(data.get("constraintsEn") ?? ""),
-        timeLimitMs: Number(data.get("timeLimitMs")),
-        memoryLimitKb: Number(data.get("memoryLimitKb")),
+        timeLimitsMs: {
+          cpp: Number(data.get("timeLimitMs_cpp")),
+          java: Number(data.get("timeLimitMs_java")),
+          python: Number(data.get("timeLimitMs_python")),
+        },
+        memoryLimitsKb: {
+          cpp: Number(data.get("memoryLimitKb_cpp")),
+          java: Number(data.get("memoryLimitKb_java")),
+          python: Number(data.get("memoryLimitKb_python")),
+        },
         points: Number(data.get("points")),
         isPublished: published,
+        validatorLanguage: validatorCode.trim() ? validatorLanguage : null,
+        validatorCode,
+        maxCodeBytes: maxCodeBytesRaw ? Number(maxCodeBytesRaw) : null,
+        forbiddenPatterns: parseForbiddenPatterns(forbiddenPatternsRaw),
         testCases: tests.cases.map((c) => ({
           id: c.id,
           input: c.input,
@@ -202,18 +242,50 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
               <Textarea id="constraints" name="constraints" defaultValue={problem?.constraints} rows={2} />
               <FieldDescription>{t("admin.cp.form.constraintsHint")}</FieldDescription>
             </Field>
-            <div className="grid gap-6 sm:grid-cols-2">
-              <Field data-invalid={!!errors.timeLimitMs}>
-                <FieldLabel htmlFor="timeLimitMs">{t("admin.cp.form.timeLimit")}</FieldLabel>
-                <Input id="timeLimitMs" name="timeLimitMs" type="number" min={100} max={3000} step={100} defaultValue={problem?.time_limit_ms ?? 1000} required />
-                <FieldDescription>{t("admin.cp.form.timeLimitHint")}</FieldDescription>
-                <FieldError errors={fieldErrors(errors.timeLimitMs)} />
-              </Field>
-              <Field data-invalid={!!errors.memoryLimitKb}>
-                <FieldLabel htmlFor="memoryLimitKb">{t("admin.cp.form.memoryLimit")}</FieldLabel>
-                <Input id="memoryLimitKb" name="memoryLimitKb" type="number" min={16384} max={512000} step={1024} defaultValue={problem?.memory_limit_kb ?? 262144} required />
-                <FieldError errors={fieldErrors(errors.memoryLimitKb)} />
-              </Field>
+            <div className="space-y-3 rounded-lg border p-4">
+              {CP_LANGUAGE_ORDER.map((lang) => {
+                const defaultTime = problem
+                  ? languageTimeLimitMs(problem, lang)
+                  : lang === "cpp"
+                    ? 1000
+                    : lang === "java"
+                      ? 2000
+                      : 5000;
+                const defaultMemory = problem ? languageMemoryLimitKb(problem, lang) : 262144;
+                return (
+                  <div key={lang} className="grid items-end gap-4 sm:grid-cols-[6rem_1fr_1fr]">
+                    <p className="pb-2 text-sm font-medium">{t(`cp.languages.${lang}`)}</p>
+                    <Field data-invalid={!!errors[`timeLimitsMs.${lang}`]}>
+                      <FieldLabel htmlFor={`timeLimitMs_${lang}`}>{t("admin.cp.form.timeLimit")}</FieldLabel>
+                      <Input
+                        id={`timeLimitMs_${lang}`}
+                        name={`timeLimitMs_${lang}`}
+                        type="number"
+                        min={100}
+                        max={15000}
+                        step={100}
+                        defaultValue={defaultTime}
+                        required
+                      />
+                      <FieldError errors={fieldErrors(errors[`timeLimitsMs.${lang}`])} />
+                    </Field>
+                    <Field data-invalid={!!errors[`memoryLimitsKb.${lang}`]}>
+                      <FieldLabel htmlFor={`memoryLimitKb_${lang}`}>{t("admin.cp.form.memoryLimit")}</FieldLabel>
+                      <Input
+                        id={`memoryLimitKb_${lang}`}
+                        name={`memoryLimitKb_${lang}`}
+                        type="number"
+                        min={16384}
+                        max={512000}
+                        step={1024}
+                        defaultValue={defaultMemory}
+                        required
+                      />
+                      <FieldError errors={fieldErrors(errors[`memoryLimitsKb.${lang}`])} />
+                    </Field>
+                  </div>
+                );
+              })}
             </div>
             <Field orientation="horizontal">
               <Switch id="isPublished" checked={published} onCheckedChange={setPublished} />
@@ -273,9 +345,84 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
 
       <Card>
         <CardHeader>
+          <CardTitle>{t("admin.cp.form.validationTitle")}</CardTitle>
+          <CardDescription>{t("admin.cp.form.validationLead")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FieldGroup>
+            <div className="grid gap-6 sm:grid-cols-[12rem_1fr]">
+              <Field>
+                <FieldLabel htmlFor="validatorLanguage">{t("admin.cp.form.validatorLanguage")}</FieldLabel>
+                <Select items={languageItems} value={validatorLanguage} onValueChange={(v) => v && setValidatorLanguage(v as CpLanguage)}>
+                  <SelectTrigger id="validatorLanguage" className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {languageItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field data-invalid={!!errors.maxCodeBytes}>
+                <FieldLabel htmlFor="maxCodeBytes">{t("admin.cp.form.maxCodeBytes")}</FieldLabel>
+                <Input
+                  id="maxCodeBytes"
+                  name="maxCodeBytes"
+                  type="number"
+                  min={64}
+                  max={65536}
+                  defaultValue={problem?.max_code_bytes ?? ""}
+                  placeholder="65536"
+                />
+                <FieldDescription>{t("admin.cp.form.maxCodeBytesHint")}</FieldDescription>
+                <FieldError errors={fieldErrors(errors.maxCodeBytes)} />
+              </Field>
+            </div>
+            <Field>
+              <FieldLabel htmlFor="validatorCode">{t("admin.cp.form.validatorCode")}</FieldLabel>
+              <Textarea
+                id="validatorCode"
+                value={validatorCode}
+                onChange={(e) => {
+                  setValidatorCode(e.target.value);
+                  setValidationResults(null);
+                }}
+                rows={5}
+                className="min-h-28 font-mono text-xs"
+                placeholder={"import sys\nn = int(sys.stdin.readline())\nassert 1 <= n <= 10**5"}
+              />
+              <FieldDescription>{t("admin.cp.form.validatorCodeHint")}</FieldDescription>
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="forbiddenPatterns">{t("admin.cp.form.forbiddenPatterns")}</FieldLabel>
+              <Textarea
+                id="forbiddenPatterns"
+                name="forbiddenPatterns"
+                defaultValue={(problem?.forbidden_patterns ?? []).join("\n")}
+                rows={2}
+                className="font-mono text-xs"
+                placeholder={"sort(\nimport os"}
+              />
+              <FieldDescription>{t("admin.cp.form.forbiddenPatternsHint")}</FieldDescription>
+            </Field>
+          </FieldGroup>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>{t("admin.cp.form.testCases")}</CardTitle>
           <CardDescription>{t("admin.cp.form.testCasesLead")}</CardDescription>
-          <CardAction>
+          <CardAction className="flex items-center gap-2">
+            {validatorCode.trim() && (
+              <Button type="button" variant="outline" size="sm" onClick={handleValidateTests} disabled={validating || pending}>
+                {validating ? <Spinner /> : <ShieldCheckIcon />}
+                {validating ? t("admin.cp.form.validatingTests") : t("admin.cp.form.validateTests")}
+              </Button>
+            )}
             <Button type="button" variant="outline" size="sm" onClick={tests.add} disabled={tests.full}>
               <PlusIcon />
               {t("admin.cp.form.addTest")}
@@ -291,52 +438,78 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
           )}
           <FieldError errors={fieldErrors(errors.testCases)} />
           <div className="divide-y rounded-lg border">
-            {tests.cases.map((c, i) => (
-              <FieldGroup key={c.key} className="gap-4 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-medium">{t("cp.test", { n: i + 1 })}</p>
-                  <div className="flex items-center gap-3">
-                    <Field orientation="horizontal" className="w-auto">
-                      <Switch id={`sample-${c.key}`} checked={c.isSample} onCheckedChange={(v) => tests.update(c.key, { isSample: v })} />
-                      <FieldLabel htmlFor={`sample-${c.key}`}>{t("admin.cp.form.isSample")}</FieldLabel>
-                    </Field>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t("admin.cp.form.removeTest", { n: i + 1 })}
-                      disabled={tests.cases.length === 1}
-                      onClick={() => tests.remove(c.key)}
-                    >
-                      <Trash2Icon />
-                    </Button>
+            {tests.cases.map((c, i) => {
+              const check = validationResults?.[i];
+              return (
+                <FieldGroup key={c.key} className="gap-4 p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <p className="font-medium">{t("cp.test", { n: i + 1 })}</p>
+                      {check && (
+                        <Badge variant={check.valid ? "secondary" : "destructive"} className="gap-1">
+                          {check.valid ? <CheckCircle2Icon className="size-3" /> : <XCircleIcon className="size-3" />}
+                          {check.valid ? t("admin.cp.form.testValid") : t("admin.cp.form.testInvalid")}
+                        </Badge>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Field orientation="horizontal" className="w-auto">
+                        <Switch id={`sample-${c.key}`} checked={c.isSample} onCheckedChange={(v) => tests.update(c.key, { isSample: v })} />
+                        <FieldLabel htmlFor={`sample-${c.key}`}>{t("admin.cp.form.isSample")}</FieldLabel>
+                      </Field>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t("admin.cp.form.removeTest", { n: i + 1 })}
+                        disabled={tests.cases.length === 1}
+                        onClick={() => tests.remove(c.key)}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </div>
                   </div>
-                </div>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <TestCaseValueField
-                    id={`in-${c.key}`}
-                    label={t("admin.cp.form.input")}
-                    value={c.input}
-                    file={c.inputFile}
-                    keptChars={c.inputKeptChars}
-                    onText={(input) => tests.update(c.key, { input })}
-                    onFile={(inputFile) => tests.update(c.key, { inputFile, input: "", inputKeptChars: undefined })}
-                    onClear={() => tests.update(c.key, { inputFile: undefined, input: "", inputKeptChars: undefined })}
-                  />
-                  <TestCaseValueField
-                    id={`out-${c.key}`}
-                    label={t("admin.cp.form.expectedOutput")}
-                    value={c.expectedOutput}
-                    file={c.outputFile}
-                    keptChars={c.outputKeptChars}
-                    required
-                    onText={(expectedOutput) => tests.update(c.key, { expectedOutput })}
-                    onFile={(outputFile) => tests.update(c.key, { outputFile, expectedOutput: "", outputKeptChars: undefined })}
-                    onClear={() => tests.update(c.key, { outputFile: undefined, expectedOutput: "", outputKeptChars: undefined })}
-                  />
-                </div>
-              </FieldGroup>
-            ))}
+                  {check && !check.valid && check.error && (
+                    <Alert variant="destructive">
+                      <XCircleIcon />
+                      <AlertDescription className="font-mono text-xs whitespace-pre-wrap">{check.error}</AlertDescription>
+                    </Alert>
+                  )}
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <TestCaseValueField
+                      id={`in-${c.key}`}
+                      label={t("admin.cp.form.input")}
+                      value={c.input}
+                      file={c.inputFile}
+                      keptChars={c.inputKeptChars}
+                      onText={(input) => {
+                        tests.update(c.key, { input });
+                        setValidationResults(null);
+                      }}
+                      onFile={(inputFile) => {
+                        tests.update(c.key, { inputFile, input: "", inputKeptChars: undefined });
+                        setValidationResults(null);
+                      }}
+                      onClear={() => {
+                        tests.update(c.key, { inputFile: undefined, input: "", inputKeptChars: undefined });
+                        setValidationResults(null);
+                      }}
+                    />
+                    <TestCaseValueField
+                      id={`out-${c.key}`}
+                      label={t("admin.cp.form.expectedOutput")}
+                      value={c.expectedOutput}
+                      file={c.outputFile}
+                      keptChars={c.outputKeptChars}
+                      required
+                      onText={(expectedOutput) => tests.update(c.key, { expectedOutput })}
+                      onFile={(outputFile) => tests.update(c.key, { outputFile, expectedOutput: "", outputKeptChars: undefined })}
+                      onClear={() => tests.update(c.key, { outputFile: undefined, expectedOutput: "", outputKeptChars: undefined })}
+                    />
+                  </div>
+                </FieldGroup>
+              );
+            })}
           </div>
         </CardContent>
       </Card>

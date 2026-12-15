@@ -5,7 +5,8 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/data/auth";
 import { Judge0Error, runOnJudge0, verdictFor } from "@/lib/judge0/server";
-import { languageTimeLimitMs } from "@/lib/cp/time-limit";
+import { checkCodeConstraints } from "@/lib/cp/constraints";
+import { languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { readDeviceId } from "@/lib/team-device";
 import { codeSubmissionSchema } from "@/lib/validations/cp";
 import type { ActionResult } from "@/types";
@@ -38,8 +39,8 @@ async function judge(input: CodeSubmissionInput, problem: JudgeProblem, cases: J
       sourceCode: input.sourceCode,
       language: input.language,
       stdin: c.input,
-      cpuTimeLimitSeconds: languageTimeLimitMs(problem.time_limit_ms, input.language) / 1000,
-      memoryLimitKb: problem.memory_limit_kb,
+      cpuTimeLimitSeconds: languageTimeLimitMs(problem, input.language) / 1000,
+      memoryLimitKb: languageMemoryLimitKb(problem, input.language),
     })),
   );
 
@@ -89,7 +90,7 @@ async function loadAccess(problemId: string) {
   const supabase = await createSupabaseServerClient();
   const { data: problem } = await supabase
     .from("cp_problems")
-    .select("id, competition_id, points, time_limit_ms, memory_limit_kb")
+    .select("id, competition_id, points, time_limit_ms, memory_limit_kb, time_limits_ms, memory_limits_kb, max_code_bytes, forbidden_patterns")
     .eq("id", problemId)
     .maybeSingle();
   if (!problem) return { error: "cp.errors.notAvailable" } as const;
@@ -109,6 +110,29 @@ async function loadAccess(problemId: string) {
   return { user, problem, registrationId: row?.registration_id ?? null } as const;
 }
 
+function validateSubmissionConstraints(
+  sourceCode: string,
+  problem: { max_code_bytes: number | null; forbidden_patterns: string[] },
+): ActionResult<never> | null {
+  const violation = checkCodeConstraints(sourceCode, {
+    maxCodeBytes: problem.max_code_bytes,
+    forbiddenPatterns: problem.forbidden_patterns ?? [],
+  });
+  if (!violation) return null;
+  if (violation.kind === "max_code_bytes") {
+    return {
+      ok: false,
+      message: "cp.errors.codeExceedsProblemLimit",
+      params: { actual: violation.actualBytes, max: violation.maxBytes },
+    };
+  }
+  return {
+    ok: false,
+    message: "cp.errors.forbiddenPattern",
+    params: { pattern: violation.pattern },
+  };
+}
+
 // "Run" button: sample tests only, nothing is recorded.
 export async function runSamples(input: CodeSubmissionInput): Promise<ActionResult<SubmissionOutcome>> {
   const parsed = codeSubmissionSchema.safeParse(input);
@@ -120,6 +144,9 @@ export async function runSamples(input: CodeSubmissionInput): Promise<ActionResu
   if (access.registrationId && !(await claimJudge(access.registrationId, "run", RUN_WINDOW_SECONDS))) {
     return { ok: false, message: "cp.errors.runCooldown", params: { seconds: RUN_WINDOW_SECONDS } };
   }
+
+  const constraintError = validateSubmissionConstraints(parsed.data.sourceCode, access.problem);
+  if (constraintError) return constraintError;
 
   const supabase = await createSupabaseServerClient();
   const { data: samples } = await supabase
@@ -158,6 +185,9 @@ export async function submitSolution(input: CodeSubmissionInput): Promise<Action
   if ("error" in access) return { ok: false, message: access.error! };
   if (!access.registrationId) return { ok: false, message: "cp.errors.adminPreview" };
   const { problem, registrationId, user } = access;
+
+  const constraintError = validateSubmissionConstraints(parsed.data.sourceCode, problem);
+  if (constraintError) return constraintError;
 
   const admin = createSupabaseAdminClient();
 

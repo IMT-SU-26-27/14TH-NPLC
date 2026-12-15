@@ -4,19 +4,66 @@ import { refresh } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/data/auth";
 import { databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
-import { contestStatusSchema, finalistsSchema, leaderboardFreezeSchema, problemImageSchema, problemSchema, sessionSchema } from "@/lib/validations/cp";
+import { Judge0Error, runOnJudge0 } from "@/lib/judge0/server";
+import { contestStatusSchema, finalistsSchema, leaderboardFreezeSchema, problemImageSchema, problemSchema, sessionSchema, validateTestCasesSchema } from "@/lib/validations/cp";
 import { CP_PROBLEM_IMAGES_FOLDER, CP_TEST_FILES_FOLDER, deleteAsset, publicImageUrl, readTestCaseFile, signUpload, uploadErrorKey, verifyUpload } from "@/lib/cloudinary/server";
 import { PROBLEM_IMAGE_FORMATS_ALLOWED, PROBLEM_IMAGE_MAX_BYTES } from "@/lib/upload-limits";
 import { uuidSchema } from "@/lib/validations/admin";
 import type { ActionResult, FieldErrors, FormState } from "@/types";
 import type { CloudinaryUploadSignature } from "@/types/cloudinary";
-import type { CpSessionStatus, ProblemInput } from "@/types/cp";
+import type { CpLanguage, CpSessionStatus, ProblemInput } from "@/types/cp";
 
 async function isAdmin() {
   return (await getCurrentUser())?.role === "admin";
 }
 
 const NOT_ADMIN = "errors.adminOnly";
+
+export type TestCaseValidationResult = {
+  index: number;
+  valid: boolean;
+  error: string | null;
+};
+
+async function runInputValidator(language: CpLanguage, validatorCode: string, inputs: string[]): Promise<TestCaseValidationResult[]> {
+  const results = await runOnJudge0(
+    inputs.map((stdin) => ({
+      sourceCode: validatorCode,
+      language,
+      stdin,
+      cpuTimeLimitSeconds: 5,
+      memoryLimitKb: 262144,
+    })),
+  );
+
+  return results.map((r, index) => {
+    if (r.statusId === 3) return { index, valid: true, error: null };
+    const detail = (r.compileOutput || r.stderr || r.message || `Status ${r.statusId}`).trim();
+    return { index, valid: false, error: detail.slice(0, 500) };
+  });
+}
+
+export async function validateTestCases(input: {
+  validatorLanguage: CpLanguage;
+  validatorCode: string;
+  inputs: string[];
+}): Promise<ActionResult<TestCaseValidationResult[]>> {
+  if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
+  const parsed = validateTestCasesSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+
+  try {
+    const results = await runInputValidator(parsed.data.validatorLanguage, parsed.data.validatorCode, parsed.data.inputs);
+    const failed = results.find((r) => !r.valid);
+    return {
+      ok: true,
+      data: results,
+      message: failed ? "admin.cp.validatorFailed" : "admin.cp.validatorPassed",
+    };
+  } catch (error) {
+    return { ok: false, message: error instanceof Judge0Error ? "cp.errors.judgeUnavailable" : "errors.generic" };
+  }
+}
 
 // Saves a problem and replaces its test cases in one transaction (admin_save_problem).
 export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ id: string }> & { fieldErrors?: FieldErrors }> {
@@ -27,6 +74,8 @@ export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ i
     return { ok: false, message: state.message!, fieldErrors: state.fieldErrors };
   }
   const p = parsed.data;
+  const validatorCode = p.validatorCode.trim();
+  const validatorLanguage = validatorCode ? (p.validatorLanguage ?? "python") : null;
 
   // Uploaded .txt files are read here, on the server, so a large test case never passes through this request.
   const files = p.testCases.flatMap((t) => [t.inputFile, t.outputFile]).filter((f): f is string => !!f);
@@ -38,6 +87,35 @@ export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ i
   }
 
   const supabase = await createSupabaseServerClient();
+
+  if (validatorCode && validatorLanguage) {
+    const keptIds = p.testCases.filter((t) => t.keepInput && !t.inputFile && t.id).map((t) => t.id!);
+    const keptInputs = new Map<string, string>();
+    if (keptIds.length > 0 && p.id) {
+      const { data: rows } = await supabase.from("cp_test_cases").select("id, input").eq("problem_id", p.id).in("id", keptIds);
+      for (const row of rows ?? []) keptInputs.set(row.id, row.input);
+    }
+    const resolvedInputs = p.testCases.map((t) => {
+      if (t.inputFile) return texts.get(t.inputFile) ?? "";
+      if (t.keepInput && t.id && keptInputs.has(t.id)) return keptInputs.get(t.id)!;
+      return t.input;
+    });
+
+    try {
+      const results = await runInputValidator(validatorLanguage, validatorCode, resolvedInputs);
+      const failed = results.find((r) => !r.valid);
+      if (failed) {
+        return {
+          ok: false,
+          message: "admin.cp.validatorFailedCase",
+          params: { n: failed.index + 1, reason: failed.error ?? "Invalid input" },
+        };
+      }
+    } catch (error) {
+      return { ok: false, message: error instanceof Judge0Error ? "cp.errors.judgeUnavailable" : "errors.generic" };
+    }
+  }
+
   const { data, error } = await supabase.rpc("admin_save_problem", {
     p_problem: {
       id: p.id,
@@ -55,10 +133,16 @@ export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ i
       input_format_en: p.inputFormatEn,
       output_format_en: p.outputFormatEn,
       constraints_en: p.constraintsEn,
-      time_limit_ms: p.timeLimitMs,
-      memory_limit_kb: p.memoryLimitKb,
+      time_limit_ms: p.timeLimitsMs.cpp,
+      memory_limit_kb: p.memoryLimitsKb.cpp,
+      time_limits_ms: p.timeLimitsMs,
+      memory_limits_kb: p.memoryLimitsKb,
       points: p.points,
       is_published: p.isPublished,
+      validator_language: validatorLanguage,
+      validator_code: validatorCode,
+      max_code_bytes: p.maxCodeBytes ?? null,
+      forbidden_patterns: p.forbiddenPatterns,
     },
     p_test_cases: p.testCases.map((t) => ({
       input: t.inputFile ? texts.get(t.inputFile) : t.input,

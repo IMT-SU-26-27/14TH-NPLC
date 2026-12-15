@@ -5,20 +5,27 @@ import { Separator } from "@/components/ui/separator";
 import { Markdown } from "@/components/shared/markdown";
 import { DifficultyBadge } from "@/features/cp/components/difficulty-badge";
 import { INTL_LOCALE } from "@/lib/i18n/config";
-import { LANGUAGE_TIME_FACTOR } from "@/lib/cp/time-limit";
-import type { CpLanguage } from "@/types/cp";
+import { CP_LANGUAGE_ORDER, languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import type { ProblemStatementProps } from "@/types/cp";
 import { problemText, problemTitle } from "@/lib/cp/problem-text";
+
+function formatMemory(kb: number): string {
+  return kb >= 1024 ? `${Math.round(kb / 1024)} MB` : `${kb} KB`;
+}
 
 export function ProblemStatement({ problem, lang }: ProblemStatementProps) {
   const t = getT(lang);
   const text = problemText(problem, lang);
-  const memory = problem.memory_limit_kb >= 1024 ? `${Math.round(problem.memory_limit_kb / 1024)} MB` : `${problem.memory_limit_kb} KB`;
   const seconds = new Intl.NumberFormat(INTL_LOCALE[lang], { maximumFractionDigits: 2 });
-  // Each language's own limit, e.g. "C++ 1 dtk, Java 2 dtk, Python 5 dtk".
-  const time = (Object.entries(LANGUAGE_TIME_FACTOR) as [CpLanguage, number][])
-    .map(([language, factor]) => `${t(`cp.languages.${language}`)} ${seconds.format((problem.time_limit_ms * factor) / 1000)} ${t("cp.contest.units.seconds")}`)
-    .join(", ");
+  // Each language's own time limit, e.g. "C++ 1 dtk, Java 2 dtk, Python 5 dtk".
+  const time = CP_LANGUAGE_ORDER.map(
+    (language) => `${t(`cp.languages.${language}`)} ${seconds.format(languageTimeLimitMs(problem, language) / 1000)} ${t("cp.contest.units.seconds")}`,
+  ).join(", ");
+  const memories = CP_LANGUAGE_ORDER.map((language) => languageMemoryLimitKb(problem, language));
+  const allSameMemory = memories.every((m) => m === memories[0]);
+  const memory = allSameMemory
+    ? formatMemory(memories[0])
+    : CP_LANGUAGE_ORDER.map((language, i) => `${t(`cp.languages.${language}`)} ${formatMemory(memories[i])}`).join(", ");
 
   return (
     <Card>

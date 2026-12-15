@@ -20,7 +20,7 @@ import { SubmissionCodeViewer } from "@/features/cp/components/submission-code-v
 import { SubmissionFilters } from "@/features/cp/components/submission-filters";
 import { VerdictBadge } from "@/features/cp/components/verdict-badge";
 import { TestVerdictBadge } from "@/features/cp/components/test-verdict-badge";
-import { languageTimeLimitMs } from "@/lib/cp/time-limit";
+import { languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import type { AdminSubmissionPageProps, AdminSubmissionsSectionProps } from "@/types/cp";
 
 function one(value: string | string[] | undefined) {
@@ -114,11 +114,11 @@ export async function AdminSubmissionDetailSection({ params }: AdminSubmissionPa
     { label: t("admin.submissions.score"), value: formatPointsDelta(Number(s.score), lang) },
     {
       label: t("admin.submissions.slowest"),
-      value: s.max_time_ms === null ? "—" : `${s.max_time_ms} / ${languageTimeLimitMs(s.problem.time_limit_ms, s.language)} ms`,
+      value: s.max_time_ms === null ? "—" : `${s.max_time_ms} / ${languageTimeLimitMs(s.problem, s.language)} ms`,
     },
     {
       label: t("admin.submissions.peakMemory"),
-      value: s.max_memory_kb === null ? "—" : `${Math.round(s.max_memory_kb / 1024)} / ${Math.round(s.problem.memory_limit_kb / 1024)} MB`,
+      value: s.max_memory_kb === null ? "—" : `${Math.round(s.max_memory_kb / 1024)} / ${Math.round(languageMemoryLimitKb(s.problem, s.language) / 1024)} MB`,
     },
   ];
 
