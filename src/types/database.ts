@@ -264,6 +264,32 @@ export type Database = {
           },
         ]
       }
+      cp_judge_claims: {
+        Row: {
+          claimed_at: string
+          kind: string
+          registration_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          kind: string
+          registration_id: string
+        }
+        Update: {
+          claimed_at?: string
+          kind?: string
+          registration_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cp_judge_claims_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "registrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cp_leaderboard_snapshots: {
         Row: {
           competition_id: string
@@ -2043,6 +2069,10 @@ export type Database = {
           competition_id: string
           team_count: number
         }[]
+      }
+      cp_claim_judge: {
+        Args: { p_kind: string; p_registration_id: string; p_seconds: number }
+        Returns: boolean
       }
       cp_access: {
         Args: never

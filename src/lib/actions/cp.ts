@@ -14,6 +14,23 @@ import type { CodeSubmissionInput, JudgeCase, JudgeProblem, JudgeSummary, Submis
 const MESSAGE_LIMIT = 4000;
 const trim = (text: string) => (text.length > MESSAGE_LIMIT ? `${text.slice(0, MESSAGE_LIMIT)}\n…` : text);
 
+// At most one judging per team per window, so a flood of parallel requests reaches Judge0 once.
+const RUN_WINDOW_SECONDS = 5;
+const SUBMIT_MIN_WINDOW_SECONDS = 5;
+
+// Atomic claim in the database (cp_claim_judge): of many parallel calls for one team, one gets true.
+async function claimJudge(registrationId: string, kind: "run" | "submit", seconds: number): Promise<boolean> {
+  const { data, error } = await createSupabaseAdminClient().rpc("cp_claim_judge", {
+    p_registration_id: registrationId,
+    p_kind: kind,
+    p_seconds: seconds,
+  });
+  // Open only while the migration is not applied yet (PGRST202: function not found). Any other error refuses, so a
+  // database under load does not drop the limit exactly when it is needed.
+  if (error) return error.code === "PGRST202";
+  return data === true;
+}
+
 // Runs the code against each case on Judge0. Hidden cases never carry their data back to the browser.
 async function judge(input: CodeSubmissionInput, problem: JudgeProblem, cases: JudgeCase[]): Promise<JudgeSummary> {
   const results = await runOnJudge0(
@@ -99,6 +116,10 @@ export async function runSamples(input: CodeSubmissionInput): Promise<ActionResu
 
   const access = await loadAccess(parsed.data.problemId);
   if ("error" in access) return { ok: false, message: access.error! };
+  // Admins previewing have no team and are not limited.
+  if (access.registrationId && !(await claimJudge(access.registrationId, "run", RUN_WINDOW_SECONDS))) {
+    return { ok: false, message: "cp.errors.runCooldown", params: { seconds: RUN_WINDOW_SECONDS } };
+  }
 
   const supabase = await createSupabaseServerClient();
   const { data: samples } = await supabase
@@ -167,6 +188,10 @@ export async function submitSolution(input: CodeSubmissionInput): Promise<Action
     const wait = Math.ceil(cooldown - (Date.now() - new Date(last.created_at).getTime()) / 1000);
     if (wait > 0) return { ok: false, message: "cp.errors.cooldown", params: { seconds: wait } };
   }
+  const window = Math.max(cooldown, SUBMIT_MIN_WINDOW_SECONDS);
+  if (!(await claimJudge(registrationId, "submit", window))) {
+    return { ok: false, message: "cp.errors.cooldown", params: { seconds: window } };
+  }
 
   const { data: cases } = await admin
     .from("cp_test_cases")
@@ -179,6 +204,8 @@ export async function submitSolution(input: CodeSubmissionInput): Promise<Action
   try {
     summary = await judge(parsed.data, problem, cases);
   } catch (error) {
+    // Nothing was recorded, so the team may try again at once.
+    await admin.from("cp_judge_claims").delete().eq("registration_id", registrationId).eq("kind", "submit");
     return { ok: false, message: error instanceof Judge0Error ? "cp.errors.judgeUnavailable" : "errors.generic" };
   }
 
