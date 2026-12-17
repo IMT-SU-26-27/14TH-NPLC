@@ -140,13 +140,13 @@ export async function runSamples(input: CodeSubmissionInput): Promise<ActionResu
 
   const access = await loadAccess(parsed.data.problemId);
   if ("error" in access) return { ok: false, message: access.error! };
+  // Before the claim: code refused here never reaches Judge0, so it should not use up the Run window.
+  const constraintError = validateSubmissionConstraints(parsed.data.sourceCode, access.problem);
+  if (constraintError) return constraintError;
   // Admins previewing have no team and are not limited.
   if (access.registrationId && !(await claimJudge(access.registrationId, "run", RUN_WINDOW_SECONDS))) {
     return { ok: false, message: "cp.errors.runCooldown", params: { seconds: RUN_WINDOW_SECONDS } };
   }
-
-  const constraintError = validateSubmissionConstraints(parsed.data.sourceCode, access.problem);
-  if (constraintError) return constraintError;
 
   const supabase = await createSupabaseServerClient();
   const { data: samples } = await supabase
