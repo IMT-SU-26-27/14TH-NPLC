@@ -16,10 +16,10 @@ export function useConfirmAction() {
     startTransition(async () => {
       const result = await action();
       if (result.ok) {
-        toast.success(t(result.message ?? successKey));
+        toast.success(t(result.message ?? successKey, result.params));
         setOpen(false);
       } else {
-        toast.error(t(result.message));
+        toast.error(t(result.message, result.params));
       }
     });
   }

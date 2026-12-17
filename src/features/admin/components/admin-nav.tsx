@@ -20,7 +20,7 @@ export function AdminNav() {
   const pathname = stripLocale(usePathname());
 
   return (
-    <nav className="flex flex-wrap gap-1 border-b pb-2">
+    <nav className="flex flex-wrap gap-1 border-b pb-2 print:hidden">
       {LINKS.map((link) => {
         const active = link.href === "/admin" ? pathname === "/admin" : pathname.startsWith(link.href);
         return (
