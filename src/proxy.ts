@@ -17,6 +17,9 @@ function matches(path: string, prefixes: string[]) {
 // 2. Optimistic route guards on the path without its locale. Pages and RLS enforce the same rules again.
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // A GET moves on as a GET (303). With a 307, WebKit replayed the login form POST sent before hydration onto the
+  // contest page (409, blank page). Other methods keep 307, so a server action still reaches the page it is sent to.
+  const redirectStatus = request.method === "GET" || request.method === "HEAD" ? 303 : 307;
 
   if (pathname.startsWith("/auth/")) {
     const { response } = await updateSession(request);
@@ -27,7 +30,7 @@ export async function proxy(request: NextRequest) {
   if (!isLocale(first)) {
     const saved = request.cookies.get(LOCALE_COOKIE)?.value;
     const lang = isLocale(saved) ? saved : DEFAULT_LOCALE;
-    return NextResponse.redirect(new URL(`/${lang}${pathname === "/" ? "" : pathname}${search}`, request.url));
+    return NextResponse.redirect(new URL(`/${lang}${pathname === "/" ? "" : pathname}${search}`, request.url), redirectStatus);
   }
 
   const lang = first;
@@ -43,7 +46,7 @@ export async function proxy(request: NextRequest) {
   const to = (target: string, params?: Record<string, string>) => {
     const url = new URL(`/${lang}${target}`, request.url);
     Object.entries(params ?? {}).forEach(([key, value]) => url.searchParams.set(key, value));
-    return withLocale(redirectWithCookies(url, response()));
+    return withLocale(redirectWithCookies(url, response(), redirectStatus));
   };
 
   if (!user) {
