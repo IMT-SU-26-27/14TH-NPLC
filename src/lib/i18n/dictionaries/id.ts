@@ -1672,6 +1672,8 @@ export const id = {
     actual: "Output kamu",
     stderr: "Pesan error",
     compileOutput: "Pesan compiler",
+    compileWarnings: "Peringatan compiler",
+    compileWarningsHint: "Kodemu tetap dikompilasi dan dijalankan. Peringatan tidak memengaruhi nilai.",
     passed: "{passed}/{total} test lulus",
     scoreChange: "Skor tim {change}",
     outcome: {

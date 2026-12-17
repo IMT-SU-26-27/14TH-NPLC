@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecksIcon } from "lucide-react";
+import { ListChecksIcon, TriangleAlertIcon } from "lucide-react";
 import { formatDateTime, formatPointsDelta } from "@/lib/format";
 import { submissionOutcome } from "@/lib/cp/outcome";
 import { useI18n } from "@/hooks/use-i18n";
@@ -61,14 +61,27 @@ export function ResultsPanel({ result, recent, pending }: ResultsPanelProps) {
                   <p className="text-muted-foreground text-sm">{t(`cp.verdict.${result.verdict}.description`)}</p>
                 </div>
 
-                {result.compileOutput && (
-                  <div className="space-y-1">
-                    <p className="text-sm font-medium">{t("cp.compileOutput")}</p>
-                    <pre className="bg-muted text-destructive max-h-48 overflow-auto rounded-lg p-3 font-mono text-xs whitespace-pre-wrap">
-                      {result.compileOutput}
-                    </pre>
-                  </div>
-                )}
+                {/* Compiler output with any other verdict is only warnings (gcc writes them even when the build works). */}
+                {result.compileOutput &&
+                  (result.verdict === "compilation_error" ? (
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">{t("cp.compileOutput")}</p>
+                      <pre className="bg-muted text-destructive max-h-48 overflow-auto rounded-lg p-3 font-mono text-xs whitespace-pre-wrap">
+                        {result.compileOutput}
+                      </pre>
+                    </div>
+                  ) : (
+                    <div className="space-y-1">
+                      <p className="text-warning flex items-center gap-1.5 text-sm font-medium">
+                        <TriangleAlertIcon className="size-4" aria-hidden />
+                        {t("cp.compileWarnings")}
+                      </p>
+                      <p className="text-muted-foreground text-xs">{t("cp.compileWarningsHint")}</p>
+                      <pre className="bg-muted max-h-48 overflow-auto rounded-lg p-3 font-mono text-xs whitespace-pre-wrap">
+                        {result.compileOutput}
+                      </pre>
+                    </div>
+                  ))}
 
                 <ItemGroup className="gap-2">
                   {result.tests.map((test) => (
