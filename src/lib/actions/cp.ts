@@ -99,11 +99,16 @@ async function loadAccess(problemId: string) {
   const row = access?.find((r) => r.competition_id === problem.competition_id);
   if (user.role !== "admin" && (!row || row.session_status !== "live")) return { error: "cp.errors.notLive" } as const;
   if (user.role !== "admin") {
-    // One device per team: a browser without the id (nil) only passes while no device holds the team.
-    const { data: allowed } = await supabase.rpc("team_device_allows", {
-      p_competition_id: problem.competition_id,
-      p_device_id: (await readDeviceId()) ?? "00000000-0000-0000-0000-000000000000",
-    });
+    const [{ data: allowed }, { data: team }] = await Promise.all([
+      // One device per team: a browser without the id (nil) only passes while no device holds the team.
+      supabase.rpc("team_device_allows", {
+        p_competition_id: problem.competition_id,
+        p_device_id: (await readDeviceId()) ?? "00000000-0000-0000-0000-000000000000",
+      }),
+      // Checked before Judge0: a team disqualified with its page still open must not keep using the judge.
+      supabase.from("registrations").select("disqualified_at").eq("id", row!.registration_id).single(),
+    ]);
+    if (team?.disqualified_at) return { error: "cp.errors.disqualified" } as const;
     if (!allowed) return { error: "cp.errors.otherDevice" } as const;
   }
 
