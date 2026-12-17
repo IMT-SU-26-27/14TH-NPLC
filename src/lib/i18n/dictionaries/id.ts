@@ -1582,6 +1582,11 @@ export const id = {
         fullscreen_exit: "Tidak layar penuh",
       },
     },
+    tab: {
+      blockedTitle: "Lomba sudah terbuka di tab lain",
+      blockedLead: "Kerjakan lomba di satu tab saja. Pindah ke tab lain tercatat sebagai keluar dari halaman lomba.",
+      useHere: "Pakai tab ini",
+    },
     device: {
       blockedTitle: "Tim kamu sedang aktif di device lain",
       blockedLead: "Satu tim hanya boleh memakai satu device selama lomba. Minta izin ke device itu untuk pindah ke sini.",
