@@ -36,8 +36,8 @@ export async function updateSession(request: NextRequest) {
 }
 
 // Redirects while keeping any refreshed auth cookies.
-export function redirectWithCookies(url: URL, from: NextResponse): NextResponse {
-  const redirect = NextResponse.redirect(url);
+export function redirectWithCookies(url: URL, from: NextResponse, status: 303 | 307): NextResponse {
+  const redirect = NextResponse.redirect(url, status);
   from.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
   // Responses that set auth cookies must not be cached (see @supabase/ssr SetAllCookies).
   for (const key of ["cache-control", "expires", "pragma"]) {
