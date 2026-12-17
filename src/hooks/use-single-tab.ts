@@ -15,17 +15,30 @@ export function useSingleTab() {
 
   useEffect(() => {
     if (typeof BroadcastChannel === "undefined") return;
-    const ch = new BroadcastChannel(CHANNEL);
-    channel.current = ch;
-    ch.onmessage = (event: MessageEvent<string>) => {
-      if (event.data === "hello" && active.current) ch.postMessage("taken");
-      else if (event.data === "taken" || event.data === "take") {
-        active.current = false;
-        setBlocked(true);
-      }
+    let ch: BroadcastChannel;
+    const open = () => {
+      ch = new BroadcastChannel(CHANNEL);
+      channel.current = ch;
+      ch.onmessage = (event: MessageEvent<string>) => {
+        if (event.data === "hello" && active.current) ch.postMessage("taken");
+        else if (event.data === "taken" || event.data === "take") {
+          active.current = false;
+          setBlocked(true);
+        }
+      };
+      ch.postMessage("hello");
     };
-    ch.postMessage("hello");
+    // Safari brings a page back from the back/forward cache with its old state and without the "take" another tab
+    // sent while it was frozen (both tabs stayed usable). Ask again on a fresh channel when that happens.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      ch.close();
+      open();
+    };
+    open();
+    window.addEventListener("pageshow", onPageShow);
     return () => {
+      window.removeEventListener("pageshow", onPageShow);
       ch.close();
       channel.current = null;
     };
