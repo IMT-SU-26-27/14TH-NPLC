@@ -152,7 +152,7 @@ export async function getProblemView(problemId: string): Promise<ProblemView | n
   const supabase = await createSupabaseServerClient();
   const { data: problem } = await supabase
     .from("cp_problems")
-    .select("id, competition_id, level, difficulty, title, statement, input_format, output_format, constraints, title_en, statement_en, input_format_en, output_format_en, constraints_en, time_limit_ms, memory_limit_kb, points")
+    .select("id, competition_id, level, difficulty, title, statement, input_format, output_format, constraints, title_en, statement_en, input_format_en, output_format_en, constraints_en, time_limit_ms, memory_limit_kb, time_limits_ms, memory_limits_kb, points")
     .eq("id", problemId)
     .maybeSingle();
   if (!problem) return null;
@@ -346,7 +346,7 @@ export async function getAdminSubmission(submissionId: string): Promise<AdminSub
     .from("cp_submissions")
     .select(
       `*,
-       problem:cp_problems ( id, level, title, competition_id, time_limit_ms, memory_limit_kb, points ),
+       problem:cp_problems ( id, level, title, competition_id, time_limit_ms, memory_limit_kb, time_limits_ms, memory_limits_kb, points ),
        team:registrations ( id, team_name ),
        submitter:profiles ( full_name, email ),
        results:cp_submission_results ( id, verdict, time_ms, memory_kb, message, test:cp_test_cases ( ordinal, is_sample ) )`,

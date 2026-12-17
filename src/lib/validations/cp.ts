@@ -54,12 +54,30 @@ export const problemSchema = z.object({
   inputFormatEn: z.string().trim().max(5000).default(""),
   outputFormatEn: z.string().trim().max(5000).default(""),
   constraintsEn: z.string().trim().max(5000).default(""),
-  // At most 3 s: Python gets 5x (src/lib/cp/time-limit.ts), and Judge0 caps CPU time at 15 s.
-  timeLimitMs: z.coerce.number().int().min(100, "validation.timeLimit").max(3000, "validation.timeLimit"),
-  memoryLimitKb: z.coerce.number().int().min(16384, "validation.memoryLimit").max(512000, "validation.memoryLimit"),
+  // Per-language limits (Judge0 caps CPU time at 15 s and memory at 512 MB).
+  timeLimitsMs: z.object({
+    cpp: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
+    java: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
+    python: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
+  }),
+  memoryLimitsKb: z.object({
+    cpp: z.coerce.number().int().min(16384, "validation.memoryLimit").max(512000, "validation.memoryLimit"),
+    java: z.coerce.number().int().min(16384, "validation.memoryLimit").max(512000, "validation.memoryLimit"),
+    python: z.coerce.number().int().min(16384, "validation.memoryLimit").max(512000, "validation.memoryLimit"),
+  }),
   points: z.coerce.number().int().min(1, "validation.atLeastOne").max(100000),
   isPublished: z.boolean(),
+  validatorLanguage: z.enum(CP_LANGUAGES).nullable().optional(),
+  validatorCode: z.string().max(65536).optional().default(""),
+  maxCodeBytes: z.coerce.number().int().min(64).max(65536).nullable().optional(),
+  forbiddenPatterns: z.array(z.string().trim().min(1).max(120)).max(30).optional().default([]),
   testCases: z.array(testCaseSchema).min(1, "validation.testCasesMin").max(CP_MAX_TEST_CASES, "validation.testCasesMax"),
+});
+
+export const validateTestCasesSchema = z.object({
+  validatorLanguage: z.enum(CP_LANGUAGES),
+  validatorCode: z.string().trim().min(1, "admin.cp.validatorEmpty").max(65536),
+  inputs: z.array(z.string().max(2_000_000)).min(1, "validation.testCasesMin").max(CP_MAX_TEST_CASES, "validation.testCasesMax"),
 });
 
 export const problemImageSchema = z.object({

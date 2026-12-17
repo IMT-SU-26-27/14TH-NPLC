@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useState } from "react";
-import { ArrowRightIcon, IdCardIcon, MailIcon, MessageCircleIcon, OctagonXIcon, SchoolIcon, TriangleAlertIcon, UserIcon, UsersIcon } from "lucide-react";
+import { ArrowRightIcon, IdCardIcon, InfoIcon, MailIcon, MessageCircleIcon, OctagonXIcon, SchoolIcon, TriangleAlertIcon, UserIcon, UsersIcon } from "lucide-react";
 import { createRegistration, getNewRegistrationUploadSignature } from "@/lib/actions/registration";
 import { PAYMENT_PROOF_MAX_BYTES } from "@/lib/upload-limits";
 import { fieldErrorState, initialFormState } from "@/lib/form";
@@ -67,6 +67,7 @@ export function RegisterTeamForm({ competition, user, qrisUrl, fee }: RegisterTe
   const [missingTwibbon, setMissingTwibbon] = useState(false);
   const errors: FieldErrors = { ...(state.fieldErrors ?? {}), ...clientErrors };
   const busy = uploading || pending;
+  const paymentReady = isPaymentReady(competition, qrisUrl);
   const hasClientErrors = Object.values(clientErrors).some(Boolean);
 
   // The draft hook fills the inputs without firing events, so read the restored leader name for the transfer note.
@@ -298,11 +299,21 @@ export function RegisterTeamForm({ competition, user, qrisUrl, fee }: RegisterTe
           </Alert>
         )}
 
+        {!paymentReady && (
+          <Alert>
+            <InfoIcon />
+            <AlertDescription id="submit-blocked">
+              {t(competition.payment_method === "bank_transfer" ? "register.blockedNoBank" : "register.blockedNoQris")}
+            </AlertDescription>
+          </Alert>
+        )}
+
         <Button
           type="submit"
           size="lg"
           className="bg-highlight text-highlight-foreground hover:bg-highlight/80 h-11 w-full"
-          disabled={busy || !isPaymentReady(competition, qrisUrl)}
+          disabled={busy || !paymentReady}
+          aria-describedby={paymentReady ? undefined : "submit-blocked"}
         >
           {busy && <Spinner />}
           {uploading ? t("payment.uploading", { progress }) : t("register.submit")}

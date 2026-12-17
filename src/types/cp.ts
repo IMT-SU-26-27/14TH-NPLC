@@ -55,7 +55,7 @@ export type Judge0Result = {
 // ----- Judging -----
 
 export type JudgeCase = Pick<CpTestCase, "id" | "ordinal" | "input" | "expected_output" | "is_sample">;
-export type JudgeProblem = Pick<CpProblem, "time_limit_ms" | "memory_limit_kb">;
+export type JudgeProblem = Pick<CpProblem, "time_limit_ms" | "memory_limit_kb" | "time_limits_ms" | "memory_limits_kb">;
 
 export type TestOutcome = {
   testCaseId: string;
@@ -164,6 +164,8 @@ export type ProblemView = Pick<
   | "constraints_en"
   | "time_limit_ms"
   | "memory_limit_kb"
+  | "time_limits_ms"
+  | "memory_limits_kb"
   | "points"
 > & {
   samples: Pick<CpTestCase, "id" | "ordinal" | "input" | "expected_output">[];
@@ -533,7 +535,7 @@ export type AdminSubmissionResult = {
 };
 
 export type AdminSubmissionDetail = CpSubmission & {
-  problem: Pick<CpProblem, "id" | "level" | "title" | "competition_id" | "time_limit_ms" | "memory_limit_kb" | "points">;
+  problem: Pick<CpProblem, "id" | "level" | "title" | "competition_id" | "time_limit_ms" | "memory_limit_kb" | "time_limits_ms" | "memory_limits_kb" | "points">;
   team: { id: string; team_name: string };
   submitter: { full_name: string; email: string } | null;
   results: AdminSubmissionResult[];
