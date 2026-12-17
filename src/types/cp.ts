@@ -8,6 +8,7 @@ import type {
   problemSchema,
   sessionSchema,
   submissionFiltersSchema,
+  validateTestCasesSchema,
 } from "@/lib/validations/cp";
 
 export type CpLanguage = Enums<"cp_language">;
@@ -31,6 +32,9 @@ export type CodeSubmissionInput = z.infer<typeof codeSubmissionSchema>;
 // What the form sends (keepInput / keepOutput may be left out).
 export type ProblemInput = z.input<typeof problemSchema>;
 export type SessionInput = z.infer<typeof sessionSchema>;
+export type ValidateTestCasesInput = z.input<typeof validateTestCasesSchema>;
+export type TestCaseInputRef = z.infer<typeof validateTestCasesSchema>["testCases"][number];
+export type TestCaseValidationResult = { index: number; valid: boolean; error: string | null };
 
 // ----- Judge0 -----
 
