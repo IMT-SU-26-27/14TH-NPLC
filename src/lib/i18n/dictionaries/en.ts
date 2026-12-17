@@ -1671,6 +1671,8 @@ export const en: Dictionary = {
     actual: "Your output",
     stderr: "Error message",
     compileOutput: "Compiler message",
+    compileWarnings: "Compiler warnings",
+    compileWarningsHint: "Your code still compiled and ran. Warnings do not affect the score.",
     passed: "{passed}/{total} tests passed",
     scoreChange: "Team score {change}",
     outcome: {
