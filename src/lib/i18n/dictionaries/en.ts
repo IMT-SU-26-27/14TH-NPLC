@@ -1581,6 +1581,11 @@ export const en: Dictionary = {
         fullscreen_exit: "Not fullscreen",
       },
     },
+    tab: {
+      blockedTitle: "The contest is already open in another tab",
+      blockedLead: "Work on the contest in one tab only. Switching to another tab is logged as leaving the contest page.",
+      useHere: "Use this tab",
+    },
     device: {
       blockedTitle: "Your team is active on another device",
       blockedLead: "A team may use only one device during the contest. Ask that device for permission to move here.",

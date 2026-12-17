@@ -32,6 +32,10 @@ export type ContestAccessGateProps = {
   children: ReactNode;
 };
 
+export type SingleTabGuardProps = {
+  children: ReactNode;
+};
+
 export type TeamDeviceRequestDialogProps = {
   state: TeamDeviceState;
   onAnswer: (approve: boolean) => Promise<void>;
