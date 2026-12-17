@@ -1,4 +1,6 @@
+import type { ComponentProps, ReactNode } from "react";
 import type { z } from "zod";
+import type { Badge } from "@/components/ui/badge";
 import type { Enums, Tables } from "@/types/database";
 import type { Locale } from "@/types/i18n";
 import type {
@@ -20,6 +22,14 @@ export type CpRound = Enums<"cp_round">;
 export type CpOutcome = "accepted" | "solved" | "wrongAnswer" | "runtimeError" | "timeLimit" | "compileError" | "judgeError";
 // Everything a VerdictBadge shows: a guidebook response, or a state around judging that never carries a score.
 export type VerdictBadgeKind = CpOutcome | "judging" | "run" | "lateRejected";
+export type VerdictBadgeLook = { variant: ComponentProps<typeof Badge>["variant"]; className?: string; icon: ReactNode };
+
+// Per-language limits as a problem stores them ({cpp, java, python}); a missing language uses the fallback.
+export type CpLanguageLimits = Partial<Record<CpLanguage, number>>;
+export type CodeConstraintConfig = { maxCodeBytes: number | null; forbiddenPatterns: string[] };
+export type CodeConstraintViolation =
+  | { kind: "max_code_bytes"; actualBytes: number; maxBytes: number }
+  | { kind: "forbidden_pattern"; pattern: string };
 // The round a ContestBar shows (cp_sessions.round).
 export type ContestRound = CpRound;
 
