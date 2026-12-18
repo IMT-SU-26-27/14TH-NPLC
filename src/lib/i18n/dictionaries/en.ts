@@ -1781,6 +1781,7 @@ export const en: Dictionary = {
       noSamples: "This problem has no sample tests",
       cooldown: "Wait {seconds} seconds before submitting again",
       runCooldown: "Wait {seconds} seconds before running again",
+      judgeBusy: "Your previous request is still being judged. Wait for its result first.",
       judgeUnavailable: "The judge is not available right now. Try again shortly.",
       otherDevice: "Your team is using another device. Ask for permission before using this one.",
       adminPreview: "Admins can run samples but not submit",

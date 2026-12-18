@@ -70,6 +70,11 @@ The judge runs on the same 2-core host as the web app and Supabase, so the serve
 | `POLL_INTERVAL_MS` (`server.ts`) | 1000 | Judge0 serves only `RAILS_SERVER_PROCESSES × RAILS_MAX_THREADS` requests at a time (4 on this host). Polling every 500 ms starved the API once a dozen teams submitted together. |
 | `submission_cooldown_seconds` (`cp_sessions`) | 15 | Caps how fast the field can fill the queue. |
 
+A flood from one account is stopped in two layers before it reaches Judge0:
+
+1. **In-process gate** (`src/lib/cp/judge-gate.ts`): one Run and one Submit per user at a time, checked right after the session. A parallel request is refused with "still being judged" before the problem, access, device and disqualification queries, so 500 requests cost about 500 session checks instead of 2,000–3,500 database calls. It lives in the server's memory: exact on prod (one container), best-effort on Vercel (one set per instance).
+2. **Database claim** (`cp_claim_judge`): one Run per 5 s and one Submit per `max(cooldown, 5 s)` per team, atomic across every instance and every member of the team. This is the real limit.
+
 ## Server requirement: cgroup v1
 
 Judge0 1.13 runs code inside `isolate`, which needs **cgroup v1**. On a host using cgroup v2 (the default on recent Ubuntu/Debian), every submission returns **Internal Error** with the message `No such file or directory @ rb_sysopen - /box/script.py`.
