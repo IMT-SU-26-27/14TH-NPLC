@@ -90,3 +90,21 @@ docker compose up -d
 ```
 
 Check with a test submission: `print(1)` in Python must return status 3 with output `1`.
+
+## Load test
+
+`scripts/cp-load-test.mjs` presses Run or Submit for many seeded DEV teams at the same moment, through the real site, and records the time to a verdict and every refusal. It signs in the `e2e-cp-NN@nplc.test` accounts from `docs/dev-seed-cp.md` (20 by default, so stages above 19 active teams need more seeded accounts) and uses no service role key.
+
+**Every judged request runs on the SU Judge0, which also serves production. Run it only in a window the Koor SU Tech has agreed to**, and watch `docker stats` for `judge0-*`, `nplc-web` and `supabase-db` while it runs. The script refuses production hosts.
+
+```bash
+# 10, then 30, then 50 teams submit at once, 20 s apart
+pnpm load:cp --base https://nplc14.vercel.app --confirm https://nplc14.vercel.app \
+  --problem <cp_problems.id> --code solution.py --language python --teams 10,30,50
+
+# one team floods: 500 parallel Runs should give 1 judged and 499 refused
+pnpm load:cp --base https://nplc14.vercel.app --confirm https://nplc14.vercel.app \
+  --problem <cp_problems.id> --code solution.py --kind run --teams 1 --burst 500
+```
+
+It prints a summary per stage and writes every request to a JSON log (`--out`). The Server Action id is read from the contest page; if that fails, pass `--submit-action` or `--run-action`.
