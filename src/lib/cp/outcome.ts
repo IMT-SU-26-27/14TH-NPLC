@@ -10,6 +10,8 @@ export function submissionOutcome(verdict: CpVerdict, alreadySolved: boolean): C
       return "wrongAnswer";
     case "time_limit_exceeded":
       return "timeLimit";
+    case "memory_limit_exceeded":
+      return "memoryLimit";
     case "compilation_error":
       return "compileError";
     case "internal_error":

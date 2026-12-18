@@ -9,6 +9,7 @@ export const VERDICT_GUIDE_EVENT = "nplc:open-verdict-guide";
 export const GUIDE_VERDICTS = [
   "wrong_answer",
   "time_limit_exceeded",
+  "memory_limit_exceeded",
   "compilation_error",
   "runtime_error_nzec",
   "runtime_error_sigsegv",

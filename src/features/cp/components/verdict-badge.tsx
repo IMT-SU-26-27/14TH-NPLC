@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheckIcon, CircleXIcon, ClockIcon, InfoIcon, PlayIcon } from "lucide-react";
+import { CircleCheckIcon, CircleXIcon, ClockIcon, CpuIcon, InfoIcon, PlayIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/hooks/use-i18n";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ const LOOK: Record<VerdictBadgeKind, VerdictBadgeLook> = {
   runtimeError: { variant: "destructive", icon: <CircleXIcon /> },
   compileError: { variant: "destructive", icon: <CircleXIcon /> },
   timeLimit: { variant: "secondary", icon: <ClockIcon /> },
+  memoryLimit: { variant: "secondary", icon: <CpuIcon /> },
   judgeError: { variant: "outline", className: "bg-card", icon: <InfoIcon /> },
   judging: { variant: "outline", className: "bg-card", icon: <Spinner /> },
   run: { variant: "outline", className: "bg-card", icon: <PlayIcon /> },

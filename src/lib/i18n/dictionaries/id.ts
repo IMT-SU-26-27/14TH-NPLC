@@ -1687,6 +1687,7 @@ export const id = {
       wrongAnswer: "No – Wrong Answer",
       runtimeError: "No – Runtime Error",
       timeLimit: "No – Time Limit Exceeded",
+      memoryLimit: "No – Memory Limit Exceeded",
       compileError: "No – Compile Error",
       judgeError: "Galat sistem penilai",
       judging: "Sedang dinilai",
@@ -1721,6 +1722,12 @@ export const id = {
         description: "Program terlalu lambat dan dihentikan setelah melewati batas waktu untuk bahasamu (Java 2×, Python 5× batas soal).",
         causes: ["Kompleksitas algoritma terlalu besar untuk ukuran input, misalnya O(n²) saat n = 100.000.", "Loop yang tidak pernah berhenti.", "Program menunggu input yang tidak pernah datang, misalnya membaca lebih banyak baris dari yang diberikan."],
         fixes: ["Hitung kompleksitas: sekitar 10⁸ operasi sederhana per detik adalah batas aman.", "Gunakan struktur data yang lebih cepat (sorting, prefix sum, hash map, binary search).", "Percepat input/output: sys.stdin di Python, ios::sync_with_stdio(false) di C++, BufferedReader di Java."],
+      },
+      memory_limit_exceeded: {
+        title: "Melebihi batas memori",
+        description: "Program memakai memori melebihi batas soal lalu dihentikan.",
+        causes: ["Array, vector, atau tabel 2D terlalu besar untuk batas memori.", "List, map, atau queue terus membesar tanpa batas (misalnya lupa menandai node yang sudah dikunjungi di BFS).", "Rekursi terlalu dalam atau menyalin string/array besar di dalam loop."],
+        fixes: ["Perkirakan memori sebelum menulis kode: 10⁷ angka int 32-bit sekitar 40 MB.", "Pakai ulang array atau hapus state DP lama (rolling array) daripada menyimpan seluruh tabel.", "Gunakan struktur data yang lebih hemat atau tipe bilangan yang lebih kecil jika memungkinkan."],
       },
       compilation_error: {
         title: "Error kompilasi",

@@ -1686,6 +1686,7 @@ export const en: Dictionary = {
       wrongAnswer: "No – Wrong Answer",
       runtimeError: "No – Runtime Error",
       timeLimit: "No – Time Limit Exceeded",
+      memoryLimit: "No – Memory Limit Exceeded",
       compileError: "No – Compile Error",
       judgeError: "Judge system error",
       judging: "Judging",
@@ -1720,6 +1721,12 @@ export const en: Dictionary = {
         description: "The program was too slow and was stopped after the time limit for your language (Java 2×, Python 5× the problem's limit).",
         causes: ["The algorithm's complexity is too high for the input size, for example O(n²) when n = 100,000.", "A loop that never ends.", "The program waits for input that never comes, for example reading more lines than were given."],
         fixes: ["Estimate the complexity: about 10⁸ simple operations per second is the safe limit.", "Use faster data structures (sorting, prefix sums, hash maps, binary search).", "Speed up input/output: sys.stdin in Python, ios::sync_with_stdio(false) in C++, BufferedReader in Java."],
+      },
+      memory_limit_exceeded: {
+        title: "Memory limit exceeded",
+        description: "The program used more memory than the problem allows and was stopped.",
+        causes: ["An array, vector, or 2D table that is too large for the memory limit.", "Unbounded growth in a list, map, or queue (for example, forgetting to mark visited nodes in BFS).", "Very deep recursion or copying large strings/arrays inside a loop."],
+        fixes: ["Estimate memory before coding: 10⁷ 32-bit ints take about 40 MB.", "Reuse arrays or drop old DP states (rolling array) instead of keeping the whole table.", "Use more compact data structures or smaller integer types when possible."],
       },
       compilation_error: {
         title: "Compilation error",

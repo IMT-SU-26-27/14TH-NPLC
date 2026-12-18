@@ -1,7 +1,8 @@
 import "server-only";
 import { getServerEnv } from "@/lib/server-env";
-import { outputsMatch } from "@/lib/judge0/output";
-import type { CpLanguage, CpVerdict, Judge0Result, Judge0Run } from "@/types/cp";
+import type { CpLanguage, Judge0Result, Judge0Run } from "@/types/cp";
+
+export { verdictFor } from "@/lib/judge0/verdict";
 
 // Language ids on the self-hosted Judge0 (GET /languages). Java sources must declare `public class Main`.
 export const JUDGE0_LANGUAGE_ID: Record<CpLanguage, number> = {
@@ -16,22 +17,6 @@ const BATCH_SIZE = 20; // max_submission_batch_size on the server
 // so polling twice a second starved the API once a dozen teams submitted together.
 const POLL_INTERVAL_MS = 1000;
 const POLL_TIMEOUT_MS = 90_000;
-
-// Judge0 status id -> our verdict (see docs/judge0-errors.md).
-const STATUS_VERDICT: Record<number, CpVerdict> = {
-  3: "accepted",
-  4: "wrong_answer",
-  5: "time_limit_exceeded",
-  6: "compilation_error",
-  7: "runtime_error_sigsegv",
-  8: "runtime_error_sigxfsz",
-  9: "runtime_error_sigfpe",
-  10: "runtime_error_sigabrt",
-  11: "runtime_error_nzec",
-  12: "runtime_error_other",
-  13: "internal_error",
-  14: "exec_format_error",
-};
 
 export class Judge0Error extends Error {}
 
@@ -120,10 +105,4 @@ export async function runOnJudge0(runs: Judge0Run[]): Promise<Judge0Result[]> {
   }
 
   return tokens.map((t) => results.get(t)!);
-}
-
-export function verdictFor(result: Judge0Result, expectedOutput: string): CpVerdict {
-  const verdict = STATUS_VERDICT[result.statusId] ?? "internal_error";
-  if (verdict !== "accepted") return verdict;
-  return outputsMatch(result.stdout, expectedOutput) ? "accepted" : "wrong_answer";
 }
