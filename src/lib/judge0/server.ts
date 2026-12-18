@@ -41,6 +41,10 @@ const JUDGE0_CALL_TIMEOUT_MS = 30_000;
 const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
 const unb64 = (text: string | null | undefined) => (text ? Buffer.from(text, "base64").toString("utf8") : "");
 
+const didNotAnswer = (path: string) => (error: unknown): never => {
+  throw new Judge0Error(`Judge0 ${path} did not answer: ${error instanceof Error ? error.name : "unknown"}`);
+};
+
 async function judge0<T>(path: string, init?: RequestInit): Promise<T> {
   const env = getServerEnv();
   // Bounds every call: a stalled connection would otherwise wait for undici's 300 s timeouts, past the 90 s deadline.
@@ -49,11 +53,10 @@ async function judge0<T>(path: string, init?: RequestInit): Promise<T> {
     headers: { "Content-Type": "application/json", "X-Auth-Token": env.JUDGE0_AUTH_TOKEN, ...init?.headers },
     cache: "no-store",
     signal: AbortSignal.timeout(JUDGE0_CALL_TIMEOUT_MS),
-  }).catch((error: unknown) => {
-    throw new Judge0Error(`Judge0 ${path} did not answer: ${error instanceof Error ? error.name : "unknown"}`);
-  });
+  }).catch(didNotAnswer(path));
   if (!response.ok) throw new Judge0Error(`Judge0 ${path} answered ${response.status}`);
-  return response.json() as Promise<T>;
+  // The timeout also covers reading the body, so a stall there is a Judge0 failure too, not a generic error.
+  return (response.json() as Promise<T>).catch(didNotAnswer(path));
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
