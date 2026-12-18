@@ -74,10 +74,22 @@ export const problemSchema = z.object({
   testCases: z.array(testCaseSchema).min(1, "validation.testCasesMin").max(CP_MAX_TEST_CASES, "validation.testCasesMax"),
 });
 
+// Inputs are sent the way saveProblem gets them (typed, an uploaded .txt, or kept by id), so both check the same text.
 export const validateTestCasesSchema = z.object({
+  problemId: z.uuid().optional(),
   validatorLanguage: z.enum(CP_LANGUAGES),
   validatorCode: z.string().trim().min(1, "admin.cp.validatorEmpty").max(65536),
-  inputs: z.array(z.string().max(2_000_000)).min(1, "validation.testCasesMin").max(CP_MAX_TEST_CASES, "validation.testCasesMax"),
+  testCases: z
+    .array(
+      z.object({
+        id: z.uuid().optional(),
+        input: z.string().max(2_000_000),
+        inputFile: z.string().trim().min(1).max(255).optional(),
+        keepInput: z.boolean().default(false),
+      }),
+    )
+    .min(1, "validation.testCasesMin")
+    .max(CP_MAX_TEST_CASES, "validation.testCasesMax"),
 });
 
 export const problemImageSchema = z.object({

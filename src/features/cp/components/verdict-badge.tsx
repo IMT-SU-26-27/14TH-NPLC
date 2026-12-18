@@ -1,19 +1,17 @@
 "use client";
 
 import { CircleCheckIcon, CircleXIcon, ClockIcon, InfoIcon, PlayIcon } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/hooks/use-i18n";
 import { Badge } from "@/components/ui/badge";
 import { Spinner } from "@/components/ui/spinner";
-import type { VerdictBadgeKind, VerdictBadgeProps } from "@/types/cp";
+import type { VerdictBadgeKind, VerdictBadgeLook, VerdictBadgeProps } from "@/types/cp";
 
-type Look = { variant: ComponentProps<typeof Badge>["variant"]; className?: string; icon: ReactNode };
 
 // One map for the result panel, submission history, problem list and leaderboard (design v89, DESIGN.md).
 // Green fill only for Accepted, green outline for a repeat Accepted, red tint for wrong answers, secondary for
 // Time Limit, and neutral outline for everything that is not a graded verdict.
-const LOOK: Record<VerdictBadgeKind, Look> = {
+const LOOK: Record<VerdictBadgeKind, VerdictBadgeLook> = {
   accepted: { variant: "default", className: "bg-success text-success-foreground", icon: <CircleCheckIcon /> },
   solved: { variant: "outline", className: "border-success-border bg-card text-success", icon: <CircleCheckIcon /> },
   wrongAnswer: { variant: "destructive", icon: <CircleXIcon /> },

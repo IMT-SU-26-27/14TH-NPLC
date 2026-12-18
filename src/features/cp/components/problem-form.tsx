@@ -4,7 +4,7 @@ import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2Icon, InfoIcon, PlusIcon, ShieldCheckIcon, Trash2Icon, XCircleIcon } from "lucide-react";
 import { toast } from "sonner";
-import { saveProblem, validateTestCases, type TestCaseValidationResult } from "@/lib/actions/admin-cp";
+import { saveProblem, validateTestCases } from "@/lib/actions/admin-cp";
 import { parseForbiddenPatterns } from "@/lib/cp/constraints";
 import { CP_LANGUAGE_ORDER, languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { useI18n } from "@/hooks/use-i18n";
@@ -26,7 +26,7 @@ import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
 import { ProblemImageButton } from "@/features/cp/components/problem-image-button";
 import { CP_DIFFICULTIES, CP_LANGUAGES, CP_ROUNDS } from "@/lib/validations/cp";
 import type { FieldErrors } from "@/types";
-import type { CpDifficulty, CpLanguage, CpRound, ProblemFormProps } from "@/types/cp";
+import type { CpDifficulty, CpLanguage, CpRound, ProblemFormProps, TestCaseValidationResult } from "@/types/cp";
 
 export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   const { t, href, fieldErrors } = useI18n();
@@ -70,9 +70,15 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   function handleValidateTests() {
     startValidating(async () => {
       const result = await validateTestCases({
+        problemId: problem?.id,
         validatorLanguage,
         validatorCode,
-        inputs: tests.cases.map((c) => c.input),
+        testCases: tests.cases.map((c) => ({
+          id: c.id,
+          input: c.input,
+          inputFile: c.inputFile?.publicId,
+          keepInput: c.inputKeptChars !== undefined,
+        })),
       });
       if (result.ok) {
         setValidationResults(result.data);

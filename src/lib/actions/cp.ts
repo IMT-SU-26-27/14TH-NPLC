@@ -99,11 +99,16 @@ async function loadAccess(problemId: string) {
   const row = access?.find((r) => r.competition_id === problem.competition_id);
   if (user.role !== "admin" && (!row || row.session_status !== "live")) return { error: "cp.errors.notLive" } as const;
   if (user.role !== "admin") {
-    // One device per team: a browser without the id (nil) only passes while no device holds the team.
-    const { data: allowed } = await supabase.rpc("team_device_allows", {
-      p_competition_id: problem.competition_id,
-      p_device_id: (await readDeviceId()) ?? "00000000-0000-0000-0000-000000000000",
-    });
+    const [{ data: allowed }, { data: team }] = await Promise.all([
+      // One device per team: a browser without the id (nil) only passes while no device holds the team.
+      supabase.rpc("team_device_allows", {
+        p_competition_id: problem.competition_id,
+        p_device_id: (await readDeviceId()) ?? "00000000-0000-0000-0000-000000000000",
+      }),
+      // Checked before Judge0: a team disqualified with its page still open must not keep using the judge.
+      supabase.from("registrations").select("disqualified_at").eq("id", row!.registration_id).single(),
+    ]);
+    if (team?.disqualified_at) return { error: "cp.errors.disqualified" } as const;
     if (!allowed) return { error: "cp.errors.otherDevice" } as const;
   }
 
@@ -140,13 +145,13 @@ export async function runSamples(input: CodeSubmissionInput): Promise<ActionResu
 
   const access = await loadAccess(parsed.data.problemId);
   if ("error" in access) return { ok: false, message: access.error! };
+  // Before the claim: code refused here never reaches Judge0, so it should not use up the Run window.
+  const constraintError = validateSubmissionConstraints(parsed.data.sourceCode, access.problem);
+  if (constraintError) return constraintError;
   // Admins previewing have no team and are not limited.
   if (access.registrationId && !(await claimJudge(access.registrationId, "run", RUN_WINDOW_SECONDS))) {
     return { ok: false, message: "cp.errors.runCooldown", params: { seconds: RUN_WINDOW_SECONDS } };
   }
-
-  const constraintError = validateSubmissionConstraints(parsed.data.sourceCode, access.problem);
-  if (constraintError) return constraintError;
 
   const supabase = await createSupabaseServerClient();
   const { data: samples } = await supabase
@@ -191,16 +196,8 @@ export async function submitSolution(input: CodeSubmissionInput): Promise<Action
 
   const admin = createSupabaseAdminClient();
 
-  // Cooldown checked before spending Judge0 time; the database trigger checks it again on insert.
-  const [{ data: session }, { data: last }, { data: best }] = await Promise.all([
+  const [{ data: session }, { data: best }] = await Promise.all([
     admin.from("cp_sessions").select("submission_cooldown_seconds, scheduled_end_at").eq("competition_id", problem.competition_id).single(),
-    admin
-      .from("cp_submissions")
-      .select("created_at")
-      .eq("registration_id", registrationId)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
     // The best runtime before this submission, so a repeat Accepted can say whether it was faster.
     admin
       .from("cp_problem_scores")
@@ -213,12 +210,9 @@ export async function submitSolution(input: CodeSubmissionInput): Promise<Action
   if (session?.scheduled_end_at && Date.now() >= new Date(session.scheduled_end_at).getTime()) {
     return { ok: false, message: "cp.errors.timeUp" };
   }
-  const cooldown = session?.submission_cooldown_seconds ?? 0;
-  if (last) {
-    const wait = Math.ceil(cooldown - (Date.now() - new Date(last.created_at).getTime()) / 1000);
-    if (wait > 0) return { ok: false, message: "cp.errors.cooldown", params: { seconds: wait } };
-  }
-  const window = Math.max(cooldown, SUBMIT_MIN_WINDOW_SECONDS);
+  // The cooldown counts from arrival: the claim spaces a team's submissions before any judging, and nothing checks it
+  // again on save, because judging can take longer than the cooldown itself.
+  const window = Math.max(session?.submission_cooldown_seconds ?? 0, SUBMIT_MIN_WINDOW_SECONDS);
   if (!(await claimJudge(registrationId, "submit", window))) {
     return { ok: false, message: "cp.errors.cooldown", params: { seconds: window } };
   }
@@ -258,7 +252,6 @@ export async function submitSolution(input: CodeSubmissionInput): Promise<Action
     .select("id, score, already_solved")
     .single();
   if (error) {
-    if (error.message.startsWith("Please wait")) return { ok: false, message: "cp.errors.cooldown", params: { seconds: cooldown } };
     if (error.message.startsWith("The contest is not running")) return { ok: false, message: "cp.errors.notLive" };
     if (error.message.startsWith("This team has been disqualified")) return { ok: false, message: "cp.errors.disqualified" };
     if (error.message.startsWith("This team is not in the final")) return { ok: false, message: "cp.errors.notFinalist" };

@@ -11,7 +11,7 @@ import { PROBLEM_IMAGE_FORMATS_ALLOWED, PROBLEM_IMAGE_MAX_BYTES } from "@/lib/up
 import { uuidSchema } from "@/lib/validations/admin";
 import type { ActionResult, FieldErrors, FormState } from "@/types";
 import type { CloudinaryUploadSignature } from "@/types/cloudinary";
-import type { CpLanguage, CpSessionStatus, ProblemInput } from "@/types/cp";
+import type { CpLanguage, CpSessionStatus, ProblemInput, TestCaseInputRef, TestCaseValidationResult, ValidateTestCasesInput } from "@/types/cp";
 
 async function isAdmin() {
   return (await getCurrentUser())?.role === "admin";
@@ -19,11 +19,28 @@ async function isAdmin() {
 
 const NOT_ADMIN = "errors.adminOnly";
 
-export type TestCaseValidationResult = {
-  index: number;
-  valid: boolean;
-  error: string | null;
-};
+// Uploaded .txt test files, read on the server so a large test case never passes through the request.
+async function readTestFiles(publicIds: string[]): Promise<{ ok: true; texts: Map<string, string> } | { ok: false; message: string }> {
+  const texts = new Map<string, string>();
+  for (const publicId of publicIds) {
+    const file = await readTestCaseFile(publicId);
+    if (!file.ok) return { ok: false, message: file.reason === "tooLarge" ? "admin.cp.form.testFileTooLarge" : "admin.cp.form.testFileMissing" };
+    texts.set(publicId, file.text);
+  }
+  return { ok: true, texts };
+}
+
+// The real input of each test case: its uploaded file, the saved text of a kept large case, or the typed text.
+async function resolveInputs(problemId: string | undefined, cases: TestCaseInputRef[], texts: Map<string, string>): Promise<string[]> {
+  const keptIds = cases.filter((t) => t.keepInput && !t.inputFile && t.id).map((t) => t.id!);
+  const kept = new Map<string, string>();
+  if (keptIds.length > 0 && problemId) {
+    const supabase = await createSupabaseServerClient();
+    const { data: rows } = await supabase.from("cp_test_cases").select("id, input").eq("problem_id", problemId).in("id", keptIds);
+    for (const row of rows ?? []) kept.set(row.id, row.input);
+  }
+  return cases.map((t) => (t.inputFile ? (texts.get(t.inputFile) ?? "") : t.keepInput && t.id && kept.has(t.id) ? kept.get(t.id)! : t.input));
+}
 
 async function runInputValidator(language: CpLanguage, validatorCode: string, inputs: string[]): Promise<TestCaseValidationResult[]> {
   const results = await runOnJudge0(
@@ -43,17 +60,19 @@ async function runInputValidator(language: CpLanguage, validatorCode: string, in
   });
 }
 
-export async function validateTestCases(input: {
-  validatorLanguage: CpLanguage;
-  validatorCode: string;
-  inputs: string[];
-}): Promise<ActionResult<TestCaseValidationResult[]>> {
+export async function validateTestCases(input: ValidateTestCasesInput): Promise<ActionResult<TestCaseValidationResult[]>> {
   if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
   const parsed = validateTestCasesSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
+  const { problemId, testCases } = parsed.data;
+
+  // The files stay on Cloudinary: saving the problem reads them again.
+  const files = await readTestFiles(testCases.flatMap((t) => (t.inputFile ? [t.inputFile] : [])));
+  if (!files.ok) return { ok: false, message: files.message };
 
   try {
-    const results = await runInputValidator(parsed.data.validatorLanguage, parsed.data.validatorCode, parsed.data.inputs);
+    const inputs = await resolveInputs(problemId, testCases, files.texts);
+    const results = await runInputValidator(parsed.data.validatorLanguage, parsed.data.validatorCode, inputs);
     const failed = results.find((r) => !r.valid);
     return {
       ok: true,
@@ -77,32 +96,16 @@ export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ i
   const validatorCode = p.validatorCode.trim();
   const validatorLanguage = validatorCode ? (p.validatorLanguage ?? "python") : null;
 
-  // Uploaded .txt files are read here, on the server, so a large test case never passes through this request.
   const files = p.testCases.flatMap((t) => [t.inputFile, t.outputFile]).filter((f): f is string => !!f);
-  const texts = new Map<string, string>();
-  for (const publicId of files) {
-    const file = await readTestCaseFile(publicId);
-    if (!file.ok) return { ok: false, message: file.reason === "tooLarge" ? "admin.cp.form.testFileTooLarge" : "admin.cp.form.testFileMissing" };
-    texts.set(publicId, file.text);
-  }
+  const read = await readTestFiles(files);
+  if (!read.ok) return { ok: false, message: read.message };
+  const texts = read.texts;
 
   const supabase = await createSupabaseServerClient();
 
   if (validatorCode && validatorLanguage) {
-    const keptIds = p.testCases.filter((t) => t.keepInput && !t.inputFile && t.id).map((t) => t.id!);
-    const keptInputs = new Map<string, string>();
-    if (keptIds.length > 0 && p.id) {
-      const { data: rows } = await supabase.from("cp_test_cases").select("id, input").eq("problem_id", p.id).in("id", keptIds);
-      for (const row of rows ?? []) keptInputs.set(row.id, row.input);
-    }
-    const resolvedInputs = p.testCases.map((t) => {
-      if (t.inputFile) return texts.get(t.inputFile) ?? "";
-      if (t.keepInput && t.id && keptInputs.has(t.id)) return keptInputs.get(t.id)!;
-      return t.input;
-    });
-
     try {
-      const results = await runInputValidator(validatorLanguage, validatorCode, resolvedInputs);
+      const results = await runInputValidator(validatorLanguage, validatorCode, await resolveInputs(p.id, p.testCases, texts));
       const failed = results.find((r) => !r.valid);
       if (failed) {
         return {
