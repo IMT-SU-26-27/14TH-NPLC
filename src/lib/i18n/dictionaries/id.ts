@@ -1168,6 +1168,8 @@ export const id = {
       problemsLead: "Hanya soal yang dipublikasikan yang terlihat peserta saat kontes berlangsung.",
       newProblem: "Soal baru",
       editProblem: "Ubah soal",
+      previewProblem: "Pratinjau peserta",
+      previewLead: "Ini tampilan soal yang dilihat peserta saat kontes (termasuk LaTeX, batas waktu/memori, dan contoh test).",
       published: "Dipublikasikan",
       draft: "Draf",
       tests: "{count} test",
