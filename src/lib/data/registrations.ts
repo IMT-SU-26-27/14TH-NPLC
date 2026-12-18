@@ -28,7 +28,10 @@ export const getMyTeams = cache(async (): Promise<Team[]> => {
     .order("created_at", { referencedTable: "members" })
     .order("created_at", { referencedTable: "events" });
   if (error) throw new Error(`Could not load your teams: ${error.message}`);
-  return data as unknown as Team[];
+  // RLS hides inactive competitions from participants, so their join comes back null; skip those teams instead of crashing.
+  return (data as unknown as (Omit<Team, "competition"> & { competition: Team["competition"] | null })[]).filter(
+    (team): team is Team => team.competition !== null,
+  );
 });
 
 // One account can be on only one team across all competitions.
