@@ -73,8 +73,15 @@ The judge runs on the same 2-core host as the web app and Supabase, so the serve
 
 A flood from one account is stopped in two layers before it reaches Judge0:
 
-1. **In-process gate** (`src/lib/cp/judge-gate.ts`): one Run and one Submit per user at a time, checked right after the session. A parallel request is refused with "still being judged" before the problem, access, device and disqualification queries, so 500 requests cost about 1,000–1,500 calls (proxy session refresh, `auth.getUser()` and the `profiles` read) instead of 2,500–4,500. It lives in the server's memory: exact on prod (one container), best-effort on Vercel (one set per instance). An entry older than 120 s counts as free, so a stalled request never locks a user out.
+1. **In-process gate** (`src/lib/cp/judge-gate.ts`): one Run and one Submit per user at a time, checked right after the session. A parallel request is refused with "still being judged" before the problem, access, device and disqualification queries, so 500 requests cost about 1,000–1,500 calls (proxy session refresh, `auth.getUser()` and the `profiles` read) instead of 2,500–4,500. It lives in the server's memory: exact on prod (one container), best-effort on Vercel (one set per instance). An entry older than the longest queue wait plus 150 s counts as free, so a stalled request never locks a user out for good.
 2. **Database claim** (`cp_claim_judge`): one Run per 5 s and one Submit per `max(cooldown, 5 s)` per team, atomic across every instance and every member of the team. This is the real limit.
+
+Requests that pass both layers wait in the **web-side judge queue** (`cp_judge_queue`, `src/lib/cp/judge-queue.ts`) before they reach Judge0:
+
+- At most `JUDGE0_MAX_CONCURRENT` Runs and Submits are in Judge0 at once (default 2, matching `COUNT=2` on the SU VPS). The rest wait in arrival order, one judging per team. Raise it only together with Judge0's worker count, after a load test.
+- The wait happens in the server action (one database check every 1.5 s), not in the browser. The 90 s Judge0 deadline starts when a request gets its slot, so a long queue no longer ends in "judge unavailable".
+- A request that waits longer than `JUDGE_QUEUE_MAX_WAIT_SECONDS` (default 240, under Vercel's 300 s limit; prod can set more as a repository variable) gives up with "queue very busy". Nothing is recorded and the team's cooldown is released.
+- A submission is saved with its arrival time, so the deadline and the order of a team's submissions count from when it arrived. The database keeps it if it arrived before the end and is saved within 15 minutes of it.
 
 ## Server requirement: cgroup v1
 

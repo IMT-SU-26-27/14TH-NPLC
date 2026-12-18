@@ -1,4 +1,5 @@
 import "server-only";
+import { getServerEnv } from "@/lib/server-env";
 
 // One Run and one Submit per user at a time, held in this server process. A flood of parallel requests from one
 // account is refused here after the session check, before the problem, access, device and DQ queries and the
@@ -7,19 +8,21 @@ import "server-only";
 // database claim (cp_claim_judge) stays the real limit. It never replaces that claim.
 const busy = new Map<string, number>();
 
-// An entry older than this counts as free: judging ends by Judge0's 90 s deadline, and on Vercel an invocation killed
-// at maxDuration never runs `finally`, which would otherwise hold the key until the instance is recycled.
-const STALE_MS = 120_000;
+// An entry older than this counts as free: a request ends after at most the queue wait plus one judging (bounded by the
+// 150 s queue lease), and on Vercel an invocation killed at maxDuration never runs `finally`, which would otherwise
+// hold the key until the instance is recycled.
+const JUDGING_MAX_MS = 150_000;
 
 export async function withJudgeGate<T>(key: string, busyResult: T, work: () => Promise<T>): Promise<T> {
+  const staleMs = getServerEnv().JUDGE_QUEUE_MAX_WAIT_SECONDS * 1000 + JUDGING_MAX_MS;
   const since = busy.get(key);
-  if (since !== undefined && Date.now() - since < STALE_MS) return busyResult;
+  if (since !== undefined && Date.now() - since < staleMs) return busyResult;
   const started = Date.now();
   busy.set(key, started);
   try {
     return await work();
   } finally {
-    // A request that ran past STALE_MS may have been replaced by a newer one: only remove its own entry.
+    // A request that ran past the stale time may have been replaced by a newer one: only remove its own entry.
     if (busy.get(key) === started) busy.delete(key);
   }
 }

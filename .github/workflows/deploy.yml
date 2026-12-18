@@ -110,6 +110,9 @@ jobs:
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
           JUDGE0_URL: ${{ secrets.JUDGE0_URL }}
           JUDGE0_AUTH_TOKEN: ${{ secrets.JUDGE0_AUTH_TOKEN }}
+          # Not secret: repository variables. Empty = the defaults in src/lib/validations/env.ts.
+          JUDGE0_MAX_CONCURRENT: ${{ vars.JUDGE0_MAX_CONCURRENT }}
+          JUDGE_QUEUE_MAX_WAIT_SECONDS: ${{ vars.JUDGE_QUEUE_MAX_WAIT_SECONDS }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -127,6 +130,7 @@ jobs:
             echo "IMAGE_TAG=$TAG"
             for k in SUPABASE_SERVICE_ROLE_KEY CLOUDINARY_CLOUD_NAME CLOUDINARY_API_KEY \
                      CLOUDINARY_API_SECRET JUDGE0_URL JUDGE0_AUTH_TOKEN \
+                     JUDGE0_MAX_CONCURRENT JUDGE_QUEUE_MAX_WAIT_SECONDS \
                      VAPID_PRIVATE_KEY VAPID_SUBJECT \
                      NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY \
                      NEXT_PUBLIC_VAPID_PUBLIC_KEY \

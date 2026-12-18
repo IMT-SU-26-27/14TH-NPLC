@@ -22,6 +22,11 @@ export const serverEnvSchema = publicEnvSchema.extend({
   CLOUDINARY_API_SECRET: z.string().min(1),
   JUDGE0_URL: z.url(),
   JUDGE0_AUTH_TOKEN: z.string().min(1),
+  // Web-side judge queue (cp_judge_queue): how many Runs/Submits may be in Judge0 at once (match Judge0's worker COUNT),
+  // and how long a request may wait for its turn before it gives up. Keep the wait under the host's request limit
+  // (Vercel: 300 s); the Docker prod server has none, so it can wait longer.
+  JUDGE0_MAX_CONCURRENT: z.coerce.number().int().min(1).max(32).default(2).catch(2),
+  JUDGE_QUEUE_MAX_WAIT_SECONDS: z.coerce.number().int().min(30).max(3600).default(240).catch(240),
   VAPID_PRIVATE_KEY: z.string().min(1).optional().catch(undefined),
   VAPID_SUBJECT: vapidSubject.optional().catch(undefined),
   // Team review emails, optional like push: without the SMTP values nothing is sent and reviews still work.
