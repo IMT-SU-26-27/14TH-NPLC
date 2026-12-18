@@ -6,10 +6,12 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/data/auth";
 import { Judge0Error, runOnJudge0, verdictFor } from "@/lib/judge0/server";
 import { checkCodeConstraints } from "@/lib/cp/constraints";
+import { withJudgeGate } from "@/lib/cp/judge-gate";
 import { languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { readDeviceId } from "@/lib/team-device";
 import { codeSubmissionSchema } from "@/lib/validations/cp";
 import type { ActionResult } from "@/types";
+import type { CurrentUser } from "@/types/auth";
 import type { CodeSubmissionInput, JudgeCase, JudgeProblem, JudgeSummary, SubmissionOutcome, TestOutcome } from "@/types/cp";
 
 const MESSAGE_LIMIT = 4000;
@@ -83,10 +85,7 @@ async function judge(input: CodeSubmissionInput, problem: JudgeProblem, cases: J
 }
 
 // Loads the problem through the user's own session, so RLS decides whether the contest is live for them.
-async function loadAccess(problemId: string) {
-  const user = await getCurrentUser();
-  if (!user) return { error: "errors.signInAgain" } as const;
-
+async function loadAccess(problemId: string, user: CurrentUser) {
   const supabase = await createSupabaseServerClient();
   const { data: problem } = await supabase
     .from("cp_problems")
@@ -112,7 +111,7 @@ async function loadAccess(problemId: string) {
     if (!allowed) return { error: "cp.errors.otherDevice" } as const;
   }
 
-  return { user, problem, registrationId: row?.registration_id ?? null } as const;
+  return { problem, registrationId: row?.registration_id ?? null } as const;
 }
 
 function validateSubmissionConstraints(
@@ -138,12 +137,27 @@ function validateSubmissionConstraints(
   };
 }
 
+// Refuses a request while the same user's previous one of this kind is still running, after only the session check.
+async function gated(
+  kind: "run" | "submit",
+  work: (input: CodeSubmissionInput, user: CurrentUser) => Promise<ActionResult<SubmissionOutcome>>,
+  input: CodeSubmissionInput,
+): Promise<ActionResult<SubmissionOutcome>> {
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, message: "errors.signInAgain" };
+  return withJudgeGate(`${user.id}:${kind}`, { ok: false, message: "cp.errors.judgeBusy" }, () => work(input, user));
+}
+
 // "Run" button: sample tests only, nothing is recorded.
 export async function runSamples(input: CodeSubmissionInput): Promise<ActionResult<SubmissionOutcome>> {
+  return gated("run", runSamplesNow, input);
+}
+
+async function runSamplesNow(input: CodeSubmissionInput, user: CurrentUser): Promise<ActionResult<SubmissionOutcome>> {
   const parsed = codeSubmissionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
 
-  const access = await loadAccess(parsed.data.problemId);
+  const access = await loadAccess(parsed.data.problemId, user);
   if ("error" in access) return { ok: false, message: access.error! };
   // Before the claim: code refused here never reaches Judge0, so it should not use up the Run window.
   const constraintError = validateSubmissionConstraints(parsed.data.sourceCode, access.problem);
@@ -183,13 +197,17 @@ export async function runSamples(input: CodeSubmissionInput): Promise<ActionResu
 
 // "Submit" button: every test case, scored and recorded for the team.
 export async function submitSolution(input: CodeSubmissionInput): Promise<ActionResult<SubmissionOutcome>> {
+  return gated("submit", submitSolutionNow, input);
+}
+
+async function submitSolutionNow(input: CodeSubmissionInput, user: CurrentUser): Promise<ActionResult<SubmissionOutcome>> {
   const parsed = codeSubmissionSchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
 
-  const access = await loadAccess(parsed.data.problemId);
+  const access = await loadAccess(parsed.data.problemId, user);
   if ("error" in access) return { ok: false, message: access.error! };
   if (!access.registrationId) return { ok: false, message: "cp.errors.adminPreview" };
-  const { problem, registrationId, user } = access;
+  const { problem, registrationId } = access;
 
   const constraintError = validateSubmissionConstraints(parsed.data.sourceCode, problem);
   if (constraintError) return constraintError;
