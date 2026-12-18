@@ -493,6 +493,10 @@ export type AdminProblemPageProps = {
   searchParams: Promise<{ competition?: string }>;
 };
 
+export type AdminProblemPreviewPageProps = {
+  params: Promise<{ lang: string; id: string }>;
+};
+
 export type DeleteProblemButtonProps = {
   problemId: string;
 };
