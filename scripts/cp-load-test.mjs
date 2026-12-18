@@ -139,7 +139,8 @@ for (let i = 1; i <= maxTeams; i++) {
   if (cookie) teams.push({ email, cookie });
   else out(`  ${email}: sign-in failed, skipped`);
 }
-if (!teams.length) fail("No account could sign in.");
+// A smaller field would silently turn a 50-team stage into a smaller one (Auth limits sign-ins per IP).
+if (teams.length < maxTeams) fail(`Only ${teams.length} of ${maxTeams} accounts signed in. Seed more, or wait out the Auth rate limit.`);
 const actionId = await findActionId(teams[0].cookie);
 out(`Action ${kind} = ${actionId}. ${teams.length} accounts ready. Judge0 is shared with production: stop with Ctrl+C.`);
 
