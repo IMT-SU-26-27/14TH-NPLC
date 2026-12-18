@@ -702,3 +702,6 @@ export type FocusKindBadgeProps = {
 export type StillAwayBadgeProps = {
   label: string;
 };
+
+// Result of waiting in the web-side judge queue (src/lib/cp/judge-queue.ts).
+export type JudgeQueueResult<T> = { ok: true; value: T } | { ok: false; reason: "full" | "unavailable" };

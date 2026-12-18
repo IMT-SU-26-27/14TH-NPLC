@@ -7,6 +7,7 @@ import { getCurrentUser } from "@/lib/data/auth";
 import { Judge0Error, runOnJudge0, verdictFor } from "@/lib/judge0/server";
 import { checkCodeConstraints } from "@/lib/cp/constraints";
 import { withJudgeGate } from "@/lib/cp/judge-gate";
+import { inJudgeQueue } from "@/lib/cp/judge-queue";
 import { languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { readDeviceId } from "@/lib/team-device";
 import { codeSubmissionSchema } from "@/lib/validations/cp";
@@ -179,7 +180,10 @@ async function runSamplesNow(input: CodeSubmissionInput, user: CurrentUser): Pro
   if (!samples?.length) return { ok: false, message: "cp.errors.noSamples" };
 
   try {
-    const summary = await judge(parsed.data, access.problem, samples);
+    // Runs wait in the same queue as Submits: they use the same Judge0 workers.
+    const queued = await inJudgeQueue(access.registrationId, "run", () => judge(parsed.data, access.problem, samples));
+    if (!queued.ok) return { ok: false, message: queued.reason === "full" ? "cp.errors.queueFull" : "cp.errors.judgeUnavailable" };
+    const summary = queued.value;
     return {
       ok: true,
       data: {
@@ -237,20 +241,33 @@ async function submitSolutionNow(input: CodeSubmissionInput, user: CurrentUser):
     return { ok: false, message: "cp.errors.cooldown", params: { seconds: window } };
   }
 
-  const { data: cases } = await admin
-    .from("cp_test_cases")
-    .select("id, ordinal, input, expected_output, is_sample")
-    .eq("problem_id", problem.id)
-    .order("ordinal");
-  if (!cases?.length) return { ok: false, message: "cp.errors.notAvailable" };
+  // Nothing was recorded when judging does not happen, so the team may try again at once.
+  const releaseClaim = () => admin.from("cp_judge_claims").delete().eq("registration_id", registrationId).eq("kind", "submit");
 
-  let summary: JudgeSummary;
+  let judged: { summary: JudgeSummary | null; arrivedAt: string };
   try {
-    summary = await judge(parsed.data, problem, cases);
+    // Test cases are loaded only once the slot is granted, so a long queue does not hold every team's inputs in memory.
+    const queued = await inJudgeQueue(registrationId, "submit", async (arrivedAt) => {
+      const { data: cases } = await admin
+        .from("cp_test_cases")
+        .select("id, ordinal, input, expected_output, is_sample")
+        .eq("problem_id", problem.id)
+        .order("ordinal");
+      return { summary: cases?.length ? await judge(parsed.data, problem, cases) : null, arrivedAt };
+    });
+    if (!queued.ok) {
+      await releaseClaim();
+      return { ok: false, message: queued.reason === "full" ? "cp.errors.queueFull" : "cp.errors.judgeUnavailable" };
+    }
+    judged = queued.value;
   } catch (error) {
-    // Nothing was recorded, so the team may try again at once.
-    await admin.from("cp_judge_claims").delete().eq("registration_id", registrationId).eq("kind", "submit");
+    await releaseClaim();
     return { ok: false, message: error instanceof Judge0Error ? "cp.errors.judgeUnavailable" : "errors.generic" };
+  }
+  const { summary, arrivedAt } = judged;
+  if (!summary) {
+    await releaseClaim();
+    return { ok: false, message: "cp.errors.notAvailable" };
   }
 
   const { data: submission, error } = await admin
@@ -259,6 +276,8 @@ async function submitSolutionNow(input: CodeSubmissionInput, user: CurrentUser):
       problem_id: problem.id,
       registration_id: registrationId,
       user_id: user.id,
+      // Saved with its arrival time: the deadline and the order of a team's submissions count from when it arrived.
+      created_at: arrivedAt,
       language: parsed.data.language,
       source_code: parsed.data.sourceCode,
       verdict: summary.verdict,

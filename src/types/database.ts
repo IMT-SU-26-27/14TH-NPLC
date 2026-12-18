@@ -290,6 +290,44 @@ export type Database = {
           },
         ]
       }
+      cp_judge_queue: {
+        Row: {
+          arrived_at: string
+          id: string
+          kind: string
+          lease_until: string | null
+          registration_id: string | null
+          seen_at: string
+          started_at: string | null
+        }
+        Insert: {
+          arrived_at?: string
+          id?: string
+          kind: string
+          lease_until?: string | null
+          registration_id?: string | null
+          seen_at?: string
+          started_at?: string | null
+        }
+        Update: {
+          arrived_at?: string
+          id?: string
+          kind?: string
+          lease_until?: string | null
+          registration_id?: string | null
+          seen_at?: string
+          started_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cp_judge_queue_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "registrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cp_leaderboard_snapshots: {
         Row: {
           competition_id: string
@@ -2091,6 +2129,10 @@ export type Database = {
       cp_claim_judge: {
         Args: { p_kind: string; p_registration_id: string; p_seconds: number }
         Returns: boolean
+      }
+      cp_take_judge_slot: {
+        Args: { p_id: string; p_lease_seconds: number; p_max: number }
+        Returns: number
       }
       cp_access: {
         Args: never
