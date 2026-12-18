@@ -72,7 +72,7 @@ The judge runs on the same 2-core host as the web app and Supabase, so the serve
 
 A flood from one account is stopped in two layers before it reaches Judge0:
 
-1. **In-process gate** (`src/lib/cp/judge-gate.ts`): one Run and one Submit per user at a time, checked right after the session. A parallel request is refused with "still being judged" before the problem, access, device and disqualification queries, so 500 requests cost about 500 session checks instead of 2,000–3,500 database calls. It lives in the server's memory: exact on prod (one container), best-effort on Vercel (one set per instance).
+1. **In-process gate** (`src/lib/cp/judge-gate.ts`): one Run and one Submit per user at a time, checked right after the session. A parallel request is refused with "still being judged" before the problem, access, device and disqualification queries, so 500 requests cost about 1,000–1,500 calls (proxy session refresh, `auth.getUser()` and the `profiles` read) instead of 2,500–4,500. It lives in the server's memory: exact on prod (one container), best-effort on Vercel (one set per instance). An entry older than 120 s counts as free, so a stalled request never locks a user out.
 2. **Database claim** (`cp_claim_judge`): one Run per 5 s and one Submit per `max(cooldown, 5 s)` per team, atomic across every instance and every member of the team. This is the real limit.
 
 ## Server requirement: cgroup v1
@@ -93,7 +93,7 @@ Check with a test submission: `print(1)` in Python must return status 3 with out
 
 ## Load test
 
-`scripts/cp-load-test.mjs` presses Run or Submit for many seeded DEV teams at the same moment, through the real site, and records the time to a verdict and every refusal. It signs in the `e2e-cp-NN@nplc.test` accounts from `docs/dev-seed-cp.md` (20 by default, so stages above 19 active teams need more seeded accounts) and uses no service role key.
+`scripts/cp-load-test.mjs` presses Run or Submit for many seeded DEV teams at the same moment, through the real site, and records the time to a verdict and every refusal. It signs in the `e2e-cp-NN@nplc.test` accounts from `docs/dev-seed-cp.md` and stops if fewer than the largest stage can sign in (Supabase Auth limits sign-ins per IP, so a big stage may need a pause and a rerun). DEV has 19 active seeded teams; seeding more needs the Koor Tech's OK, because Event's own test teams live in the same competition. On nplc14 the in-process gate is split across Vercel instances, so a "1 judged" burst result there comes from `cp_claim_judge`.
 
 **Every judged request runs on the SU Judge0, which also serves production. Run it only in a window the Koor SU Tech has agreed to**, and watch `docker stats` for `judge0-*`, `nplc-web` and `supabase-db` while it runs. The script refuses production hosts.
 
