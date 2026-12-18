@@ -15,7 +15,12 @@ export const publicEnvSchema = z.object({
   NEXT_PUBLIC_VAPID_PUBLIC_KEY: z.string().min(1).optional().catch(undefined),
 });
 
+// "contest" runs the same image as a contest-only site (no home page, registration, Rally or dashboard): see
+// src/lib/site-mode.ts. Anything else, or nothing, is the full site.
+export const siteModeSchema = z.enum(["full", "contest"]).default("full").catch("full");
+
 export const serverEnvSchema = publicEnvSchema.extend({
+  SITE_MODE: siteModeSchema,
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
   CLOUDINARY_CLOUD_NAME: z.string().min(1),
   CLOUDINARY_API_KEY: z.string().min(1),

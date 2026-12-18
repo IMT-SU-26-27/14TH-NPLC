@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { MobileNav } from "@/components/shared/mobile-nav";
 import { SectionLink } from "@/components/shared/section-link";
 import { UserMenu } from "@/components/shared/user-menu";
+import { isContestSite } from "@/lib/site-mode";
 import type { HeaderActionsProps } from "@/types/landing";
 
 // Reads the session, so the header renders it inside <Suspense>.
@@ -15,6 +16,28 @@ import type { HeaderActionsProps } from "@/types/landing";
 export async function HeaderActions({ lang, sections }: HeaderActionsProps) {
   const t = getT(lang);
   const user = await getCurrentUser();
+  // After the session read, so this runs at request time: the contest site keeps only language and account.
+  const contestSite = isContestSite();
+
+  if (user && contestSite) {
+    return (
+      <div className="flex items-center gap-1">
+        <LanguageSwitcher />
+        <UserMenu user={user} contestSite />
+      </div>
+    );
+  }
+
+  if (!user && contestSite) {
+    return (
+      <div className="flex items-center gap-1">
+        <LanguageSwitcher />
+        <Link href={localePath(lang, "/login")} className={buttonVariants({ variant: "ghost" })}>
+          {t("nav.signIn")}
+        </Link>
+      </div>
+    );
+  }
 
   if (user) {
     return (
