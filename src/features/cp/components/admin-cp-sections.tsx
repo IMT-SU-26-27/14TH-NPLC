@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon, EyeOffIcon, FileCodeIcon, ListChecksIcon, PencilIcon, PlusIcon } from "lucide-react";
+import { ArrowLeftIcon, EyeIcon, EyeOffIcon, FileCodeIcon, ListChecksIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { requireAdmin } from "@/lib/data/auth";
 import { getAdminContest, getAdminProblem, getFinalistPicks, getLeaderboard, listCpCompetitions } from "@/lib/data/cp";
 import { localePath } from "@/lib/i18n/config";
@@ -17,9 +17,10 @@ import { DifficultyBadge } from "@/features/cp/components/difficulty-badge";
 import { DeleteProblemButton } from "@/features/cp/components/delete-problem-button";
 import { FinalRoundCard } from "@/features/cp/components/final-round-card";
 import { ProblemForm } from "@/features/cp/components/problem-form";
+import { ProblemStatement } from "@/features/cp/components/problem-statement";
 import { LeaderboardFreezeButton } from "@/features/cp/components/leaderboard-freeze-button";
 import { LeaderboardTable } from "@/features/cp/components/leaderboard-table";
-import type { AdminCpSectionProps, AdminProblemPageProps } from "@/types/cp";
+import type { AdminCpSectionProps, AdminProblemPageProps, AdminProblemPreviewPageProps, ProblemView } from "@/types/cp";
 
 export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps) {
   const t = getT(lang);
@@ -126,7 +127,7 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
                   <TableHead className="text-right">{t("admin.cp.form.points")}</TableHead>
                   <TableHead>{t("admin.cp.form.testCases")}</TableHead>
                   <TableHead>{t("admin.registrations.status")}</TableHead>
-                  <TableHead className="w-24" />
+                  <TableHead className="w-32" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -151,6 +152,14 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-1">
+                        <Link
+                          href={localePath(lang, `/admin/cp/problems/${p.id}/preview`)}
+                          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                          aria-label={t("admin.cp.previewProblem")}
+                          title={t("admin.cp.previewProblem")}
+                        >
+                          <EyeIcon />
+                        </Link>
                         <Link
                           href={localePath(lang, `/admin/cp/problems/${p.id}`)}
                           className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
@@ -196,8 +205,67 @@ export async function AdminProblemSection({ params, searchParams }: AdminProblem
         <ArrowLeftIcon />
         {t("admin.cp.title")}
       </Link>
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">{problem ? problem.title : t("admin.cp.newProblem")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{problem ? problem.title : t("admin.cp.newProblem")}</h1>
+        {problem && (
+          <Link href={localePath(lang, `/admin/cp/problems/${problem.id}/preview`)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <EyeIcon />
+            {t("admin.cp.previewProblem")}
+          </Link>
+        )}
+      </div>
       <ProblemForm competitionId={competitionId} problem={problem} />
+    </div>
+  );
+}
+
+// Participant view of a problem (draft or published) so admins can verify LaTeX, limits, and samples.
+export async function AdminProblemPreviewSection({ params }: AdminProblemPreviewPageProps) {
+  const lang = await resolveLang(params);
+  const t = getT(lang);
+  await requireAdmin();
+  const { id } = await params;
+
+  if (!uuidSchema.safeParse(id).success) notFound();
+  const problem = await getAdminProblem(id);
+  if (!problem) notFound();
+
+  const view: ProblemView = {
+    ...problem,
+    samples: problem.testCases.filter((c) => c.is_sample),
+  };
+
+  return (
+    <div className="space-y-6">
+      <Link href={`${localePath(lang, "/admin/cp")}?competition=${problem.competition_id}`} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
+        <ArrowLeftIcon />
+        {t("admin.cp.title")}
+      </Link>
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-heading text-2xl font-semibold tracking-tight">{t("admin.cp.previewProblem")}</h1>
+            <Badge variant={problem.round === "final" ? "secondary" : "outline"}>{t(`admin.cp.round.${problem.round}`)}</Badge>
+            <Badge variant={problem.is_published ? "default" : "outline"}>{problem.is_published ? t("admin.cp.published") : t("admin.cp.draft")}</Badge>
+          </div>
+          <p className="text-muted-foreground text-sm">{t("admin.cp.previewLead")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center rounded-md border p-0.5">
+            <Link href={localePath("id", `/admin/cp/problems/${problem.id}/preview`)} className={buttonVariants({ variant: lang === "id" ? "secondary" : "ghost", size: "xs" })}>
+              ID
+            </Link>
+            <Link href={localePath("en", `/admin/cp/problems/${problem.id}/preview`)} className={buttonVariants({ variant: lang === "en" ? "secondary" : "ghost", size: "xs" })}>
+              EN
+            </Link>
+          </div>
+          <Link href={localePath(lang, `/admin/cp/problems/${problem.id}`)} className={buttonVariants({ variant: "outline", size: "sm" })}>
+            <PencilIcon />
+            {t("admin.cp.editProblem")}
+          </Link>
+        </div>
+      </div>
+      <ProblemStatement problem={view} lang={lang} />
     </div>
   );
 }
