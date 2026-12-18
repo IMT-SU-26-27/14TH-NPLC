@@ -27,6 +27,9 @@ export async function inJudgeQueue<T>(
     .insert({ registration_id: registrationId, kind })
     .select("id, arrived_at")
     .single();
+  // Open only while the migration is not applied yet (PGRST205: table not found), like cp_claim_judge: the deploy can
+  // reach a database before its migration does, and judging must not stop for that. Any other error refuses.
+  if (error?.code === "PGRST205") return { ok: true, value: await work(new Date().toISOString()) };
   if (error || !row) return { ok: false, reason: "unavailable" };
 
   const giveUpAt = Date.now() + env.JUDGE_QUEUE_MAX_WAIT_SECONDS * 1000;
