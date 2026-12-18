@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeftIcon, EyeOffIcon, FileCodeIcon, ListChecksIcon, PlusIcon } from "lucide-react";
+import { ArrowLeftIcon, EyeOffIcon, FileCodeIcon, ListChecksIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { requireAdmin } from "@/lib/data/auth";
 import { getAdminContest, getAdminProblem, getFinalistPicks, getLeaderboard, listCpCompetitions } from "@/lib/data/cp";
 import { localePath } from "@/lib/i18n/config";
@@ -126,7 +126,7 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
                   <TableHead className="text-right">{t("admin.cp.form.points")}</TableHead>
                   <TableHead>{t("admin.cp.form.testCases")}</TableHead>
                   <TableHead>{t("admin.registrations.status")}</TableHead>
-                  <TableHead className="w-12" />
+                  <TableHead className="w-24" />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -150,7 +150,17 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
                       <Badge variant={p.is_published ? "default" : "outline"}>{p.is_published ? t("admin.cp.published") : t("admin.cp.draft")}</Badge>
                     </TableCell>
                     <TableCell>
-                      <DeleteProblemButton problemId={p.id} />
+                      <div className="flex items-center justify-end gap-1">
+                        <Link
+                          href={localePath(lang, `/admin/cp/problems/${p.id}`)}
+                          className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                          aria-label={t("admin.cp.editProblem")}
+                          title={t("admin.cp.editProblem")}
+                        >
+                          <PencilIcon />
+                        </Link>
+                        <DeleteProblemButton problemId={p.id} />
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
