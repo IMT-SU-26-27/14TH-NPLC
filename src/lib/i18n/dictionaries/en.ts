@@ -1167,6 +1167,8 @@ export const en: Dictionary = {
       problemsLead: "Only published problems are visible to participants while the contest is live.",
       newProblem: "New problem",
       editProblem: "Edit problem",
+      previewProblem: "Participant preview",
+      previewLead: "This is how participants see this problem during the contest (including LaTeX, limits, and sample tests).",
       published: "Published",
       draft: "Draft",
       tests: "{count} tests",
