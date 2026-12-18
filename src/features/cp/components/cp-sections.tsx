@@ -46,7 +46,7 @@ export async function ContestHome({ lang }: LangProps) {
   return (
     <div className="space-y-6">
       <ContestHeader lang={lang} context={context} />
-      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} status={context.session.status} />}
+      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} status={context.session.status} refreshAt={context.session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
       <section className="space-y-3">
         <div className="space-y-1">
           <h2 className="font-heading text-lg font-semibold">{t("cp.problems")}</h2>
@@ -124,7 +124,7 @@ export async function ContestProblem({ params }: CpProblemPageProps) {
   return (
     <div className="space-y-6">
       <ContestHeader lang={lang} context={context} showBackToProblems />
-      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} status={context.session.status} />}
+      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} status={context.session.status} refreshAt={context.session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
       <ProblemWorkspace
         problemId={problem.id}
         statement={<ProblemStatement problem={problem} lang={lang} />}

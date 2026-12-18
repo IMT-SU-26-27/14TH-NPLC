@@ -393,6 +393,8 @@ export type AdminLeaderboardCardProps = {
 export type ContestStatusProps = {
   competitionId: string;
   status: CpSessionStatus;
+  // When the participants' leaderboard closes for the last hour (null once frozen).
+  refreshAt: string | null;
 };
 
 export type WaitingRoomProps = {
