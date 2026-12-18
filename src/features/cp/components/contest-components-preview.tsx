@@ -22,13 +22,26 @@ import { ScoreDelta } from "@/features/cp/components/score-delta";
 import { VerdictBadge } from "@/features/cp/components/verdict-badge";
 import type { ContestBarView, ContestComponentsPreviewProps, ContestContext, CpSession, LeaderboardCellSize, ProblemStatus, VerdictBadgeKind } from "@/types/cp";
 
-const KINDS: VerdictBadgeKind[] = ["accepted", "solved", "wrongAnswer", "runtimeError", "timeLimit", "compileError", "judgeError", "judging", "run", "lateRejected"];
+const KINDS: VerdictBadgeKind[] = [
+  "accepted",
+  "solved",
+  "wrongAnswer",
+  "runtimeError",
+  "timeLimit",
+  "memoryLimit",
+  "compileError",
+  "judgeError",
+  "judging",
+  "run",
+  "lateRejected",
+];
 const SCORE_FOR: Partial<Record<VerdictBadgeKind, number>> = {
   accepted: 100,
   solved: 0,
   wrongAnswer: -PREVIEW_PENALTY,
   runtimeError: -PREVIEW_PENALTY,
   timeLimit: -PREVIEW_PENALTY,
+  memoryLimit: -PREVIEW_PENALTY,
   compileError: -PREVIEW_PENALTY,
 };
 const CELL_SIZES: LeaderboardCellSize[] = ["sm", "default", "lg"];

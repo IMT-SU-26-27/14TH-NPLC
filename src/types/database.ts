@@ -2312,6 +2312,7 @@ export type Database = {
         | "accepted"
         | "wrong_answer"
         | "time_limit_exceeded"
+        | "memory_limit_exceeded"
         | "compilation_error"
         | "runtime_error_sigsegv"
         | "runtime_error_sigxfsz"
@@ -3026,6 +3027,7 @@ export const Constants = {
         "accepted",
         "wrong_answer",
         "time_limit_exceeded",
+        "memory_limit_exceeded",
         "compilation_error",
         "runtime_error_sigsegv",
         "runtime_error_sigxfsz",

@@ -34,19 +34,21 @@ async function claimJudge(registrationId: string, kind: "run" | "submit", second
 
 // Runs the code against each case on Judge0. Hidden cases never carry their data back to the browser.
 async function judge(input: CodeSubmissionInput, problem: JudgeProblem, cases: JudgeCase[]): Promise<JudgeSummary> {
+  const cpuTimeLimitSeconds = languageTimeLimitMs(problem, input.language) / 1000;
+  const memoryLimitKb = languageMemoryLimitKb(problem, input.language);
   const results = await runOnJudge0(
     cases.map((c) => ({
       sourceCode: input.sourceCode,
       language: input.language,
       stdin: c.input,
-      cpuTimeLimitSeconds: languageTimeLimitMs(problem, input.language) / 1000,
-      memoryLimitKb: languageMemoryLimitKb(problem, input.language),
+      cpuTimeLimitSeconds,
+      memoryLimitKb,
     })),
   );
 
   const tests: TestOutcome[] = cases.map((c, i) => {
     const r = results[i];
-    const verdict = verdictFor(r, c.expected_output);
+    const verdict = verdictFor(r, c.expected_output, memoryLimitKb);
     return {
       testCaseId: c.id,
       ordinal: c.ordinal,

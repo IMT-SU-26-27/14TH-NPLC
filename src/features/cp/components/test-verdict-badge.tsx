@@ -12,7 +12,7 @@ export function TestVerdictBadge({ verdict }: TestVerdictBadgeProps) {
       ? "default"
       : verdict === "internal_error" || verdict === "exec_format_error"
         ? "outline"
-        : verdict === "time_limit_exceeded"
+        : verdict === "time_limit_exceeded" || verdict === "memory_limit_exceeded"
           ? "secondary"
           : "destructive";
   return (

@@ -19,7 +19,15 @@ export type CpSessionStatus = Enums<"cp_session_status">;
 export type CpDifficulty = Enums<"cp_difficulty">;
 export type CpRound = Enums<"cp_round">;
 // A submission's response as the guidebook names it.
-export type CpOutcome = "accepted" | "solved" | "wrongAnswer" | "runtimeError" | "timeLimit" | "compileError" | "judgeError";
+export type CpOutcome =
+  | "accepted"
+  | "solved"
+  | "wrongAnswer"
+  | "runtimeError"
+  | "timeLimit"
+  | "memoryLimit"
+  | "compileError"
+  | "judgeError";
 // Everything a VerdictBadge shows: a guidebook response, or a state around judging that never carries a score.
 export type VerdictBadgeKind = CpOutcome | "judging" | "run" | "lateRejected";
 export type VerdictBadgeLook = { variant: ComponentProps<typeof Badge>["variant"]; className?: string; icon: ReactNode };
