@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Geist_Mono, Inter, Orbitron, Space_Grotesk } from "next/font/google";
 import { LOCALES } from "@/lib/i18n/config";
@@ -6,7 +5,7 @@ import { getDictionary, getT } from "@/lib/i18n/get-dictionary";
 import { resolveLang } from "@/lib/i18n/server";
 import { I18nProvider } from "@/components/shared/i18n-provider";
 import { SiteHeader } from "@/components/shared/site-header";
-import { SiteFooterOutsideContest } from "@/components/shared/site-footer-outside-contest";
+import { SiteFooter } from "@/components/shared/site-footer";
 import { InstallPromptListener } from "@/components/shared/install-prompt-listener";
 import { Toaster } from "@/components/ui/sonner";
 import "../globals.css";
@@ -56,9 +55,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
         <I18nProvider lang={lang} dict={getDictionary(lang)}>
           <SiteHeader lang={lang} />
           {children}
-          <Suspense fallback={null}>
-            <SiteFooterOutsideContest lang={lang} />
-          </Suspense>
+          <SiteFooter lang={lang} />
           <InstallPromptListener />
           {/* Light only, like the rest of the app: following the OS theme gave near-white text on the white card. */}
           <Toaster position="top-right" theme="light" />

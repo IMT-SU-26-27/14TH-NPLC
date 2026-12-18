@@ -19,9 +19,18 @@ export async function HeaderActions({ lang, sections }: HeaderActionsProps) {
   // After the session read, so this runs at request time: the contest site keeps only language and account.
   const contestSite = isContestSite();
 
+  // The contest site hides the full site's footer (home, registration and Rally links) from here, because this is the
+  // only per-request part of the shell: the root layout and the cached footer stay exactly as on the full site.
+  const hideFooter = (
+    <style href="nplc-contest-site" precedence="medium">
+      {"body > footer { display: none; }"}
+    </style>
+  );
+
   if (user && contestSite) {
     return (
       <div className="flex items-center gap-1">
+        {hideFooter}
         <LanguageSwitcher />
         <UserMenu user={user} contestSite />
       </div>
@@ -31,6 +40,7 @@ export async function HeaderActions({ lang, sections }: HeaderActionsProps) {
   if (!user && contestSite) {
     return (
       <div className="flex items-center gap-1">
+        {hideFooter}
         <LanguageSwitcher />
         <Link href={localePath(lang, "/login")} className={buttonVariants({ variant: "ghost" })}>
           {t("nav.signIn")}
