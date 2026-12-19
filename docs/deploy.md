@@ -142,3 +142,13 @@ Urutan langkahnya:
    - Cookie login terikat domain, jadi semua orang perlu masuk lagi di domain baru.
    - Langganan notifikasi push terikat origin, jadi admin perlu menyalakan notifikasi lagi di Profil.
    - Link lama tetap jalan selama redirect 301 dari domain lama aktif.
+
+## Situs khusus lomba CP (`SITE_MODE=contest`)
+
+Image yang sama bisa dijalankan sebagai situs khusus lomba CP untuk peserta: tanpa halaman Home, pendaftaran, dashboard, Rally, profil, maupun admin. Cukup set `SITE_MODE=contest` di env container itu.
+
+- `src/proxy.ts` hanya melayani `/cp/*`, `/login`, `/forgot-password`, `/reset-password`, dan `/auth/*`. URL lain diarahkan ke `/cp`. Tim yang belum terdaftar, atau lomba yang belum dimulai, diarahkan ke ruang tunggu (`/cp/waiting`), bukan ke dashboard.
+- Header hanya menampilkan logo, bahasa, dan menu akun (keluar saja). Footer (disembunyikan lewat CSS dari header, jadi layout dan footer situs utama tidak berubah) dan tautan daftar akun di halaman login disembunyikan.
+- Mode dibaca saat request, bukan saat build, jadi satu image melayani kedua situs. Database dan Judge0 sama, sehingga tidak ada yang perlu disinkronkan.
+- Admin tetap memakai situs utama, termasuk Admin → CP.
+- Tanpa `SITE_MODE`, atau dengan nilai lain, situs berjalan penuh seperti biasa.

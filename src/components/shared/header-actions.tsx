@@ -7,6 +7,7 @@ import { LanguageSwitcher } from "@/components/shared/language-switcher";
 import { MobileNav } from "@/components/shared/mobile-nav";
 import { SectionLink } from "@/components/shared/section-link";
 import { UserMenu } from "@/components/shared/user-menu";
+import { isContestSite } from "@/lib/site-mode";
 import type { HeaderActionsProps } from "@/types/landing";
 
 // Reads the session, so the header renders it inside <Suspense>.
@@ -15,6 +16,38 @@ import type { HeaderActionsProps } from "@/types/landing";
 export async function HeaderActions({ lang, sections }: HeaderActionsProps) {
   const t = getT(lang);
   const user = await getCurrentUser();
+  // After the session read, so this runs at request time: the contest site keeps only language and account.
+  const contestSite = isContestSite();
+
+  // The contest site hides the full site's footer (home, registration and Rally links) from here, because this is the
+  // only per-request part of the shell: the root layout and the cached footer stay exactly as on the full site.
+  const hideFooter = (
+    <style href="nplc-contest-site" precedence="medium">
+      {"body > footer { display: none; }"}
+    </style>
+  );
+
+  if (user && contestSite) {
+    return (
+      <div className="flex items-center gap-1">
+        {hideFooter}
+        <LanguageSwitcher />
+        <UserMenu user={user} contestSite />
+      </div>
+    );
+  }
+
+  if (!user && contestSite) {
+    return (
+      <div className="flex items-center gap-1">
+        {hideFooter}
+        <LanguageSwitcher />
+        <Link href={localePath(lang, "/login")} className={buttonVariants({ variant: "ghost" })}>
+          {t("nav.signIn")}
+        </Link>
+      </div>
+    );
+  }
 
   if (user) {
     return (
