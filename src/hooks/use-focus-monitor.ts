@@ -6,6 +6,9 @@ import type { CpFocusKind, FocusAwayState, FocusReturnResult } from "@/types/cp"
 
 // Leaving for less than this is a flicker (a dialog of the browser itself, a focus bounce), not a decision.
 const SETTLE_MS = 150;
+// When the participant left for another page of the site, kept in the tab.
+// shortcut: not tied to an account, so another team signing in to the same tab within a day would get it.
+const LEFT_SITE_KEY = "cp-left-site-at";
 
 function subscribeFullscreen(onChange: () => void) {
   document.addEventListener("fullscreenchange", onChange);
@@ -95,6 +98,11 @@ export function useFocusMonitor(
       }
     };
 
+    const leftAt = Number(sessionStorage.getItem(LEFT_SITE_KEY));
+    sessionStorage.removeItem(LEFT_SITE_KEY);
+    // Older than a day is from an earlier round, in a tab that stayed open.
+    if (Date.now() - leftAt < 86_400_000) finish({ ...start("tab_hidden"), startedAt: leftAt });
+
     checkFullscreen();
     check();
     document.addEventListener("visibilitychange", check);
@@ -110,8 +118,9 @@ export function useFocusMonitor(
       document.removeEventListener("fullscreenchange", checkFullscreen);
       if (away) finish(away);
       if (outsideFullscreen) finish(outsideFullscreen);
-      // Left through a link to another part of the site: away until the next contest page closes it.
-      if (!/\/cp(\/|$)/.test(window.location.pathname)) start("tab_hidden");
+      // Left through a link to another part of the site. A server action called from there never runs (Next.js answers
+      // {}), so the time is kept in the tab and the next contest page reports it.
+      if (!/\/cp(\/|$)/.test(window.location.pathname)) sessionStorage.setItem(LEFT_SITE_KEY, String(Date.now()));
     };
   }, [enabled]);
 
