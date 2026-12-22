@@ -9,6 +9,12 @@ const CHECK_INTERVAL_MS = 1500;
 // the 120 s Judge0 deadline plus one 30 s call, so 180 s is never reached by a request that is still alive.
 const LEASE_SECONDS = 180;
 
+// The page's own check-ins wait behind the Run or Submit (Next.js sends server actions one at a time), and a device that
+// is silent for 90 s loses its team to the next one, so this request checks in for it.
+// shortcut: a device that dies during a Run or Submit keeps its team until that is judged. An admin can reset the device;
+// if that is not enough, stop when the browser is gone.
+const DEVICE_CHECK_IN_MS = 30_000;
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Waits in cp_judge_queue until this request may use Judge0, runs `work`, then frees the slot. At most
@@ -32,6 +38,15 @@ export async function inJudgeQueue<T>(
   if (error?.code === "PGRST205") return { ok: true, value: await work(new Date().toISOString()) };
   if (error || !row) return { ok: false, reason: "unavailable" };
 
+  const checkIn = registrationId
+    ? setInterval(() => {
+        void admin
+          .from("team_devices")
+          .update({ seen_at: new Date().toISOString() })
+          .eq("registration_id", registrationId)
+          .then(() => undefined);
+      }, DEVICE_CHECK_IN_MS)
+    : undefined;
   const giveUpAt = Date.now() + env.JUDGE_QUEUE_MAX_WAIT_SECONDS * 1000;
   try {
     for (;;) {
@@ -46,6 +61,7 @@ export async function inJudgeQueue<T>(
       await sleep(CHECK_INTERVAL_MS);
     }
   } finally {
+    clearInterval(checkIn);
     await admin.from("cp_judge_queue").delete().eq("id", row.id);
   }
 }
