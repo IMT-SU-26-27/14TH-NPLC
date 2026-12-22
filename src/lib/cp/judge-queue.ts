@@ -11,6 +11,8 @@ const LEASE_SECONDS = 150;
 
 // The page's own check-ins wait behind the Run or Submit (Next.js sends server actions one at a time), and a device that
 // is silent for 90 s loses its team to the next one, so this request checks in for it.
+// shortcut: a device that dies during a Run or Submit keeps its team until that is judged. An admin can reset the device;
+// if that is not enough, stop when the browser is gone.
 const DEVICE_CHECK_IN_MS = 30_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
