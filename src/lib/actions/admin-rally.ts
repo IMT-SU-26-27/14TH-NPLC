@@ -158,7 +158,7 @@ export async function setRallySessionStatus(competitionId: string, status: strin
   return { ok: true, data: undefined, message: `rally.session.changed.${parsed.data.status}` };
 }
 
-// The Rally's end time, used for the participants' leaderboard: it closes on its own one hour before.
+// The Rally's end time, used for the participants' leaderboard: it closes on its own 15 minutes before.
 export async function setRallyScheduledEnd(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!(await isAdmin())) return errorState(NOT_ADMIN);
   const parsed = rallyScheduledEndSchema.safeParse({

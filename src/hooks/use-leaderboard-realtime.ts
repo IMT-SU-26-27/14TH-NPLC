@@ -20,7 +20,7 @@ function rank(rows: LeaderboardRow[]): LeaderboardRow[] {
 }
 
 // Live leaderboard: applies inserts, updates and deletes on cp_scores as they happen.
-// Disabled for participants while the leaderboard is frozen (they see the snapshot).
+// Disabled for participants while the leaderboard is frozen (they see no standings).
 export function useLeaderboardRealtime(competitionId: string, initialRows: LeaderboardRow[], enabled = true) {
   const [rows, setRows] = useState(() => rank(initialRows));
   const [changedId, setChangedId] = useState<string | null>(null);

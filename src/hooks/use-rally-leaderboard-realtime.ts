@@ -6,7 +6,7 @@ import { subscribeAuthed } from "@/lib/supabase/realtime";
 import type { RallyScore } from "@/types/rally";
 
 // Live leaderboard: applies changes to rally_scores as they happen.
-// Off for participants while frozen, because they see the snapshot.
+// Off for participants while frozen, because they see no standings.
 export function useRallyLeaderboardRealtime(competitionId: string, initialRows: RallyScore[], enabled: boolean) {
   const [rows, setRows] = useState(() => rankRallyScores(initialRows));
   const [changedId, setChangedId] = useState<string | null>(null);

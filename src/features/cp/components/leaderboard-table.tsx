@@ -14,6 +14,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { LeaderboardProblemCell } from "@/features/cp/components/leaderboard-problem-cell";
 import type { LeaderboardTableProps } from "@/types/cp";
@@ -40,7 +41,7 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
     else router.refresh();
   });
 
-  // At the last-hour cut-off the server closes the participants' leaderboard; reload then to show the snapshot.
+  // At the cut-off the server closes the participants' leaderboard; reload then to hide it.
   useRefreshAt(frozenAt ? null : autoFreezeAt);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -67,6 +68,15 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
       </Alert>
     )
   );
+
+  if (participantFrozen) {
+    return (
+      <div className="space-y-4">
+        {notice}
+        <BlurredLeaderboard headers={[t("cp.rank"), t("cp.team"), t("cp.solvedCount"), t("cp.totalPoints"), t("cp.totalRuntime"), t("cp.totalMemory")]} />
+      </div>
+    );
+  }
 
   if (rows.length === 0) {
     return (

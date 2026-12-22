@@ -9,7 +9,7 @@ Never run it against production. The script refuses to start unless you type the
 Everything is separate from real data and is removed by `--reset`:
 
 - **Competition:** `E2E Competitive Programming`, slug `e2e-cp`. It is hidden from the site (`is_active = false`), so it never shows on Home or in registration.
-- **Session:** live, started 50 minutes ago, 4 hours long by default. The leaderboard closes for participants in the last hour, as in the real contest.
+- **Session:** live, started 50 minutes ago, 4 hours long by default. The leaderboard closes for participants in the last 15 minutes, as in the real contest.
 - **Problems:** 8 problems A–H (easy, medium and hard), 100 points each. Each has 5 test cases: 2 samples and 3 hidden.
 - **Teams:** 20 accepted teams with made-up schools. Each team is one account, `e2e-cp-01@nplc.test` … `e2e-cp-20@nplc.test`, all with the password from `E2E_CP_PASSWORD`.
 - **Submissions:** about 60, spread over the first 45 minutes and scored by the database the same way as real ones. They include:

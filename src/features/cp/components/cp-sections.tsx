@@ -90,9 +90,9 @@ export async function ContestLeaderboard({ lang }: LangProps) {
   if (!context) return empty;
   const viewer = user.role === "admin" ? "admin" : "participant";
   const frozenAt = context.session.leaderboard_frozen_at;
-  // Participants see the snapshot while frozen; admins always see live scores.
+  // Participants get no standings while frozen (the table shows a blurred placeholder); admins always see live scores.
   const [rows, problems] = await Promise.all([
-    getLeaderboard(context.competitionId, viewer === "participant" && frozenAt ? "snapshot" : "live"),
+    viewer === "participant" && frozenAt ? [] : getLeaderboard(context.competitionId),
     listLeaderboardProblems(context.competitionId, context.session.round),
   ]);
   return (

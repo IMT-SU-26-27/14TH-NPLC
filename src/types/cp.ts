@@ -164,7 +164,7 @@ export type ContestContext = {
   registrationId: string | null; // null for admins previewing
   teamName: string | null;
   session: CpSession;
-  // When the participants' leaderboard closes for the last hour (null: not on its own).
+  // When the participants' leaderboard closes for the last 15 minutes (null: not on its own).
   autoFreezeAt: string | null;
 };
 
@@ -210,13 +210,13 @@ export type RecentSubmission = {
 };
 
 // The team's own line on the problem list summary (screen 3). Rank is null when the team is not on the
-// leaderboard yet; while frozen, every value is the one at the moment it closed.
+// leaderboard yet. While frozen, the totals are those at the moment it closed; rank and teamCount are null.
 export type TeamStanding = {
   score: number;
   totalRuntimeMs: number;
   totalMemoryKb: number;
   rank: number | null;
-  teamCount: number;
+  teamCount: number | null;
   frozen: boolean;
 };
 
@@ -396,7 +396,7 @@ export type LeaderboardTableProps = {
   // Who is looking: admins always get live scores; participants get the snapshot while frozen.
   viewer: "admin" | "participant";
   frozenAt: string | null;
-  // The current freeze came from the last-hour cut-off, not from an admin.
+  // The current freeze came from the automatic cut-off, not from an admin.
   frozenAuto: boolean;
   // When the participants' leaderboard closes on its own (null: not on its own).
   autoFreezeAt: string | null;
@@ -415,7 +415,7 @@ export type AdminLeaderboardCardProps = {
 export type ContestStatusProps = {
   competitionId: string;
   status: CpSessionStatus;
-  // When the participants' leaderboard closes for the last hour (null once frozen).
+  // When the participants' leaderboard closes for the last 15 minutes (null once frozen).
   refreshAt: string | null;
 };
 
