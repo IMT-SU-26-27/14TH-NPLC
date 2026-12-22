@@ -264,7 +264,7 @@ Di daftar soal, status tim per soal memakai Badge yang sama:
   - Tanpa navigasi dan tanpa "Tim kamu".
   - Header 120px berisi logo, "Final · Competitive Programming", judul, status, sisa waktu 56px.
   - Teks tabel 20–22px, baris 52px, 15 tim muat tanpa scroll.
-  - Saat jam terakhir: banner "Papan dibekukan".
+  - Saat 15 menit terakhir: banner "Papan peringkat ditutup" (teks `frozenBig`).
 
 ---
 

@@ -393,7 +393,7 @@ export type LeaderboardTableProps = {
   problems: LeaderboardProblem[];
   competitionId: string;
   highlightRegistrationId: string | null;
-  // Who is looking: admins always get live scores; participants get the snapshot while frozen.
+  // Who is looking: admins always get live scores; participants get no rows while frozen.
   viewer: "admin" | "participant";
   frozenAt: string | null;
   // The current freeze came from the automatic cut-off, not from an admin.

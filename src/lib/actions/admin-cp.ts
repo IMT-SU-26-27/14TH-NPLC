@@ -244,7 +244,7 @@ export async function setContestStatus(competitionId: string, status: CpSessionS
   return { ok: true, data: undefined, message };
 }
 
-// Freeze: participants keep seeing the standings from this moment (a snapshot is taken by a trigger)
+// Freeze: participants see no standings from this moment (a trigger keeps a snapshot of them)
 // while scoring goes on. Unfreeze: they see the live standings again. Admins always see live scores.
 export async function setLeaderboardFrozen(competitionId: string, frozen: boolean): Promise<ActionResult> {
   if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };

@@ -178,7 +178,7 @@ export async function setRallyScheduledEnd(_prev: FormState, formData: FormData)
   return successState("rally.session.endSaved");
 }
 
-// Freeze: participants keep seeing the standings from this moment while results keep counting. Admins always see live scores.
+// Freeze: participants see no standings from this moment while results keep counting. Admins always see live scores.
 export async function setRallyLeaderboardFrozen(competitionId: string, frozen: boolean): Promise<ActionResult> {
   if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
   const parsed = rallyFreezeSchema.safeParse({ competitionId, frozen });
