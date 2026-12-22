@@ -161,6 +161,15 @@ export const focusLeaveSchema = z.object({
   problemId: z.uuid().nullable(),
 });
 
+// No contest is longer than 48 hours (sessionSchema).
+const awayMsSchema = z.number().int().min(0).max(172_800_000);
+export const focusReturnSchema = z.object({
+  id: z.uuid(),
+  awayMs: awayMsSchema,
+  // How long ago the participant came back, when the call had to wait.
+  sinceReturnMs: awayMsSchema,
+});
+
 export const focusFiltersSchema = z.object({
   competition: z.uuid().optional().catch(undefined),
   team: z.uuid().optional().catch(undefined),

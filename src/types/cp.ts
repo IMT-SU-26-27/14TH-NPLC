@@ -7,6 +7,7 @@ import type {
   codeSubmissionSchema,
   focusFiltersSchema,
   focusLeaveSchema,
+  focusReturnSchema,
   problemSchema,
   sessionSchema,
   submissionFiltersSchema,
@@ -625,6 +626,7 @@ export type VerdictGuideEntry = {
 
 export type CpFocusKind = Enums<"cp_focus_kind">;
 export type FocusLeaveInput = z.infer<typeof focusLeaveSchema>;
+export type FocusReturnInput = z.infer<typeof focusReturnSchema>;
 export type FocusFilters = z.infer<typeof focusFiltersSchema>;
 
 export type FocusSummaryRow = {

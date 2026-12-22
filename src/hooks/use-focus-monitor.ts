@@ -13,8 +13,9 @@ function subscribeFullscreen(onChange: () => void) {
 }
 
 // Records every time the participant leaves the contest page while it is enabled (live contest pages only):
-// the page hidden (another tab, minimised), the browser losing focus (another app or window), and time spent
-// outside fullscreen. The server ignores it unless the team's contest is live, and admins read it in Admin -> CP.
+// the page hidden (another tab, minimised) or left for another page of the site, the browser losing focus (another app
+// or window), and time spent outside fullscreen. The server ignores it unless the team's contest is live, and admins
+// read it in Admin -> CP.
 // onReturn runs once the server has recorded a return, with whether it became a warning; kind and ms are null for
 // stretches closed by a reload (the page closed while away).
 export function useFocusMonitor(
@@ -58,10 +59,13 @@ export function useFocusMonitor(
         .catch(() => null),
     });
 
+    // Next.js sends server actions one at a time, so during a Run or Submit both calls wait until it is judged. The
+    // length of the stretch is therefore measured here, not from when the calls arrive.
     const finish = (state: FocusAwayState) => {
-      const ms = Date.now() - state.startedAt;
+      const returnedAt = Date.now();
+      const ms = Math.max(0, returnedAt - state.startedAt);
       void state.id
-        .then((id) => (id ? recordFocusReturn(id) : null))
+        .then((id) => (id ? recordFocusReturn({ id, awayMs: ms, sinceReturnMs: Math.max(0, Date.now() - returnedAt) }) : null))
         .then((result) => onReturnRef.current(state.kind, ms, result?.ok ? result.data : null))
         .catch(() => undefined);
     };
@@ -106,6 +110,8 @@ export function useFocusMonitor(
       document.removeEventListener("fullscreenchange", checkFullscreen);
       if (away) finish(away);
       if (outsideFullscreen) finish(outsideFullscreen);
+      // Left through a link to another part of the site: away until the next contest page closes it.
+      if (!/\/cp(\/|$)/.test(window.location.pathname)) start("tab_hidden");
     };
   }, [enabled]);
 
