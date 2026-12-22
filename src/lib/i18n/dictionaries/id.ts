@@ -1202,6 +1202,8 @@ export const id = {
         testFileType: "Gunakan file .txt.",
         testFileTooLarge: "File test case lebih dari 2 MB.",
         testFileMissing: "File test case tidak ditemukan. Unggah ulang lalu simpan lagi.",
+        testUploading: "File test case masih diunggah. Tunggu sampai selesai, lalu simpan lagi.",
+        changedElsewhere: "Soal ini sudah diubah admin lain atau di tab lain. Salin perubahanmu, muat ulang halaman, lalu simpan lagi.",
         testTooLongToPaste: "Ada isi test case lebih dari 20.000 karakter. Pakai tombol Muat dari .txt untuk test case sebesar itu.",
         insertImage: "Sisipkan gambar",
         imageAlt: "Gambar",
