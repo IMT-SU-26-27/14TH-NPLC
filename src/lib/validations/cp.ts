@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CP_MAX_TIME_LIMIT_MS } from "@/lib/cp/time-limit";
 import { Constants } from "@/types/database";
 
 export const CP_LANGUAGES = ["python", "cpp", "java"] as const;
@@ -56,11 +57,11 @@ export const problemSchema = z.object({
   inputFormatEn: z.string().trim().max(5000).default(""),
   outputFormatEn: z.string().trim().max(5000).default(""),
   constraintsEn: z.string().trim().max(5000).default(""),
-  // Per-language limits (Judge0 caps CPU time at 15 s and memory at 512 MB).
+  // Per-language limits (memory: Judge0 caps it at 512 MB).
   timeLimitsMs: z.object({
-    cpp: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
-    java: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
-    python: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
+    cpp: z.coerce.number().int().min(100, "validation.timeLimit").max(CP_MAX_TIME_LIMIT_MS, "validation.timeLimit"),
+    java: z.coerce.number().int().min(100, "validation.timeLimit").max(CP_MAX_TIME_LIMIT_MS, "validation.timeLimit"),
+    python: z.coerce.number().int().min(100, "validation.timeLimit").max(CP_MAX_TIME_LIMIT_MS, "validation.timeLimit"),
   }),
   memoryLimitsKb: z.object({
     cpp: z.coerce.number().int().min(16384, "validation.memoryLimit").max(512000, "validation.memoryLimit"),

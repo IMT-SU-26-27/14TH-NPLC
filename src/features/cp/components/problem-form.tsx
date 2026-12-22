@@ -5,7 +5,7 @@ import { CheckCircle2Icon, InfoIcon, PlusIcon, ShieldCheckIcon, Trash2Icon, XCir
 import { toast } from "sonner";
 import { saveProblem, validateTestCases } from "@/lib/actions/admin-cp";
 import { parseForbiddenPatterns } from "@/lib/cp/constraints";
-import { CP_LANGUAGE_ORDER, languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
+import { CP_LANGUAGE_ORDER, CP_MAX_TIME_LIMIT_MS, languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { useI18n } from "@/hooks/use-i18n";
 import { useTestCases } from "@/hooks/use-test-cases";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -285,7 +285,7 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
                         name={`timeLimitMs_${lang}`}
                         type="number"
                         min={100}
-                        max={15000}
+                        max={CP_MAX_TIME_LIMIT_MS}
                         step={100}
                         defaultValue={defaultTime}
                         required

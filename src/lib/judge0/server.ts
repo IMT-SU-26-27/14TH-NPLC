@@ -16,11 +16,11 @@ const BATCH_SIZE = 20; // max_submission_batch_size on the server
 // RAILS_SERVER_PROCESSES * RAILS_MAX_THREADS requests at a time (4 on a 2-core host),
 // so polling twice a second starved the API once a dozen teams submitted together.
 const POLL_INTERVAL_MS = 1000;
-const POLL_TIMEOUT_MS = 90_000;
+const POLL_TIMEOUT_MS = 120_000;
 
 export class Judge0Error extends Error {}
 
-// Long enough to upload a batch of 20 large inputs, far below the 90 s judging deadline.
+// Long enough to upload a batch of 20 large inputs, far below the judging deadline.
 const JUDGE0_CALL_TIMEOUT_MS = 30_000;
 
 const b64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
@@ -32,7 +32,7 @@ const didNotAnswer = (path: string) => (error: unknown): never => {
 
 async function judge0<T>(path: string, init?: RequestInit): Promise<T> {
   const env = getServerEnv();
-  // Bounds every call: a stalled connection would otherwise wait for undici's 300 s timeouts, past the 90 s deadline.
+  // Bounds every call: a stalled connection would otherwise wait for undici's 300 s timeouts, past the judging deadline.
   const response = await fetch(`${env.JUDGE0_URL}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", "X-Auth-Token": env.JUDGE0_AUTH_TOKEN, ...init?.headers },
@@ -54,7 +54,8 @@ export async function runOnJudge0(runs: Judge0Run[]): Promise<Judge0Result[]> {
     const chunk = runs.slice(i, i + BATCH_SIZE).map((run) => ({
       source_code: b64(run.sourceCode),
       language_id: JUDGE0_LANGUAGE_ID[run.language],
-      stdin: b64(run.stdin),
+      // Test files saved on Windows end their lines with \r\n, and C++'s getline would keep the \r.
+      stdin: b64(run.stdin.replace(/\r\n?/g, "\n")),
       cpu_time_limit: run.cpuTimeLimitSeconds,
       wall_time_limit: Math.min(20, run.cpuTimeLimitSeconds * 3 + 1),
       memory_limit: run.memoryLimitKb,
@@ -77,7 +78,8 @@ export async function runOnJudge0(runs: Judge0Run[]): Promise<Judge0Result[]> {
     const pending = tokens.filter((t) => !results.has(t));
     for (let i = 0; i < pending.length; i += BATCH_SIZE) {
       const ids = pending.slice(i, i + BATCH_SIZE).join(",");
-      const { submissions } = await judge0<{
+      // One failed poll loses nothing: the tests keep running, so ask again until the deadline.
+      const answer = await judge0<{
         submissions: {
           token: string;
           status: { id: number };
@@ -88,8 +90,8 @@ export async function runOnJudge0(runs: Judge0Run[]): Promise<Judge0Result[]> {
           compile_output: string | null;
           message: string | null;
         }[];
-      }>(`/submissions/batch?tokens=${ids}&base64_encoded=true&fields=token,status,time,memory,stdout,stderr,compile_output,message`);
-      for (const s of submissions) {
+      }>(`/submissions/batch?tokens=${ids}&base64_encoded=true&fields=token,status,time,memory,stdout,stderr,compile_output,message`).catch(() => null);
+      for (const s of answer?.submissions ?? []) {
         if (s.status.id <= 2) continue; // in queue / processing
         results.set(s.token, {
           statusId: s.status.id,
