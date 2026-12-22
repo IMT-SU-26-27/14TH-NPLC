@@ -44,8 +44,10 @@ where e.returned_at is null
   );
 
 -- Leaving through a link of the site is only reported on the next contest page, as a row opened there and dated back.
--- Dated back over a pause it would count the pause, so it starts at the last change of the session at the earliest.
--- Unchanged otherwise.
+-- Dated back over a pause it would count the pause, so it starts at the last change of the session at the earliest, and
+-- it counts as 0 when it began before this run of the contest. Unchanged otherwise.
+-- shortcut: a freeze or a settings change moves that start too, so someone back within 5 s of it gets no warning. If that
+-- matters, keep the time of the last resume in cp_sessions.
 create or replace function private.cp_focus_events_mark_warning()
 returns trigger
 language plpgsql
@@ -57,7 +59,7 @@ begin
     return new;
   end if;
   new.left_at := least(new.returned_at, greatest(new.left_at, (
-    select s.updated_at from public.cp_sessions s
+    select case when new.left_at < s.started_at then new.returned_at else s.updated_at end from public.cp_sessions s
     where s.competition_id = new.competition_id and s.updated_at <= old.left_at
   )));
   -- One team's returns are judged one at a time, so two overlapping events cannot both become a warning.

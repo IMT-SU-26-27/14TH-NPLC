@@ -54,9 +54,15 @@ begin
 
   -- Left through a link 10 minutes ago, reported now, and the session changed (resumed) in between: only the time since.
   update public.cp_sessions set status = 'live' where competition_id = c;
+  update public.cp_sessions set started_at = now() - interval '1 hour' where competition_id = c;
   perform pg_temp.away(c, r, 0);
   update public.cp_focus_events set left_at = now() - interval '10 minutes', returned_at = now() + interval '2 seconds' where registration_id = r;
   perform pg_temp.closed(r, 2000, false, 'away over a pause, 2 s after the resume: no warning');
+
+  -- The same, but it began before the contest was started again.
+  perform pg_temp.away(c, r, 0);
+  update public.cp_focus_events set left_at = now() - interval '2 hours', returned_at = now() + interval '10 seconds' where registration_id = r;
+  perform pg_temp.closed(r, 0, false, 'left during an earlier run: not counted');
 end;
 $$;
 
