@@ -1141,6 +1141,7 @@ export const en: Dictionary = {
       leaderboardFrozenDone: "Leaderboard frozen for participants",
       leaderboardUnfrozenDone: "Leaderboard unfrozen. Participants see the latest standings.",
       resetDescription: "Participants go back to the waiting room. Scores and submissions are kept.",
+      finalistsCleared: "The finalists already picked and announced are removed.",
       started: "Contest started",
       ended: "Contest ended",
       resetDone: "Contest reset to not started",
