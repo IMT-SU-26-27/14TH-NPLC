@@ -2,27 +2,36 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ClockIcon, SnowflakeIcon, TrophyIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { formatDateTime, formatScore } from "@/lib/format";
+import { ClockIcon, LockIcon, SnowflakeIcon, TrophyIcon } from "lucide-react";
+import { formatDateTime } from "@/lib/format";
 import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
 import { useLeaderboardRealtime } from "@/hooks/use-leaderboard-realtime";
-import { problemStatus } from "@/lib/cp/problem-status";
 import { useRefreshAt } from "@/hooks/use-refresh-at";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
 import { TablePagination } from "@/components/shared/table-pagination";
-import { LeaderboardProblemCell } from "@/features/cp/components/leaderboard-problem-cell";
+import { LeaderboardGrid } from "@/features/cp/components/leaderboard-grid";
+import { LeaderboardLegend } from "@/features/cp/components/leaderboard-legend";
+import { LeaderboardList } from "@/features/cp/components/leaderboard-list";
+import { LeaderboardOwnPosition } from "@/features/cp/components/leaderboard-own-position";
 import type { LeaderboardTableProps } from "@/types/cp";
-import { problemTitle } from "@/lib/cp/problem-text";
 
 const PAGE_SIZE = 10;
 
-export function LeaderboardTable({ initialRows, problems, competitionId, highlightRegistrationId, viewer, frozenAt, frozenAuto, autoFreezeAt }: LeaderboardTableProps) {
+// Screen 5 and the admin's leaderboard card: live standings, or for participants a blurred placeholder while closed.
+export function LeaderboardTable({
+  initialRows,
+  problems,
+  competitionId,
+  highlightRegistrationId,
+  viewer,
+  frozenAt,
+  frozenAuto,
+  autoFreezeAt,
+  cutoffAfter = null,
+}: LeaderboardTableProps) {
   const { t, lang, href } = useI18n();
   const router = useRouter();
   const participantFrozen = viewer === "participant" && !!frozenAt;
@@ -49,13 +58,18 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
   const start = (current - 1) * PAGE_SIZE;
   const visible = rows.slice(start, start + PAGE_SIZE);
 
+  const ownIndex = rows.findIndex((r) => r.registration_id === highlightRegistrationId);
+  const own = ownIndex < 0 ? null : rows[ownIndex];
+
+  // Participants read the 15-minute text only for the automatic close; an admin can also close it earlier by hand.
+  const closedAuto = viewer === "participant" && frozenAuto;
   const notice = frozenAt ? (
     <Alert>
-      <SnowflakeIcon />
-      <AlertTitle>{viewer === "admin" ? t("cp.frozenAdminTitle") : t(frozenAuto ? "cp.frozenAutoTitle" : "cp.frozenTitle")}</AlertTitle>
+      {viewer === "admin" ? <SnowflakeIcon /> : <LockIcon />}
+      <AlertTitle>{t(viewer === "admin" ? "cp.frozenAdminTitle" : closedAuto ? "cp.contest.board.closedTitle" : "cp.frozenTitle")}</AlertTitle>
       <AlertDescription>
-        {viewer === "participant" && frozenAuto
-          ? t("cp.frozenAuto")
+        {closedAuto
+          ? t("cp.contest.board.closedLead")
           : t(viewer === "admin" ? "cp.frozenAdmin" : "cp.frozen", { date: formatDateTime(frozenAt, lang) })}
       </AlertDescription>
     </Alert>
@@ -73,7 +87,15 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
     return (
       <div className="space-y-4">
         {notice}
-        <BlurredLeaderboard headers={[t("cp.rank"), t("cp.team"), t("cp.solvedCount"), t("cp.totalPoints"), t("cp.totalRuntime"), t("cp.totalMemory")]} />
+        <BlurredLeaderboard
+          headers={[
+            t("cp.contest.board.colRank"),
+            t("cp.contest.board.colTeam"),
+            t("cp.contest.board.colScore"),
+            t("cp.contest.board.colRuntime"),
+            t("cp.contest.board.colMemory"),
+          ]}
+        />
       </div>
     );
   }
@@ -82,12 +104,12 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
     return (
       <div className="space-y-4">
         {notice}
-        <Empty className="border">
+        <Empty className="bg-card border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <TrophyIcon />
             </EmptyMedia>
-            <EmptyTitle>{t("cp.noScores")}</EmptyTitle>
+            <EmptyTitle>{t("cp.contest.board.empty")}</EmptyTitle>
           </EmptyHeader>
         </Empty>
       </div>
@@ -97,58 +119,23 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
   return (
     <div className="space-y-4">
       {notice}
-      <div className="bg-card overflow-hidden rounded-xl border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-12">{t("cp.rank")}</TableHead>
-              <TableHead>{t("cp.team")}</TableHead>
-              {problems.map((p) => (
-                <TableHead key={p.id} className="w-12 text-center tabular-nums" title={problemTitle(p, lang)}>
-                  <span aria-hidden>{p.level}</span>
-                  <span className="sr-only">{t("cp.level", { level: p.level })}: {problemTitle(p, lang)}</span>
-                </TableHead>
-              ))}
-              <TableHead className="text-right">{t("cp.solvedCount")}</TableHead>
-              <TableHead className="text-right">{t("cp.totalPoints")}</TableHead>
-              <TableHead className="text-right max-sm:hidden">{t("cp.totalRuntime")}</TableHead>
-              <TableHead className="text-right max-sm:hidden">{t("cp.totalMemory")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {visible.map((row, i) => (
-              <TableRow
-                key={row.registration_id}
-                data-state={row.registration_id === highlightRegistrationId ? "selected" : undefined}
-                className={cn(row.registration_id === changedId && "animate-in fade-in-0 duration-700")}
-              >
-                <TableCell className="font-medium tabular-nums">{start + i + 1}</TableCell>
-                <TableCell className="font-medium">
-                  {row.team_name}
-                  {row.registration_id === highlightRegistrationId && (
-                    <Badge variant="outline" className="ml-2">
-                      {t("cp.yourTeam")}
-                    </Badge>
-                  )}
-                </TableCell>
-                {problems.map((p) => (
-                  <TableCell key={p.id} className="text-center">
-                    <LeaderboardProblemCell status={problemStatus(row.problems, p.id)} />
-                  </TableCell>
-                ))}
-                <TableCell className="text-right tabular-nums">{row.solved}</TableCell>
-                <TableCell className="text-right font-semibold tabular-nums">{formatScore(Number(row.total_points), lang)}</TableCell>
-                <TableCell className="text-muted-foreground text-right font-mono tabular-nums max-sm:hidden">
-                  {formatScore(Number(row.total_runtime_ms), lang)} ms
-                </TableCell>
-                <TableCell className="text-muted-foreground text-right font-mono tabular-nums max-sm:hidden">
-                  {formatScore(Number(row.total_memory_kb), lang)} KB
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+      <LeaderboardGrid
+        rows={visible}
+        start={start}
+        problems={problems}
+        highlightRegistrationId={highlightRegistrationId}
+        changedId={changedId}
+        cutoffAfter={cutoffAfter}
+        className="max-md:hidden"
+      />
+      <LeaderboardList
+        rows={visible}
+        start={start}
+        problems={problems}
+        highlightRegistrationId={highlightRegistrationId}
+        cutoffAfter={cutoffAfter}
+        className="md:hidden"
+      />
       <TablePagination
         page={current}
         pageCount={pageCount}
@@ -158,6 +145,13 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
         previousLabel={t("common.previous")}
         nextLabel={t("common.next")}
       />
+      <div className="space-y-2">
+        <LeaderboardLegend />
+        <p className="text-muted-foreground text-xs">{t("cp.contest.board.footnote")}</p>
+      </div>
+      {own && (
+        <LeaderboardOwnPosition rank={ownIndex + 1} teamName={own.team_name} score={Number(own.total_points)} className="md:hidden" />
+      )}
     </div>
   );
 }

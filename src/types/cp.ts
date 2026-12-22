@@ -274,6 +274,23 @@ export type ContestBarProps = {
   disqualified?: boolean;
 };
 
+// Frame of a contest screen. context null: no contest to show, so the site header stays instead of the bar.
+export type ContestShellProps = {
+  lang: Locale;
+  context: ContestContext | null;
+  view: ContestBarView;
+  children: ReactNode;
+};
+
+export type ContestShellSkeletonProps = {
+  children: ReactNode;
+};
+
+export type TeamStandingSummaryProps = {
+  standing: TeamStanding;
+  lang: Locale;
+};
+
 // One state of the result panel (board cp-02-panel-hasil) for the internal components page.
 export type PanelStateFixture = {
   id: string;
@@ -403,6 +420,41 @@ export type LeaderboardTableProps = {
   frozenAuto: boolean;
   // When the participants' leaderboard closes on its own (null: not on its own).
   autoFreezeAt: string | null;
+  // Draw the "makes the final" line under this rank (the preliminary's final standings only).
+  cutoffAfter?: number | null;
+};
+
+// One page of the standings; start is the number of teams above it.
+export type LeaderboardGridProps = {
+  rows: LeaderboardRow[];
+  start: number;
+  problems: LeaderboardProblem[];
+  highlightRegistrationId: string | null;
+  // The team whose row just changed, for a short fade.
+  changedId: string | null;
+  cutoffAfter?: number | null;
+  size?: "default" | "lg";
+  className?: string;
+};
+
+export type LeaderboardListProps = Omit<LeaderboardGridProps, "changedId" | "size">;
+
+export type LeaderboardCutoffProps = {
+  count: number;
+};
+
+export type LeaderboardOwnPositionProps = {
+  rank: number;
+  teamName: string;
+  score: number;
+  className?: string;
+};
+
+// The 1920x1080 standings for the hall (/admin/cp/display). rows is empty while the leaderboard is closed.
+export type ContestDisplayProps = {
+  context: ContestContext;
+  rows: LeaderboardRow[];
+  problems: LeaderboardProblem[];
 };
 
 export type LeaderboardFreezeButtonProps = {
@@ -444,7 +496,8 @@ export type ContestClockProps = {
 };
 
 export type ProblemListProps = {
-  problems: ContestProblemListItem[];
+  // null: the problems could not be loaded.
+  problems: ContestProblemListItem[] | null;
   lang: Locale;
 };
 

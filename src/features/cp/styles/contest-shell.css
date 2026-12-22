@@ -1,0 +1,6 @@
+/* Contest screens with the ContestBar (contest-shell.tsx) replace the site header and footer. The root layout renders
+   those for every page, so they are hidden from here while a shell is on the page. */
+body:has(.cp-shell) > header,
+body:has(.cp-shell) > footer {
+  display: none;
+}
