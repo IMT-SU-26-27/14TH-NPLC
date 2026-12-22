@@ -16,6 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ContestBar } from "@/features/cp/components/contest-bar";
 import { ContestTimer } from "@/features/cp/components/contest-timer";
 import { LeaderboardLegend } from "@/features/cp/components/leaderboard-legend";
+import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
 import { LeaderboardProblemCell } from "@/features/cp/components/leaderboard-problem-cell";
 import { ProblemStatusBadge } from "@/features/cp/components/problem-status-badge";
 import { ScoreDelta } from "@/features/cp/components/score-delta";
@@ -277,6 +278,15 @@ export async function ContestComponentsPreview({ lang }: ContestComponentsPrevie
           <AlertTitle>{t("cp.contest.board.closedTitle")}</AlertTitle>
           <AlertDescription>{t("cp.contest.board.closedLead")}</AlertDescription>
         </Alert>
+        <BlurredLeaderboard
+          headers={[
+            t("cp.contest.board.colRank"),
+            t("cp.contest.board.colTeam"),
+            t("cp.contest.board.colScore"),
+            t("cp.contest.board.colRuntime"),
+            t("cp.contest.board.colMemory"),
+          ]}
+        />
         <Card className="py-0">
           <Table>
             <TableHeader>

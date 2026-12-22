@@ -57,7 +57,7 @@ warna hanya dari token `globals.css`, teks hanya dari kamus `id` / `en`.
 - Run = test contoh saja, tidak dinilai, tidak dicatat. Submit = semua test, dinilai.
 - Jeda submit 15 detik per tim. Tidak berlaku setelah "penilai sibuk".
 - Penilai sibuk muncul setelah 90 detik: submission tidak tercatat, skor tidak berubah.
-- Papan peringkat ditutup untuk peserta 1 jam sebelum selesai, menampilkan posisi saat ditutup. Hasil akhir diumumkan saat penutupan.
+- Papan peringkat ditutup untuk peserta 15 menit sebelum selesai. Peringkat dan skor tim lain tidak ditampilkan sama sekali: isinya diganti tabel contoh yang di-blur (`BlurredLeaderboard`). Hasil akhir diumumkan saat penutupan.
 - Jeda oleh admin: soal disembunyikan, peserta dipindah ke ruang tunggu, waktu berhenti.
 - Update live bisa telat beberapa detik. Jangan ada UI yang bergantung pada update instan.
 
@@ -77,7 +77,7 @@ Semua papan ada di halaman **Lomba CP (redesign)** (Figma: "Lomba CP (v89)"). Pa
 | 2 Panel hasil | `cp-02-panel-hasil` | Peta warna verdict, 4 state tombol Run/Submit, 18 state panel hasil, tabel riwayat |
 | | `cp-docs-teks-komponen` | Teks ID/EN, komponen per bagian, keputusan layar 1–2 |
 | 3 Daftar soal `/cp` | `cp-03-daftar-soal-1440` | Ringkasan tim (skor, total runtime, total memori, peringkat) + tabel soal |
-| | `cp-03-daftar-soal-1440-ditutup` | Skor negatif + peringkat "Ditutup" (posisi saat ditutup) |
+| | `cp-03-daftar-soal-1440-ditutup` | Skor negatif + peringkat "Ditutup" (tanpa posisi) |
 | | `cp-03-daftar-soal-390` | HP |
 | | `cp-03-state` | Memuat, kosong, error |
 | 4 Ruang tunggu `/cp/waiting` | `cp-04-ruang-tunggu-1440` / `-390` | Penyisihan belum dimulai: hitung mundur, info sesi, checklist dari guidebook, tombol Buka guidebook |
@@ -88,7 +88,7 @@ Semua papan ada di halaman **Lomba CP (redesign)** (Figma: "Lomba CP (v89)"). Pa
 | | `cp-05-papan-1440-hasil` | Hasil akhir penyisihan + garis batas 15 tim lolos final |
 | | `cp-05-papan-390` | HP: daftar kartu + bar "Posisi tim kamu" yang menempel di bawah |
 | | `cp-05-papan-1920` → `/admin/cp/display` | Layar besar final 1920×1080, tanpa navigasi |
-| | `cp-05-state` | Ditutup 1 jam terakhir, layar besar dibekukan, legenda sel |
+| | `cp-05-state` | Ditutup 15 menit terakhir (isi di-blur), layar besar dibekukan, legenda sel |
 | 6 Hasil penyisihan `/cp/result` | `cp-06-lolos-final-1440` / `-390` | Undangan final: TM, jadwal, tempat, format, dresscode |
 | | `cp-06-tidak-lolos-1440` | Pesan sopan + ringkasan tim |
 | | `cp-06-diskualifikasi-1440` | Status, alasan, kontak CP |
@@ -258,7 +258,7 @@ Di daftar soal, status tim per soal memakai Badge yang sama:
 **Papan peringkat (layar 5):**
 - **Kolom:** # · Tim · Sekolah · Skor (bisa negatif, merah) · Total runtime (dtk) · Total memori (MB) · A…H (penyisihan) atau A…J (final).
 - **"Tim kamu":** baris `accent` + garis kiri primary + Badge primary "Tim kamu". Di HP, bar "Posisi tim kamu" sticky di bawah.
-- **Ditutup:** Alert dengan gembok, menampilkan posisi saat ditutup.
+- **Ditutup:** Alert dengan gembok, lalu tabel contoh yang di-blur. Server tidak mengirim peringkat atau skor tim lain.
 - **Hasil akhir penyisihan:** garis batas hijau setelah peringkat 15 ("Batas lolos final: 15 tim teratas").
 - **Layar besar 1920×1080:**
   - Tanpa navigasi dan tanpa "Tim kamu".
@@ -324,7 +324,7 @@ Semua string ID/EN ada di dua papan dokumentasi (`cp-docs-teks-komponen` untuk l
 |---|---|---|
 | Batas waktu & memori | Guidebook bab 11: batas bisa beda per kasus uji. Sistem menyimpan per soal. | Satu batas per soal, menunggu konfirmasi juri |
 | Layar penuh | Wajib atau tidak? | Opsional, tidak memblokir apa pun |
-| Peringkat saat papan ditutup | Di daftar soal, tampilkan posisi saat ditutup atau disembunyikan? | Tampil "Posisi saat ditutup: #n" |
+| Peringkat saat papan ditutup | Di daftar soal, tampilkan posisi saat ditutup atau disembunyikan? | Disembunyikan (permintaan dosen, rapat 18 Des) |
 | Seri di batas lolos final | Tim ke-15 dan ke-16 sama persis (skor, runtime, memori)? | Belum diatur guidebook; desain hanya menampilkan garis batas |
 | Sesi final | Sesi final terpisah dan status lolos/tidak lolos per tim | Ditahan, menunggu koordinasi panitia |
 | Jam | Jam mulai penyisihan, TM, dan final | Placeholder `[JAM MULAI]` / `[JAM]` |

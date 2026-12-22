@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import type { RallyEndTimeFormProps } from "@/types/rally";
 
-// When the Rally Games end. Only used for the participants' leaderboard, which closes on its own one hour earlier.
+// When the Rally Games end. Only used for the participants' leaderboard, which closes on its own 15 minutes earlier.
 export function RallyEndTimeForm({ competitionId, scheduledEndAt }: RallyEndTimeFormProps) {
   const [state, action, pending] = useActionState(setRallyScheduledEnd, initialFormState);
   const { t, fieldErrors } = useI18n();

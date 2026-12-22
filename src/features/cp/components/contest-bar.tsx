@@ -21,7 +21,7 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
   const { session } = context;
   const status = contestBarStatus(session, disqualified);
   const roundLabel = t(`cp.contest.round.${round}`);
-  // Participants lose the live leaderboard in the last hour; the link says so before they open it.
+  // Participants lose the leaderboard in the last 15 minutes; the link says so before they open it.
   const closed = session.leaderboard_frozen_at !== null;
 
   const showProblems = view !== "waiting";

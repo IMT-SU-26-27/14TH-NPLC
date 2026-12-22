@@ -20,7 +20,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261110090000_lock_accepted_team_members.sql` | Only admins delete a registration (the leader no longer can, in any status). Leaving a team or removing a member is closed once the team is `accepted` (`private.registration_accepted`); admins can still change members |
 | `20261110200000_members_admin_only.sql` | Only admins remove a member, in every status: leaders no longer remove members and members no longer leave (policy "members: admin removes"). `private.registration_accepted` is dropped. Joining with the code is unchanged |
 | `20261110210000_registration_events_without_realtime.sql` | `registration_events` leaves the `supabase_realtime` publication: realtime is for the CP and Rally contests only. The dashboard and the admin registrations list refresh when the tab is opened again (at most every 30 s) or with "Muat ulang" |
-| `20261110220000_auto_freeze_leaderboards.sql` | The participants' leaderboard (CP and Rally) closes on its own `private.leaderboard_freeze_minutes()` (60, FREEZE_MINUTES) before the end: `cp_sessions.scheduled_end_at`, and the new `rally_sessions.scheduled_end_at` set in Admin → Rally. New columns `leaderboard_frozen_auto` and `leaderboard_released_at` on both session tables; `cp_leaderboard_freeze_check()` / `rally_leaderboard_freeze_check()` for the pages |
+| `20261110220000_auto_freeze_leaderboards.sql` | The participants' leaderboard (CP and Rally) closes on its own `private.leaderboard_freeze_minutes()` (60 here, 15 since `20261222100000`) before the end: `cp_sessions.scheduled_end_at`, and the new `rally_sessions.scheduled_end_at` set in Admin → Rally. New columns `leaderboard_frozen_auto` and `leaderboard_released_at` on both session tables; `cp_leaderboard_freeze_check()` / `rally_leaderboard_freeze_check()` for the pages |
 | `20261113100000_cp_guidebook_scoring.sql` | CP scoring follows the Programming guidebook: Accepted earns the problem's points once, every other submission costs `cp_sessions.wrong_penalty` (default 10; compile errors only while `penalize_compile_error`, judge failures never), and an Accepted on a solved problem is "Yes – Solved" (`cp_submissions.already_solved`, no points, a faster run replaces the problem's runtime and memory). Drops `cp_submissions.efficiency` and `last_improved_at`; `cp_problem_scores.best_score` becomes `points` with `wrong_attempts`, `solved_at`, `best_time_ms`, `best_memory_kb`; `cp_scores` and snapshots get `total_runtime_ms`, `total_memory_kb`. The database scores each submission (`cp_submissions_score` trigger). Existing submissions are rescored |
 | `20261113120000_cp_focus_events.sql` | `cp_focus_events`: every time a participant leaves the contest page during a live contest (`tab_hidden`, `window_blur`, `fullscreen_exit`), with when they came back; `admin_cp_focus_summary()` for Admin → CP → Activity |
 | `20261113140000_team_disqualification.sql` | Team disqualification on `registrations` (`disqualified_at`, `disqualification_reason`, `disqualified_by`; admins only, reason required): blocks new CP submissions and new Rally results, and hides the team from the participants' CP and Rally leaderboards (live and frozen). `private.is_disqualified()` |
@@ -41,6 +41,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261217110000_cp_submission_cooldown_on_arrival.sql` | The submission cooldown counts from arrival only (`cp_claim_judge`). `cp_submissions_check` no longer refuses a row saved soon after the team's previous row: rows are saved after judging, so a slow queue made a valid submission fail as "Please wait" and lost its result. |
 | `20261217120000_cp_keep_judged_submission_on_pause.sql` | `cp_submissions_check` also accepts the save while the session is paused, so code already in Judge0 when the admin pauses keeps its result. New Runs and Submits still need `live` (the server action checks it). |
 | `20261218140000_cp_judge_queue.sql` | Web-side judge queue. `cp_judge_queue` holds every Run and Submit that is waiting for or using Judge0; `cp_take_judge_slot` lets the oldest waiting request start once fewer than `JUDGE0_MAX_CONCURRENT` are judging, one per team. `cp_submissions_check` now takes the deadline from arrival: a submission saved with `created_at` before `scheduled_end_at` is kept, and saving stops 15 minutes after the end (was a 2-minute grace from saving). |
+| `20261222100000_leaderboard_freeze_15_minutes_hidden.sql` | The participants' leaderboard (CP and Rally) closes 15 minutes before the end instead of 60. While frozen, participants can no longer read the snapshots: CP returns only their own team's row, Rally nothing |
 
 Where migrations are applied, and how each database keeps track:
 
@@ -89,10 +90,10 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 | `rally_posts` | One post of the competition of type `logic` (Category 2): `name`, `kind` (`physical` or `digital`, recorded the same way), `location`, `points_win`, `points_lose`, `points_draw` (placeholders 100, 25 and 50 until the Divisi Event sets them), `allow_draw`, `is_active`. Names are unique per competition. |
 | `rally_post_assignments` | Which LO runs which post. A trigger accepts only accounts with the role `lo`. |
 | `rally_results` | One team's result at one post: `outcome` (`win`, `lose`, `draw`), `points` copied from the post when recorded, who recorded it and, after an admin correction, who corrected it (`corrected_by`, `corrected_at`; the original `recorded_by` and `recorded_at` stay). Never deleted: undo and admin changes fill `voided_at`. For now one active result per team per post (`rally_results_one_active`); replays would change this index. |
-| `rally_sessions` | One per Rally competition: `status` (`not_open`, `open`, `closed`), `leaderboard_frozen_at`, `scheduled_end_at` (when the Rally ends, set by an admin; only used for the last-hour freeze), `leaderboard_frozen_auto` and `leaderboard_released_at` (see "Last-hour freeze"). LOs can look up, record and undo only while `open`; admins can correct at any time. |
+| `rally_sessions` | One per Rally competition: `status` (`not_open`, `open`, `closed`), `leaderboard_frozen_at`, `scheduled_end_at` (when the Rally ends, set by an admin; only used for the freeze at the end), `leaderboard_frozen_auto` and `leaderboard_released_at` (see "Last-hour freeze"). LOs can look up, record and undo only while `open`; admins can correct at any time. |
 | `rally_scores` | One row per accepted team with `total_points`, `posts_finished` and `last_result_at`, kept up to date by triggers from active results only. The order is defined in `src/lib/rally/ranking.ts`. |
 | `rally_eco_*` | The Rally economy game (see "Rally economy game"). |
-| `rally_leaderboard_snapshots` | Copy of `rally_scores` taken when an admin freezes the leaderboard. Participants read this while frozen; admins always read the live scores. |
+| `rally_leaderboard_snapshots` | Copy of `rally_scores` taken when an admin freezes the leaderboard. Admins only: participants see no standings while frozen. |
 | `rally_result_log` | Append-only audit log: action, who, when, team, post, old and new outcome and points, reason. Admins read it; nobody can change it. |
 
 `registrations.rally_qr_token` is what the team's QR holds, separate from the referral code so an admin can replace it. Teams, posts and LOs with history cannot be deleted.
@@ -135,7 +136,7 @@ All changes to results go through these functions, and direct writes are refused
 | `cp_scores` | The leaderboard: one row per accepted CP team (in the final, only finalists), with its `school`, total points (never below 0), problems solved, `total_runtime_ms` / `total_memory_kb` / `last_solved_at` for tie-breaks, in that order, and `problems`, the result per problem shown as the leaderboard's problem columns (emptied when the final starts). |
 | `cp_finalists` | The teams an admin picked for the final. Teams read their own row only after `cp_sessions.finalists_announced_at` is set. |
 | `cp_round_results` | Standings of a finished round, archived by `cp_start_final()` with their rank. Teams read their own row. |
-| `cp_leaderboard_snapshots` | Copy of `cp_scores` taken when the leaderboard is frozen (`cp_sessions.leaderboard_frozen_at` set, by an admin or by the last-hour cut-off), deleted on unfreeze. Participants read this instead of `cp_scores` while frozen. |
+| `cp_leaderboard_snapshots` | Copy of `cp_scores` taken when the leaderboard is frozen (`cp_sessions.leaderboard_frozen_at` set, by an admin or by the automatic cut-off), deleted on unfreeze. While frozen, participants can read only their own team's row. |
 | `team_devices` | One row per team that opened a contest page: the device (browser) holding it (`device_id`, `user_id`, `label` such as "Chrome · Windows", `claimed_at`, `seen_at`), a request from another device waiting for an answer (`pending_*`), and the last request that was rejected or expired (`answered_*`, `answer`). Written only by the `team_device_*` functions. |
 | `team_device_events` | Log of every change: `claimed`, `took_over_offline`, `requested`, `approved`, `rejected`, `expired`, `admin_reset`, with who acted and the device it is about. |
 | `cp_judge_claims` | The last Run and the last Submit of each team (`kind`, `claimed_at`), claimed through `cp_claim_judge` before Judge0 is called. Written only by the server. |
@@ -196,7 +197,7 @@ members join with the referral code at any point while the competition's registr
 | CP test cases | Sample cases only, only while live | All |
 | Submissions and results | Their own team's | All |
 | Leaderboard (`cp_scores`) | Members of accepted CP teams, **only while the contest hasn't ended and the leaderboard isn't frozen** | All, always live |
-| Frozen leaderboard (`cp_leaderboard_snapshots`) | Members of accepted CP teams, only while frozen and the contest hasn't ended | All |
+| Frozen leaderboard (`cp_leaderboard_snapshots`) | Own team's row only, while frozen and the contest hasn't ended | All |
 | Team devices (`team_devices`, `team_device_events`) | Nobody reads them; the `team_device_*` functions return what a device needs | All, through Admin → CP → Activity |
 | Judge claims (`cp_judge_claims`) | Nobody; only the server (service role) | Nobody |
 | Judge queue (`cp_judge_queue`) | Nobody; only the server (service role) | Nobody |
@@ -242,12 +243,13 @@ Kenneth (26 Nov 2026): only one device of a team may use the contest website; Ra
 - The leave-the-page monitor runs only on the active device, so a locked device never adds warnings to its team.
 - Admin → CP → Activity shows each team's device with Online/Offline, a Reset per team, the last 20 events and the `single_device` switch (off lets every device in, as before the rule).
 
-## Last-hour freeze
+## Leaderboard freeze at the end
 
-Participants stop seeing live standings `private.leaderboard_freeze_minutes()` minutes (60) before the end of the CP contest (`cp_sessions.scheduled_end_at`) and of the Rally Games (`rally_sessions.scheduled_end_at`). Admins always see live scores.
+Participants stop seeing the standings `private.leaderboard_freeze_minutes()` minutes (15) before the end of the CP contest (`cp_sessions.scheduled_end_at`) and of the Rally Games (`rally_sessions.scheduled_end_at`). Admins always see live scores.
 
 - There is no scheduler. The first score change after the cut-off freezes the leaderboard **before** it is applied (`cp_scores_auto_freeze` / `rally_scores_auto_freeze`), and every leaderboard page calls `cp_leaderboard_freeze_check()` / `rally_leaderboard_freeze_check()` when it loads. Either way the snapshot holds the standings exactly as they were at the cut-off.
-- The freeze is the normal one (`leaderboard_frozen_at` = the cut-off, snapshot table, RLS, participant realtime off), with `leaderboard_frozen_auto = true` so participants read "closed for the last hour".
+- The freeze is the normal one (`leaderboard_frozen_at` = the cut-off, snapshot table, RLS, participant realtime off), with `leaderboard_frozen_auto = true` so participants read "closed for the last 15 minutes".
+- While frozen (automatic or by an admin), participants see a blurred placeholder with made-up rows (`BlurredLeaderboard`). The server sends no standings, and RLS returns none to a participant who queries Supabase directly.
 - An open page reloads itself at the cut-off (`use-refresh-at`).
 - An admin can unfreeze as usual. Unfreezing after the cut-off sets `leaderboard_released_at`, so it is not frozen again until a new run (a new start of the CP contest, opening the Rally again, or a new Rally end time).
 - Applies while the CP contest is `live`/`paused` and while the Rally session is `open`. Resuming a paused CP contest moves `scheduled_end_at`, and the cut-off with it.

@@ -13,6 +13,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
 import type { RallyLeaderboardTableProps } from "@/types/rally";
 
 export function RallyLeaderboardTable({ competitionId, initialRows, viewer, frozenAt, frozenAuto, autoFreezeAt, highlightRegistrationId }: RallyLeaderboardTableProps) {
@@ -25,7 +26,7 @@ export function RallyLeaderboardTable({ competitionId, initialRows, viewer, froz
     if ((session.leaderboard_frozen_at ?? null) !== (frozenAt ?? null)) router.refresh();
   });
 
-  // At the last-hour cut-off the server closes the participants' leaderboard; reload then to show the snapshot.
+  // At the cut-off the server closes the participants' leaderboard; reload then to hide it.
   useRefreshAt(frozenAt ? null : autoFreezeAt);
 
   const notice = frozenAt ? (
@@ -49,6 +50,15 @@ export function RallyLeaderboardTable({ competitionId, initialRows, viewer, froz
       </Alert>
     )
   );
+
+  if (viewer === "participant" && frozenAt) {
+    return (
+      <div className="space-y-4">
+        {notice}
+        <BlurredLeaderboard headers={["#", t("rally.results.team"), t("rally.leaderboard.totalPoints"), t("rally.leaderboard.postsFinished")]} />
+      </div>
+    );
+  }
 
   if (rows.length === 0) {
     return (

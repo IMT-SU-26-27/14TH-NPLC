@@ -28,7 +28,8 @@ export async function RallyParticipantLeaderboard({ lang }: LangProps) {
   }
 
   const session = await getRallySession(team.competition.id);
-  const rows = await getRallyLeaderboard(team.competition.id, session.leaderboard_frozen_at ? "snapshot" : "live");
+  // No standings leave the server while frozen; the table shows a blurred placeholder.
+  const rows = session.leaderboard_frozen_at ? [] : await getRallyLeaderboard(team.competition.id);
 
   return (
     <RallyLeaderboardTable

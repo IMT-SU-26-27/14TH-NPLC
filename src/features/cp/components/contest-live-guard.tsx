@@ -22,7 +22,7 @@ export function ContestLiveGuard({ competitionId, refreshAt }: ContestStatusProp
     } else router.refresh();
   });
 
-  // The last-hour cut-off has no admin action behind it, so reload at that time as the leaderboard page does.
+  // The automatic cut-off has no admin action behind it, so reload at that time as the leaderboard page does.
   useRefreshAt(refreshAt);
 
   return null;

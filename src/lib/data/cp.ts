@@ -68,7 +68,7 @@ export async function getContestContext(isAdmin: boolean): Promise<ContestContex
   }
   if (!competitionId) return null;
 
-  // Closes the participants' leaderboard for the last hour if that time has come (before the session is read).
+  // Closes the participants' leaderboard for the last 15 minutes if that time has come (before the session is read).
   const { data: autoFreezeAt } = await supabase.rpc("cp_leaderboard_freeze_check", { p_competition_id: competitionId });
   const { data: session } = await supabase.from("cp_sessions").select("*").eq("competition_id", competitionId).maybeSingle();
   if (!session) return null;
@@ -181,8 +181,8 @@ export async function getRecentSubmissions(problemId: string, registrationId: st
   return (data ?? []).map((row, i) => ({ ...row, number: total - i }));
 }
 
-// The team's score, totals and rank for the problem list summary. Participants read the frozen snapshot while the
-// leaderboard is closed, so the rank is the one at the moment it closed.
+// The team's score, totals and rank for the problem list summary. While the leaderboard is closed, participants can
+// read only their own line of the snapshot: the score is the one at the moment it closed, and there is no rank.
 export async function getTeamStanding(context: ContestContext, viewer: "admin" | "participant"): Promise<TeamStanding | null> {
   if (!context.registrationId) return null;
   const frozen = viewer === "participant" && context.session.leaderboard_frozen_at !== null;
@@ -193,14 +193,14 @@ export async function getTeamStanding(context: ContestContext, viewer: "admin" |
     score: own ? Number(own.total_points) : 0,
     totalRuntimeMs: own ? Number(own.total_runtime_ms) : 0,
     totalMemoryKb: own ? Number(own.total_memory_kb) : 0,
-    rank: index >= 0 ? index + 1 : null,
-    teamCount: rows.length,
+    rank: !frozen && index >= 0 ? index + 1 : null,
+    teamCount: frozen ? null : rows.length,
     frozen,
   };
 }
 
 // "live" reads cp_scores (admins, or participants while not frozen); "snapshot" reads the standings
-// captured when the admin froze the leaderboard. RLS enforces the same rules.
+// captured at the freeze (admins; participants only their own team). RLS enforces the same rules.
 export async function getLeaderboard(competitionId: string, source: "live" | "snapshot" = "live"): Promise<LeaderboardRow[]> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase
