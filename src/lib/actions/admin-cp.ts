@@ -229,10 +229,10 @@ export async function setContestStatus(competitionId: string, status: CpSessionS
     return { ok: false, message: "admin.cp.durationRequired" };
   }
   // The cp_sessions_prepare trigger handles the timestamps (and pushes the scheduled end back on resume).
-  // Resetting to "not started" also unfreezes the leaderboard.
+  // A reset or a new start after the end is a new run: the freeze of the previous run must not carry over.
   const { error } = await supabase
     .from("cp_sessions")
-    .update(status === "scheduled" ? { status, leaderboard_frozen_at: null } : { status })
+    .update(status === "scheduled" || before?.status === "ended" ? { status, leaderboard_frozen_at: null } : { status })
     .eq("competition_id", competitionId);
   if (error) return { ok: false, message: databaseErrorMessage(error) };
 

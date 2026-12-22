@@ -251,7 +251,7 @@ Participants stop seeing the standings `private.leaderboard_freeze_minutes()` mi
 - The freeze is the normal one (`leaderboard_frozen_at` = the cut-off, snapshot table, RLS, participant realtime off), with `leaderboard_frozen_auto = true` so participants read "closed for the last 15 minutes".
 - While frozen (automatic or by an admin), participants see a blurred placeholder with made-up rows (`BlurredLeaderboard`). The server sends no standings, and RLS returns none to a participant who queries Supabase directly.
 - An open page reloads itself at the cut-off (`use-refresh-at`).
-- An admin can unfreeze as usual. Unfreezing after the cut-off sets `leaderboard_released_at`, so it is not frozen again until a new run (a new start of the CP contest, opening the Rally again, or a new Rally end time).
+- An admin can unfreeze as usual. Unfreezing after the cut-off sets `leaderboard_released_at`, so it is not frozen again until a new run (a new start of the CP contest, opening the Rally again, or a new Rally end time). Resetting the CP contest, or starting it again after it ended, also clears the freeze of the previous run.
 - Applies while the CP contest is `live`/`paused` and while the Rally session is `open`. Resuming a paused CP contest moves `scheduled_end_at`, and the cut-off with it.
 
 ## Rally economy game
