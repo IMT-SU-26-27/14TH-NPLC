@@ -105,12 +105,22 @@ const SOURCE = {
 };
 
 const pad = (n) => String(n).padStart(2, "0");
+const isSeeded = (email) => !!email?.startsWith(EMAIL_PREFIX) && email.endsWith(`@${EMAIL_DOMAIN}`);
 
 // ----- Reset -----
 
 async function removeSeed() {
   const competition = await must("find competition", db.from("competitions").select("id").eq("slug", SLUG).maybeSingle());
   if (competition) {
+    // Event's own testers have joined this competition before: never delete a team the seed did not create.
+    const teams = await must(
+      "list teams",
+      db.from("registrations").select("team_name, leader:profiles!registrations_leader_id_fkey ( email )").eq("competition_id", competition.id),
+    );
+    const real = teams.filter((team) => !isSeeded(team.leader?.email));
+    if (real.length > 0) {
+      fail(`Nothing deleted: ${real.length} teams in "${SLUG}" were not made by this seed (${real.map((team) => team.team_name).join(", ")}).`);
+    }
     // Registrations first (their delete cascades members, submissions and scores), then the competition
     // (cascades problems, test cases and the session).
     await must("delete teams", db.from("registrations").delete().eq("competition_id", competition.id));
@@ -120,7 +130,7 @@ async function removeSeed() {
   for (let page = 1; ; page++) {
     const { data, error } = await db.auth.admin.listUsers({ page, perPage: 1000 });
     if (error) fail(`list accounts: ${error.message}`);
-    const seeded = data.users.filter((u) => u.email?.startsWith(EMAIL_PREFIX) && u.email.endsWith(`@${EMAIL_DOMAIN}`));
+    const seeded = data.users.filter((u) => isSeeded(u.email));
     for (const user of seeded) {
       const { error: deleteError } = await db.auth.admin.deleteUser(user.id);
       if (deleteError) fail(`delete ${user.email}: ${deleteError.message}`);

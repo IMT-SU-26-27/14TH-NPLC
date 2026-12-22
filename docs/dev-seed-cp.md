@@ -16,7 +16,7 @@ Everything is separate from real data and is removed by `--reset`:
   - Accepted, plus a repeat Accepted ("Yes – Solved"): faster for team 2, not faster for team 3;
   - Wrong Answer, Time Limit Exceeded, Runtime Error and Compile Error;
   - a judge error that costs nothing (team 9);
-  - negative scores (teams 12–16);
+  - teams without an Accepted, on partial points only (teams 12–16);
   - two teams on 200 points split by total runtime (teams 5 and 6);
   - three teams with no submissions (teams 17–19);
   - a disqualified team (team 20), hidden from the participants' leaderboard.
@@ -59,3 +59,5 @@ This deletes:
 - every `e2e-cp-NN@nplc.test` account.
 
 Nothing else is touched. The existing DEV accounts and teams (demo1, R1) stay.
+
+Seeding again and `--reset` both stop without deleting anything when a real team has joined the `e2e-cp` competition (a team whose leader is not an `e2e-cp-NN@nplc.test` account), because its registration and submissions would be deleted too.

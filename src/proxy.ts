@@ -68,7 +68,8 @@ export async function proxy(request: NextRequest) {
     // /cp: accepted competitive programming teams only, and only while the admin has the contest live.
     // Scheduled (not started yet): the contest pages stay closed and send participants back to the dashboard.
     // Paused: waiting room and leaderboard only, until the admin resumes.
-    // Ended: waiting room only; the final standings are not shown to participants.
+    // Ended: waiting room only; the final standings are not shown to participants. Once the finalists of the
+    // preliminary are announced, the results page takes its place.
     if (matches(path, ["/cp"]) && !isAdmin) {
       const { data: access } = await supabase.rpc("cp_access");
       if (!access || access.length === 0) return to("/dashboard", { notice: "cp-not-registered" });
@@ -102,7 +103,18 @@ export async function proxy(request: NextRequest) {
 
       if (status === "live" && onWaiting) return to("/cp");
       if (status === "paused" && !onWaiting && !onLeaderboard) return to("/cp/waiting");
-      if (status === "ended" && !onWaiting) return to("/cp/waiting");
+      if (status === "ended") {
+        const { data: announced } = finalRound
+          ? { data: null }
+          : await supabase
+              .from("cp_sessions")
+              .select("competition_id")
+              .in("competition_id", access.map((row) => row.competition_id))
+              .not("finalists_announced_at", "is", null)
+              .limit(1);
+        if (announced && announced.length > 0) return to("/cp/result");
+        if (!onWaiting) return to("/cp/waiting");
+      }
       if (status === "scheduled") return to("/dashboard");
     }
 

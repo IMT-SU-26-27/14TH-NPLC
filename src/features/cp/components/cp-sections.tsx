@@ -1,11 +1,13 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CodeIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
 import { getContestContext, getCpTeamResult, getLeaderboard, getProblemView, getRecentSubmissions, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
+import { localePath } from "@/lib/i18n/config";
 import { resolveLang } from "@/lib/i18n/server";
 import { uuidSchema } from "@/lib/validations/admin";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { CpContestRefresh } from "@/components/shared/cp-contest-refresh";
 import { ContestHeader } from "@/features/cp/components/contest-header";
 import { DisqualifiedResult } from "@/features/cp/components/disqualified-result";
 import { QualificationResult } from "@/features/cp/components/qualification-result";
@@ -74,15 +76,21 @@ export async function ContestWaiting({ lang }: LangProps) {
 
 // Results of the round for the participant's team: disqualified, or (once announced) whether it made the final.
 export async function ContestResult({ lang }: LangProps) {
-  const { user, empty } = await loadContext(lang);
+  const { user, context, empty } = await loadContext(lang);
   const result = user.role === "admin" ? null : await getCpTeamResult();
   if (result?.disqualifiedAt) {
     return <DisqualifiedResult lang={lang} teamName={result.teamName} disqualifiedAt={result.disqualifiedAt} reason={result.reason} />;
   }
-  if (result?.qualification) {
-    return <QualificationResult lang={lang} teamName={result.teamName} qualified={result.qualification === "qualified"} />;
-  }
-  return empty;
+  if (!result || !context) return empty;
+  // Nothing to show any more (announcement hidden, contest started again), or the final is on: the proxy knows where to.
+  const qualified = result.qualification === "qualified";
+  if (!result.qualification || (qualified && context.session.status === "live")) redirect(localePath(lang, "/cp"));
+  return (
+    <>
+      <CpContestRefresh competitionId={context.competitionId} />
+      <QualificationResult lang={lang} teamName={result.teamName} qualified={qualified} />
+    </>
+  );
 }
 
 export async function ContestLeaderboard({ lang }: LangProps) {

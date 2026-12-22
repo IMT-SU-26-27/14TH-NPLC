@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/data/auth";
 import { databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
+import { inJudgeQueue } from "@/lib/cp/judge-queue";
 import { Judge0Error, runOnJudge0 } from "@/lib/judge0/server";
 import { contestStatusSchema, finalistsSchema, leaderboardFreezeSchema, problemImageSchema, problemSchema, sessionSchema, validateTestCasesSchema } from "@/lib/validations/cp";
 import { CP_PROBLEM_IMAGES_FOLDER, CP_TEST_FILES_FOLDER, deleteAsset, publicImageUrl, readTestCaseFile, signUpload, uploadErrorKey, verifyUpload } from "@/lib/cloudinary/server";
@@ -43,17 +44,21 @@ async function resolveInputs(problemId: string | undefined, cases: TestCaseInput
 }
 
 async function runInputValidator(language: CpLanguage, validatorCode: string, inputs: string[]): Promise<TestCaseValidationResult[]> {
-  const results = await runOnJudge0(
-    inputs.map((stdin) => ({
-      sourceCode: validatorCode,
-      language,
-      stdin,
-      cpuTimeLimitSeconds: 5,
-      memoryLimitKb: 262144,
-    })),
+  // In the same queue as the teams' Runs and Submits, so checking a problem during a contest does not slow them down.
+  const queued = await inJudgeQueue(null, "run", () =>
+    runOnJudge0(
+      inputs.map((stdin) => ({
+        sourceCode: validatorCode,
+        language,
+        stdin,
+        cpuTimeLimitSeconds: 5,
+        memoryLimitKb: 262144,
+      })),
+    ),
   );
+  if (!queued.ok) throw new Judge0Error(`Judge queue: ${queued.reason}`);
 
-  return results.map((r, index) => {
+  return queued.value.map((r, index) => {
     if (r.statusId === 3) return { index, valid: true, error: null };
     const detail = (r.compileOutput || r.stderr || r.message || `Status ${r.statusId}`).trim();
     return { index, valid: false, error: detail.slice(0, 500) };
@@ -117,6 +122,11 @@ export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ i
     } catch (error) {
       return { ok: false, message: error instanceof Judge0Error ? "cp.errors.judgeUnavailable" : "errors.generic" };
     }
+  }
+
+  if (p.id) {
+    const { data: current } = await supabase.from("cp_problems").select("updated_at").eq("id", p.id).maybeSingle();
+    if (!current || current.updated_at !== p.updatedAt) return { ok: false, message: "admin.cp.form.changedElsewhere" };
   }
 
   const { data, error } = await supabase.rpc("admin_save_problem", {
@@ -220,7 +230,7 @@ export async function setContestStatus(competitionId: string, status: CpSessionS
   const supabase = await createSupabaseServerClient();
   const { data: before, error: readError } = await supabase
     .from("cp_sessions")
-    .select("status, duration_seconds")
+    .select("status, duration_seconds, round")
     .eq("competition_id", competitionId)
     .maybeSingle();
   if (readError) return { ok: false, message: databaseErrorMessage(readError) };
@@ -229,12 +239,19 @@ export async function setContestStatus(competitionId: string, status: CpSessionS
     return { ok: false, message: "admin.cp.durationRequired" };
   }
   // The cp_sessions_prepare trigger handles the timestamps (and pushes the scheduled end back on resume).
-  // A reset or a new start after the end is a new run: the freeze of the previous run must not carry over.
+  // A reset or a new start after the end is a new run: the freeze and the finalists of the previous run must not carry
+  // over. In the final the finalists stay, they are the teams that may enter.
+  const newRun = status === "scheduled" || (status === "live" && before?.status === "ended");
+  const newPreliminary = newRun && before?.round === "preliminary";
   const { error } = await supabase
     .from("cp_sessions")
-    .update(status === "scheduled" || before?.status === "ended" ? { status, leaderboard_frozen_at: null } : { status })
+    .update({ status, ...(newRun && { leaderboard_frozen_at: null }), ...(newPreliminary && { finalists_announced_at: null }) })
     .eq("competition_id", competitionId);
   if (error) return { ok: false, message: databaseErrorMessage(error) };
+  if (newPreliminary) {
+    const { error: finalistsError } = await supabase.from("cp_finalists").delete().eq("competition_id", competitionId);
+    if (finalistsError) return { ok: false, message: databaseErrorMessage(finalistsError) };
+  }
 
   refresh();
   const resumed = status === "live" && before?.status === "paused";

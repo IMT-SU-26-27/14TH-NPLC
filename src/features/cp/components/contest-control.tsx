@@ -81,11 +81,13 @@ export function ContestControl({ contest }: ContestControlProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
   }, [state]);
 
-  const start: ContestTransition = { to: "live", label: t("admin.cp.start"), title: t("admin.cp.startTitle"), description: t("admin.cp.startDescription"), icon: PlayIcon };
+  // Both ways out of an ended preliminary begin a new run (setContestStatus).
+  const finalistsCleared = session.status === "ended" && session.round === "preliminary" ? ` ${t("admin.cp.finalistsCleared")}` : "";
+  const start: ContestTransition = { to: "live", label: t("admin.cp.start"), title: t("admin.cp.startTitle"), description: t("admin.cp.startDescription") + finalistsCleared, icon: PlayIcon };
   const pause: ContestTransition = { to: "paused", label: t("admin.cp.pause"), title: t("admin.cp.pauseTitle"), description: t("admin.cp.pauseDescription"), icon: PauseIcon };
   const resume: ContestTransition = { to: "live", label: t("admin.cp.resume"), title: t("admin.cp.resumeTitle"), description: t("admin.cp.resumeDescription"), icon: PlayIcon };
   const end: ContestTransition = { to: "ended", label: t("admin.cp.end"), title: t("admin.cp.endTitle"), description: t("admin.cp.endDescription"), icon: SquareIcon, destructive: true };
-  const reset: ContestTransition = { to: "scheduled", label: t("admin.cp.reset"), title: t("admin.cp.resetTitle"), description: t("admin.cp.resetDescription"), icon: RotateCcwIcon };
+  const reset: ContestTransition = { to: "scheduled", label: t("admin.cp.reset"), title: t("admin.cp.resetTitle"), description: t("admin.cp.resetDescription") + finalistsCleared, icon: RotateCcwIcon };
   const transitions = { scheduled: [start], live: [pause, end], paused: [resume, end], ended: [start, reset] }[session.status];
   const badge = STATUS_BADGE[session.status];
 

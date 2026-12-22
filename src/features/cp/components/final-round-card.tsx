@@ -34,14 +34,16 @@ export function FinalRoundCard({ contest, standings, finalistIds, disqualifiedId
   const { t, lang } = useI18n();
   const { session } = contest;
   const disqualified = new Set(disqualifiedIds);
-  const [picked, setPicked] = useState<Set<string>>(
-    () =>
-      new Set(
-        finalistIds.length > 0
-          ? finalistIds
-          : standings.filter((row) => !disqualified.has(row.registration_id)).slice(0, CP_FINALIST_COUNT).map((row) => row.registration_id),
-      ),
-  );
+  // Only the admin's own changes are kept: this card is open during the whole contest, so a pick remembered from page
+  // load would hold the standings of that moment instead of the final ones.
+  const [edited, setEdited] = useState<Set<string> | null>(null);
+  const picked =
+    edited ??
+    new Set(
+      finalistIds.length > 0
+        ? finalistIds
+        : standings.filter((row) => !disqualified.has(row.registration_id)).slice(0, CP_FINALIST_COUNT).map((row) => row.registration_id),
+    );
   const [pending, startTransition] = useTransition();
   const start = useConfirmAction();
 
@@ -53,18 +55,18 @@ export function FinalRoundCard({ contest, standings, finalistIds, disqualifiedId
   function run(action: () => Promise<ActionResult>) {
     startTransition(async () => {
       const result = await action();
-      if (result.ok) toast.success(t(result.message ?? "admin.cp.final.saved"));
-      else toast.error(t(result.message));
+      if (result.ok) {
+        setEdited(null);
+        toast.success(t(result.message ?? "admin.cp.final.saved"));
+      } else toast.error(t(result.message));
     });
   }
 
   function toggle(id: string, checked: boolean) {
-    setPicked((current) => {
-      const next = new Set(current);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+    const next = new Set(picked);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setEdited(next);
   }
 
   if (session.round === "final") {
@@ -111,7 +113,8 @@ export function FinalRoundCard({ contest, standings, finalistIds, disqualifiedId
                         <Checkbox
                           id={id}
                           checked={picked.has(row.registration_id)}
-                          disabled={isDisqualified || pending}
+                          // A finalist disqualified after being picked can still be taken off the list.
+                          disabled={pending || (isDisqualified && !picked.has(row.registration_id))}
                           onCheckedChange={(checked) => toggle(row.registration_id, checked === true)}
                         />
                       </TableCell>

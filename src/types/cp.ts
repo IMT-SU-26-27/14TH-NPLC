@@ -7,6 +7,7 @@ import type {
   codeSubmissionSchema,
   focusFiltersSchema,
   focusLeaveSchema,
+  focusReturnSchema,
   problemSchema,
   sessionSchema,
   submissionFiltersSchema,
@@ -223,7 +224,9 @@ export type TeamStanding = {
 export type LeaderboardRow = Pick<
   CpScore,
   "registration_id" | "team_name" | "school" | "total_points" | "solved" | "total_runtime_ms" | "total_memory_kb" | "last_solved_at" | "problems"
->;
+> &
+  // Missing in the standings captured at the freeze.
+  Partial<Pick<CpScore, "updated_at">>;
 
 // One team's result on one problem, from cp_scores.problems.
 export type ProblemStatus = { solved: boolean; wrong: number };
@@ -625,6 +628,7 @@ export type VerdictGuideEntry = {
 
 export type CpFocusKind = Enums<"cp_focus_kind">;
 export type FocusLeaveInput = z.infer<typeof focusLeaveSchema>;
+export type FocusReturnInput = z.infer<typeof focusReturnSchema>;
 export type FocusFilters = z.infer<typeof focusFiltersSchema>;
 
 export type FocusSummaryRow = {
