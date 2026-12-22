@@ -33,6 +33,9 @@ export function WaitingRoom({ competitionId, status, scheduledStartAt, durationS
     if (next === "live") {
       toast.success(t(status === "paused" ? "cp.waiting.resumedToast" : "cp.waiting.startedToast"));
       window.location.replace(href("/cp"));
+    } else if (next === "ended" && status === "ended") {
+      // The finalists were announced (or hidden again): the proxy picks the results page or this one.
+      window.location.replace(href("/cp"));
     } else {
       router.refresh();
     }
