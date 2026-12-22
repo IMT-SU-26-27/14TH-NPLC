@@ -1200,6 +1200,8 @@ export const en: Dictionary = {
         testFileType: "Use a .txt file.",
         testFileTooLarge: "The test case file is over 2 MB.",
         testFileMissing: "The test case file was not found. Upload it again, then save.",
+        testUploading: "A test case file is still uploading. Wait until it is done, then save again.",
+        changedElsewhere: "Another admin or tab has changed this problem. Copy your changes, reload the page, then save again.",
         testTooLongToPaste: "A test case value is over 20,000 characters. Use Load from .txt for test cases that large.",
         insertImage: "Insert image",
         imageAlt: "Image",

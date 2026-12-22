@@ -39,6 +39,8 @@ export const testCaseSchema = z
 
 export const problemSchema = z.object({
   id: z.uuid().optional(),
+  // The version the form was opened with, so a save cannot overwrite somebody else's.
+  updatedAt: z.string().optional(),
   competitionId: z.uuid(),
   level: z.coerce.number().int().min(1, "validation.atLeastOne").max(999),
   round: z.enum(CP_ROUNDS),

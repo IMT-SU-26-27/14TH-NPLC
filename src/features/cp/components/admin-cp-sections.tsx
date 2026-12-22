@@ -214,7 +214,8 @@ export async function AdminProblemSection({ params, searchParams }: AdminProblem
           </Link>
         )}
       </div>
-      <ProblemForm competitionId={competitionId} problem={problem} />
+      {/* A save gives every test case a new id and deletes its uploaded file, so the form starts again from the saved row. */}
+      <ProblemForm key={problem?.updated_at ?? "new"} competitionId={competitionId} problem={problem} />
     </div>
   );
 }
