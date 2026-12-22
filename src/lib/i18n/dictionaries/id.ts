@@ -1142,6 +1142,7 @@ export const id = {
       leaderboardFrozenDone: "Papan peringkat dibekukan untuk peserta",
       leaderboardUnfrozenDone: "Papan peringkat dibuka. Peserta melihat peringkat terbaru.",
       resetDescription: "Peserta kembali ke ruang tunggu. Skor dan pengumpulan tidak dihapus.",
+      finalistsCleared: "Finalis yang sudah dipilih dan diumumkan dihapus.",
       started: "Kontes dimulai",
       ended: "Kontes diakhiri",
       resetDone: "Kontes dikembalikan ke belum dimulai",
