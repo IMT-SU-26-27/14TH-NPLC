@@ -6,8 +6,8 @@ import type { JudgeQueueResult } from "@/types/cp";
 // How often a waiting request asks for its turn. The wait happens here on the server, never as browser polling.
 const CHECK_INTERVAL_MS = 1500;
 // A slot is released when judging ends; this lease only frees it if the request died. Judging itself is bounded by
-// the 90 s Judge0 deadline plus one 30 s call, so 150 s is never reached by a request that is still alive.
-const LEASE_SECONDS = 150;
+// the 120 s Judge0 deadline plus one 30 s call, so 180 s is never reached by a request that is still alive.
+const LEASE_SECONDS = 180;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
