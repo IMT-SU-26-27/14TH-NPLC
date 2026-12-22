@@ -43,6 +43,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261218140000_cp_judge_queue.sql` | Web-side judge queue. `cp_judge_queue` holds every Run and Submit that is waiting for or using Judge0; `cp_take_judge_slot` lets the oldest waiting request start once fewer than `JUDGE0_MAX_CONCURRENT` are judging, one per team. `cp_submissions_check` now takes the deadline from arrival: a submission saved with `created_at` before `scheduled_end_at` is kept, and saving stops 15 minutes after the end (was a 2-minute grace from saving). |
 | `20261222100000_leaderboard_freeze_15_minutes_hidden.sql` | The participants' leaderboard (CP and Rally) closes 15 minutes before the end instead of 60. While frozen, participants can no longer read the snapshots: CP returns only their own team's row, Rally nothing |
 | `20261222110000_cp_freeze_pause_and_restart.sql` | The automatic CP freeze no longer counts paused time, and a contest of 15 minutes or less closes again when it is started again |
+| `20261222140000_rally_correct_disqualified.sql` | An admin can correct a Rally result of a disqualified team; new results stay refused. Checked by `supabase/tests/rally-correct-disqualified.sql` |
 
 Where migrations are applied, and how each database keeps track:
 
