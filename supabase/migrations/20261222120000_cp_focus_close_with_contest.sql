@@ -15,10 +15,11 @@ begin
   -- The end time, when nobody opened a page to end the contest right then.
   set returned_at = greatest(e.left_at, least(now(), new.scheduled_end_at))
   where e.id in (
-    -- skip locked: a participant coming back at this moment closes that row themselves. Waiting for it could deadlock
-    -- with the per-team lock in cp_focus_events_mark_warning, and the pause would fail.
+    -- Rows of a participant coming back at this moment are skipped, they close them themselves. Waiting for the row or
+    -- for the per-team lock of cp_focus_events_mark_warning could deadlock with them, and the pause would fail.
     select f.id from public.cp_focus_events f
     where f.competition_id = new.competition_id and f.returned_at is null
+      and pg_try_advisory_xact_lock(hashtextextended(f.registration_id::text, 0))
     for update skip locked
   );
   return null;
@@ -41,3 +42,37 @@ where e.returned_at is null
     select 1 from public.cp_sessions s
     where s.competition_id = e.competition_id and s.status = 'live' and e.left_at >= s.started_at
   );
+
+-- Leaving through a link of the site is only reported on the next contest page, as a row opened there and dated back.
+-- Dated back over a pause it would count the pause, so it starts at the last change of the session at the earliest.
+-- Unchanged otherwise.
+create or replace function private.cp_focus_events_mark_warning()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.returned_at is null or old.returned_at is not null then
+    return new;
+  end if;
+  new.left_at := least(new.returned_at, greatest(new.left_at, (
+    select s.updated_at from public.cp_sessions s
+    where s.competition_id = new.competition_id and s.updated_at <= old.left_at
+  )));
+  -- One team's returns are judged one at a time, so two overlapping events cannot both become a warning.
+  perform pg_advisory_xact_lock(hashtextextended(new.registration_id::text, 0));
+  new.is_warning :=
+    extract(epoch from (new.returned_at - new.left_at)) * 1000
+      >= case when new.kind = 'fullscreen_exit' then 30000 else 5000 end
+    and not exists (
+      select 1 from public.cp_focus_events e
+      where e.registration_id = new.registration_id
+        and e.id <> new.id
+        and e.is_warning
+        and e.left_at < new.returned_at
+        and e.returned_at > new.left_at
+    );
+  return new;
+end;
+$$;

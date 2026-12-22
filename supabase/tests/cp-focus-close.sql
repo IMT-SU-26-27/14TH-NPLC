@@ -51,6 +51,12 @@ begin
   perform pg_temp.away(c, r, 30 * 86400 + 4);
   update public.cp_sessions set status = 'ended' where competition_id = c;
   perform pg_temp.closed(r, 4000, false, 'left 4 s before the end time: no warning');
+
+  -- Left through a link 10 minutes ago, reported now, and the session changed (resumed) in between: only the time since.
+  update public.cp_sessions set status = 'live' where competition_id = c;
+  perform pg_temp.away(c, r, 0);
+  update public.cp_focus_events set left_at = now() - interval '10 minutes', returned_at = now() + interval '2 seconds' where registration_id = r;
+  perform pg_temp.closed(r, 2000, false, 'away over a pause, 2 s after the resume: no warning');
 end;
 $$;
 
