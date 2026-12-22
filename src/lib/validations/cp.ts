@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CP_MAX_TIME_LIMIT_MS } from "@/lib/cp/time-limit";
 import { Constants } from "@/types/database";
 
 export const CP_LANGUAGES = ["python", "cpp", "java"] as const;
@@ -39,6 +40,8 @@ export const testCaseSchema = z
 
 export const problemSchema = z.object({
   id: z.uuid().optional(),
+  // The version the form was opened with, so a save cannot overwrite somebody else's.
+  updatedAt: z.string().optional(),
   competitionId: z.uuid(),
   level: z.coerce.number().int().min(1, "validation.atLeastOne").max(999),
   round: z.enum(CP_ROUNDS),
@@ -54,11 +57,11 @@ export const problemSchema = z.object({
   inputFormatEn: z.string().trim().max(5000).default(""),
   outputFormatEn: z.string().trim().max(5000).default(""),
   constraintsEn: z.string().trim().max(5000).default(""),
-  // Per-language limits (Judge0 caps CPU time at 15 s and memory at 512 MB).
+  // Per-language limits (memory: Judge0 caps it at 512 MB).
   timeLimitsMs: z.object({
-    cpp: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
-    java: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
-    python: z.coerce.number().int().min(100, "validation.timeLimit").max(15000, "validation.timeLimit"),
+    cpp: z.coerce.number().int().min(100, "validation.timeLimit").max(CP_MAX_TIME_LIMIT_MS, "validation.timeLimit"),
+    java: z.coerce.number().int().min(100, "validation.timeLimit").max(CP_MAX_TIME_LIMIT_MS, "validation.timeLimit"),
+    python: z.coerce.number().int().min(100, "validation.timeLimit").max(CP_MAX_TIME_LIMIT_MS, "validation.timeLimit"),
   }),
   memoryLimitsKb: z.object({
     cpp: z.coerce.number().int().min(16384, "validation.memoryLimit").max(512000, "validation.memoryLimit"),
@@ -159,6 +162,15 @@ export const CP_FOCUS_WARNING_LIMIT = 3;
 export const focusLeaveSchema = z.object({
   kind: z.enum(CP_FOCUS_KINDS),
   problemId: z.uuid().nullable(),
+});
+
+// No contest is longer than 48 hours (sessionSchema).
+const awayMsSchema = z.number().int().min(0).max(172_800_000);
+export const focusReturnSchema = z.object({
+  id: z.uuid(),
+  awayMs: awayMsSchema,
+  // How long ago the participant came back, when the call had to wait.
+  sinceReturnMs: awayMsSchema,
 });
 
 export const focusFiltersSchema = z.object({

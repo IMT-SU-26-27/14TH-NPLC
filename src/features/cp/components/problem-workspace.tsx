@@ -9,6 +9,7 @@ import { useCooldown } from "@/hooks/use-cooldown";
 import { useI18n } from "@/hooks/use-i18n";
 import { CodeEditorPanel } from "@/features/cp/components/code-editor-panel";
 import { ResultsPanel } from "@/features/cp/components/results-panel";
+import type { ActionResult } from "@/types";
 import type { ProblemWorkspaceProps, SubmissionOutcome } from "@/types/cp";
 
 // Left column: the statement (server-rendered) above the editor. Right column: results and history.
@@ -35,22 +36,25 @@ export function ProblemWorkspace({ problemId, statement, recent, cooldownSeconds
       });
   }
 
+  // Uncaught, a dropped connection would replace the editor, the timer and the monitor with the error page.
+  const connectionLost = (): ActionResult<SubmissionOutcome> => ({ ok: false, message: "cp.errors.connectionLost" });
+
   function run() {
     startRun(async () => {
-      const response = await runSamples({ problemId, language: editor.language, sourceCode: editor.code });
+      const response = await runSamples({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost);
       if (response.ok) report(response.data);
-      else toast.error(t(response.message, response.params));
+      else toast.error(t(response.message, response.params), { duration: 10000 });
     });
   }
 
   function submit() {
     startSubmit(async () => {
-      const response = await submitSolution({ problemId, language: editor.language, sourceCode: editor.code });
+      const response = await submitSolution({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost);
       if (response.ok) {
         report(response.data);
         cooldown.start(cooldownSeconds);
       } else {
-        toast.error(t(response.message, response.params));
+        toast.error(t(response.message, response.params), { duration: 10000 });
         if (response.message === "cp.errors.cooldown" && response.params?.seconds) cooldown.start(Number(response.params.seconds));
       }
     });

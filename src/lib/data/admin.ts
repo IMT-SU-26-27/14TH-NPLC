@@ -86,8 +86,8 @@ export async function listRegistrations(filters: RegistrationFilters): Promise<R
   }
 
   const { data, count, error } = await query;
-  // A page past the last one (e.g. ?page=3 after a filter leaves one page) is "range not satisfiable": show no rows.
-  if (error?.code === "PGRST103") return { rows: [], total: 0, page: filters.page, pageSize: PAGE_SIZE };
+  // A page past the last one (e.g. ?page=3 after a filter leaves one page) is empty or "range not satisfiable".
+  if (filters.page > 1 && (error?.code === "PGRST103" || data?.length === 0)) return listRegistrations({ ...filters, page: 1 });
   if (error) throw new Error(`Could not load registrations: ${error.message}`);
   return { rows: data, total: count ?? 0, page: filters.page, pageSize: PAGE_SIZE };
 }
