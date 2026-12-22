@@ -40,7 +40,7 @@ warna hanya dari token `globals.css`, teks hanya dari kamus `id` / `en`.
 - Runtime satu submission = **test terlama**. Memori satu submission = **test paling boros**.
   Total runtime tim = jumlah runtime terbaik tiap soal Accepted. Total memori dihitung dengan cara yang sama.
 - Peringkat: skor tertinggi → total runtime tercepat → total memori terkecil. Skor bisa negatif.
-- Batas waktu dan memori ditampilkan **per soal** (sesuai sistem). Batas waktu soal adalah batas C++; Java 2× dan Python 5× (Kenneth dan Pak Rudi, 1 Des 2026). Tampilkan ketiganya, mis. "C++ 1 dtk, Java 2 dtk, Python 5 dtk" (`LANGUAGE_TIME_FACTOR` di `src/lib/cp/time-limit.ts`).
+- Batas waktu dan memori ditampilkan **per soal** (sesuai sistem). Panitia mengisi batas waktu dan memori sendiri untuk tiap soal dan tiap bahasa (Kenneth, 21 Des 2026). Soal lama yang belum diisi memakai batas C++, Java 2×, Python 5×. Tampilkan ketiganya, mis. "C++ 1 dtk, Java 2 dtk, Python 5 dtk" (`languageTimeLimitMs` di `src/lib/cp/time-limit.ts`).
 
 **Waktu**
 - Tidak ada jam dinding di bar lomba. Yang ada hanya hitung mundur "Sisa waktu".
