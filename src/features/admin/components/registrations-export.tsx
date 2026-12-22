@@ -32,7 +32,7 @@ export function RegistrationsExport() {
     return async () => {
       const result = await action();
       if (result.ok) saveBase64(result.data, `${base}-${new Date().toISOString().slice(0, 10)}.${ext}`, type);
-      else toast.error(t(result.message));
+      else toast.error(t(result.message, result.params));
     };
   }
 

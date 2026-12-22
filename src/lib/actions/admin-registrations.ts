@@ -270,17 +270,24 @@ export async function downloadPaymentProofsZip(): Promise<ActionResult<string>> 
 
   const fileNames = proofFileNames(data);
   const files: Record<string, Uint8Array> = {};
-  const results = await Promise.all(
+  const failed: string[] = [];
+  await Promise.all(
     data.map(async (r) => {
       const name = fileNames.get(r.id);
-      if (!r.payment_proof_public_id || !name) return true;
-      const response = await fetch(privateAssetUrl(r.payment_proof_public_id, r.payment_proof_format ?? "jpg"));
-      if (!response.ok) return false;
-      files[name] = new Uint8Array(await response.arrayBuffer());
-      return true;
+      if (!r.payment_proof_public_id || !name) return;
+      try {
+        const response = await fetch(privateAssetUrl(r.payment_proof_public_id, r.payment_proof_format ?? "jpg"));
+        if (!response.ok) throw new Error(String(response.status));
+        files[name] = new Uint8Array(await response.arrayBuffer());
+      } catch {
+        failed.push(r.team_name);
+      }
     }),
   );
-  if (results.includes(false)) return { ok: false, message: "admin.registrations.proofsFailed" };
+  if (failed.length > 0) {
+    const teams = failed.slice(0, 5).join(", ") + (failed.length > 5 ? ", …" : "");
+    return { ok: false, message: "admin.registrations.proofsFailed", params: { count: failed.length, teams } };
+  }
 
   // Images are already compressed; storing them is faster and barely bigger.
   return { ok: true, data: Buffer.from(zipSync(files, { level: 0 })).toString("base64") };

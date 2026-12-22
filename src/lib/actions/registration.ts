@@ -46,10 +46,8 @@ export async function createRegistration(_prev: FormState, formData: FormData): 
   const { paymentProofPublicId: publicId } = parsed.data;
   // Read back from Cloudinary: in this user's folder, at most 5 MB, an allowed format. Rejected files are deleted.
   const proof = await verifyUpload(publicId, "authenticated", newRegistrationProofFolder(user.id), PROOF_RULES);
-  if (await hasRegistration(user.id)) {
-    if (proof.ok) await deleteAsset(publicId, "authenticated");
-    return errorState("errors.alreadyOnTeam");
-  }
+  // The proof stays: when the answer to an earlier try was lost, that try already saved this file with the team.
+  if (await hasRegistration(user.id)) return errorState("errors.alreadyOnTeam");
   if (!proof.ok) return errorState(uploadErrorKey(proof.reason));
   const format = proof.format;
 
@@ -70,7 +68,8 @@ export async function createRegistration(_prev: FormState, formData: FormData): 
     p_payer_name: parsed.data.payerName,
   });
   if (error) {
-    await deleteAsset(publicId, "authenticated");
+    // No code means the connection failed, so the team may have been saved with this proof.
+    if (error.code) await deleteAsset(publicId, "authenticated");
     return databaseErrorState(error, { "errors.duplicateNisn": "leaderNisn" });
   }
 
@@ -170,8 +169,9 @@ export async function submitPayment(input: SubmitPaymentInput): Promise<ActionRe
     .eq("id", registrationId)
     .select("id");
   if (error) {
-    // Refused (e.g. the team quota is full): the new upload is not used anywhere.
-    await deleteAsset(publicId, "authenticated");
+    // Refused (e.g. the team quota is full): the new upload is not used anywhere. Without a code the connection failed
+    // and it may be saved; on a second try it can already be the team's proof.
+    if (error.code && previous && previous.payment_proof_public_id !== publicId) await deleteAsset(publicId, "authenticated");
     return { ok: false, message: databaseErrorMessage(error) };
   }
   if (!data?.length) return { ok: false, message: "errors.leaderOnly" };
