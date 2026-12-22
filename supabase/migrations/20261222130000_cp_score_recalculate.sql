@@ -2,7 +2,7 @@
 -- Before, only a new submission did that, so deleting a problem left its points in every team's total until that team's
 -- next submission, and a team that was un-accepted and accepted again came back with 0 points.
 
--- Writes a team's leaderboard row from its results per problem: the last part of cp_apply_score, moved here unchanged.
+-- Writes a team's leaderboard row from its results per problem: the last part of cp_apply_score, moved here.
 create function private.cp_refresh_score(p_registration_id uuid)
 returns void
 language plpgsql
@@ -10,6 +10,9 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- One at a time per team: a team edited while its submission is being scored would otherwise write the total from before
+  -- that submission.
+  perform 1 from public.registrations where id = p_registration_id for no key update;
   insert into public.cp_scores (registration_id, competition_id, team_name, total_points, solved, total_runtime_ms, total_memory_kb, problems)
   select
     r.id,
