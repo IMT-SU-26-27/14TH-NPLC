@@ -173,7 +173,8 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    // inert while saving: that can take minutes in the judge queue, and what is typed meanwhile would not be saved.
+    <form onSubmit={handleSubmit} inert={pending} className="space-y-6 inert:opacity-60">
       <Card>
         <CardHeader>
           <CardTitle>{t("admin.cp.form.details")}</CardTitle>
