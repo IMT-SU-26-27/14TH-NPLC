@@ -2152,6 +2152,10 @@ export type Database = {
         Args: { p_competition_id: string }
         Returns: boolean
       }
+      cp_team_warnings: {
+        Args: { p_registration_id: string }
+        Returns: number
+      }
       create_registration: {
         Args: {
           p_competition_id: string

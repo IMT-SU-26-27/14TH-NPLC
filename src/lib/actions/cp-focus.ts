@@ -57,12 +57,8 @@ async function warningResult(closed: { registration_id: string; is_warning: bool
   const team = closed[0]?.registration_id;
   if (!team) return null;
   const admin = createSupabaseAdminClient();
-  const { count } = await admin
-    .from("cp_focus_events")
-    .select("id", { count: "exact", head: true })
-    .eq("registration_id", team)
-    .eq("is_warning", true);
-  return { warned: closed.some((row) => row.is_warning), warnings: count ?? 0 };
+  const { data } = await admin.rpc("cp_team_warnings", { p_registration_id: team });
+  return { warned: closed.some((row) => row.is_warning), warnings: data ?? 0 };
 }
 
 // The participant is back on the contest page.
