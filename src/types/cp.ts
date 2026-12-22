@@ -223,7 +223,9 @@ export type TeamStanding = {
 export type LeaderboardRow = Pick<
   CpScore,
   "registration_id" | "team_name" | "school" | "total_points" | "solved" | "total_runtime_ms" | "total_memory_kb" | "last_solved_at" | "problems"
->;
+> &
+  // Missing in the standings captured at the freeze.
+  Partial<Pick<CpScore, "updated_at">>;
 
 // One team's result on one problem, from cp_scores.problems.
 export type ProblemStatus = { solved: boolean; wrong: number };
