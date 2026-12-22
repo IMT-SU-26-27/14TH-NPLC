@@ -822,7 +822,7 @@ export const en: Dictionary = {
       exportHint: "Every team in one Excel file (.xlsx), also opens in Google Sheets.",
       downloadProofs: "Download payment proofs (ZIP)",
       noProofs: "No payment proofs uploaded yet.",
-      proofsFailed: "Some payment proofs could not be fetched. Try again in a moment.",
+      proofsFailed: "Could not fetch these payment proofs ({count}): {teams}. Try again, or open the proof on the team's page.",
       csv: {
         no: "No",
         team: "Team",

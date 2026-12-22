@@ -823,7 +823,7 @@ export const id = {
       exportHint: "Semua tim dalam satu file Excel (.xlsx), bisa juga dibuka di Google Sheets.",
       downloadProofs: "Unduh bukti transfer (ZIP)",
       noProofs: "Belum ada bukti transfer yang diunggah.",
-      proofsFailed: "Sebagian bukti transfer gagal diambil. Coba lagi sebentar lagi.",
+      proofsFailed: "{count} bukti transfer gagal diambil: {teams}. Coba lagi, atau buka buktinya di halaman tim.",
       csv: {
         no: "No",
         team: "Tim",
