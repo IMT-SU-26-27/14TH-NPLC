@@ -43,6 +43,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261218140000_cp_judge_queue.sql` | Web-side judge queue. `cp_judge_queue` holds every Run and Submit that is waiting for or using Judge0; `cp_take_judge_slot` lets the oldest waiting request start once fewer than `JUDGE0_MAX_CONCURRENT` are judging, one per team. `cp_submissions_check` now takes the deadline from arrival: a submission saved with `created_at` before `scheduled_end_at` is kept, and saving stops 15 minutes after the end (was a 2-minute grace from saving). |
 | `20261222100000_leaderboard_freeze_15_minutes_hidden.sql` | The participants' leaderboard (CP and Rally) closes 15 minutes before the end instead of 60. While frozen, participants can no longer read the snapshots: CP returns only their own team's row, Rally nothing |
 | `20261222110000_cp_freeze_pause_and_restart.sql` | The automatic CP freeze no longer counts paused time, and a contest of 15 minutes or less closes again when it is started again |
+| `20261222150000_cp_rank_solved_before_runtime.sql` | `cp_start_final` archives the preliminary with the number of solved problems before runtime, the same order as the leaderboard |
 
 Where migrations are applied, and how each database keeps track:
 
@@ -230,7 +231,7 @@ The rules are those of the Programming guidebook (sections 06, 08 and 11). The d
 - Partial credit (decided 20 Nov 2026): the best submission per problem counts, so a worse run never lowers a score. There is no runtime or memory factor.
 - With `wrong_penalty` above 0, every judged run that is not Accepted costs it, also after a problem is solved. A team total never goes below zero.
 - A problem's runtime is the slowest test of its best accepted run, its memory that run's highest memory. The team totals are the sums over solved problems; partly solved problems add no runtime.
-- Leaderboard order: `total_points` descending, then `total_runtime_ms` ascending, then `total_memory_kb` ascending (then team name, so the order is stable).
+- Leaderboard order: `total_points` descending, then `solved` descending, then `total_runtime_ms` ascending, then `total_memory_kb` ascending, then `last_solved_at` ascending (then team name, so the order is stable). `solved` comes first because runtime counts accepted runs only: partial points alone have runtime 0.
 - Changing `wrong_penalty` or `penalize_compile_error` does not rescore earlier submissions.
 
 ## One device per team

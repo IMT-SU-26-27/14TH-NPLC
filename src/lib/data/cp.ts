@@ -208,6 +208,8 @@ export async function getLeaderboard(competitionId: string, source: "live" | "sn
     .select("registration_id, team_name, school, total_points, solved, total_runtime_ms, total_memory_kb, last_solved_at, problems")
     .eq("competition_id", competitionId)
     .order("total_points", { ascending: false })
+    // Runtime counts accepted runs only, so partial points alone (runtime 0) must not win a tie.
+    .order("solved", { ascending: false })
     .order("total_runtime_ms", { ascending: true })
     .order("total_memory_kb", { ascending: true })
     // Still tied: the team that reached its score first.
