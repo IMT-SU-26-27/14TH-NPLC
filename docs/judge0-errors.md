@@ -2,7 +2,7 @@
 
 Submissions on `/cp` are judged by the self-hosted Judge0 (`JUDGE0_URL`, server-only). The server action sends the code with every test case's input, waits for all results, then compares each output itself. The expected output is never sent to Judge0, and hidden test data never reaches the browser.
 
-Code: `src/lib/judge0/server.ts` (client, status mapping, output comparison), `src/lib/actions/cp.ts` (run / submit), `src/lib/cp/scoring.ts` (efficiency and score).
+Code: `src/lib/judge0/server.ts` (client), `src/lib/judge0/verdict.ts` (status mapping), `src/lib/judge0/output.ts` (output comparison), `src/lib/actions/cp.ts` (run / submit). The database scores a submission when it is saved.
 
 ## Languages
 
@@ -12,7 +12,7 @@ Code: `src/lib/judge0/server.ts` (client, status mapping, output comparison), `s
 | C++ | 54 | GCC 9.2.0 | Read with `cin` / `scanf`. |
 | Java | 62 | OpenJDK 13.0.1 | The class **must** be `public class Main`, or compilation fails. |
 
-The CPU limit sent to Judge0 is the problem's `time_limit_ms`; the wall-clock limit is 3× that plus 1 s (max 20 s). The memory limit is the problem's `memory_limit_kb` (Judge0 allows at most 512,000 KB).
+The CPU and memory limits sent to Judge0 are the problem's own limits for that language (`time_limits_ms`, `memory_limits_kb`, see `src/lib/cp/time-limit.ts`). A problem without them uses `time_limit_ms` for C++, 2× that for Java and 5× for Python, and `memory_limit_kb` for all three. The wall-clock limit is 3× the CPU limit plus 1 s (max 20 s). Judge0 allows at most 512,000 KB.
 
 ## How output is compared
 
@@ -22,7 +22,12 @@ Before comparing, both outputs are normalised:
 - Trailing spaces at the end of each line are ignored.
 - Trailing blank lines at the end are ignored.
 
-Everything else must match exactly, including spaces inside a line and letter case.
+Then the lines are compared word by word (Kenneth, 27 Nov 2026):
+
+- Letter case is ignored: `YES` equals `yes`.
+- Where the expected word is a decimal number, any number within 10⁻⁶ absolute or relative error is accepted. Integers must match exactly.
+
+Everything else must match, including spaces inside a line. `src/lib/judge0/output.test.ts` pins these rules.
 
 ## Verdicts
 
@@ -52,11 +57,10 @@ Network problems or Judge0 being down (no answer within 90 s) show "The judge is
 ## Scoring
 
 ```
-efficiency = clamp(1 − 0.3 × (0.7 × time/limit + 0.3 × memory/limit), 0.7, 1)
-score      = points × (passed / total) × efficiency
+score = points × passed / total
 ```
 
-`time` is the slowest test's CPU time and `memory` the highest memory use. A submission with no passing test scores 0. Only a team's best score per problem counts toward the leaderboard.
+Only a team's best score per problem counts. Time and memory never change the score: they break ties on the leaderboard, counting accepted runs only (the slowest test's CPU time and the highest memory use). A wrong submission costs `cp_sessions.wrong_penalty`, which is 0 by default. Details: `docs/database.md`, Scoring.
 
 ## Load limits
 
@@ -66,7 +70,7 @@ The judge runs on the same 2-core host as the web app and Supabase, so the serve
 
 | Setting | Value | Why |
 |---|---|---|
-| `COUNT` (`judge0.conf`) | 2 | One worker per core. The default is `2 × nproc`, and four programs fighting over two cores inflates the measured CPU time, which shows up as false *Time Limit Exceeded* and unfair `efficiency` scores. |
+| `COUNT` (`judge0.conf`) | 2 | One worker per core. The default is `2 × nproc`, and four programs fighting over two cores inflates the measured CPU time, which shows up as false *Time Limit Exceeded* and unfair runtimes (a tie-break). |
 | `MAX_QUEUE_SIZE` (`judge0.conf`) | 5000 | The default 100 is reached by ten teams submitting a 10-case problem at once; Judge0 then rejects submissions and the player sees "the judge is not available right now". |
 | `POLL_INTERVAL_MS` (`server.ts`) | 1000 | Judge0 serves only `RAILS_SERVER_PROCESSES × RAILS_MAX_THREADS` requests at a time (4 on this host). Polling every 500 ms starved the API once a dozen teams submitted together. |
 | `submission_cooldown_seconds` (`cp_sessions`) | 15 | Caps how fast the field can fill the queue. |
