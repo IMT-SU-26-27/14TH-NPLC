@@ -24,6 +24,13 @@ function rank(rows: LeaderboardRow[]): LeaderboardRow[] {
 export function useLeaderboardRealtime(competitionId: string, initialRows: LeaderboardRow[], enabled = true) {
   const [rows, setRows] = useState(() => rank(initialRows));
   const [changedId, setChangedId] = useState<string | null>(null);
+  const [previousInitial, setPreviousInitial] = useState(initialRows);
+
+  // A refresh from the server (freeze, unfreeze or a restored connection) replaces the list.
+  if (previousInitial !== initialRows) {
+    setPreviousInitial(initialRows);
+    setRows(rank(initialRows));
+  }
 
   useEffect(() => {
     if (!enabled) return;
