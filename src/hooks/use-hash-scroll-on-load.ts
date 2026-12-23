@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { currentHashId } from "@/lib/hash-id";
 import { documentNavigationType } from "@/lib/navigation-type";
 
 const INPUT_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
@@ -20,7 +21,7 @@ export function useHashScrollOnLoad() {
     for (const type of INPUT_EVENTS) window.addEventListener(type, markTouched, { passive: true, once: true });
 
     const jump = () => {
-      const id = decodeURIComponent(window.location.hash.slice(1));
+      const id = currentHashId();
       if (!id || touched || window.scrollY !== 0) return;
       document.getElementById(id)?.scrollIntoView({ block: "start" });
     };
