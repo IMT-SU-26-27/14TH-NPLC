@@ -23,14 +23,15 @@ async function loadTeam(registrationId: string) {
     .from("registrations")
     .select("id, team_name, status, rejection_reason, leader_id, competition:competitions ( name ), members:registration_members ( user_id, email )")
     .eq("id", registrationId)
-    .maybeSingle();
+    .maybeSingle()
+    .throwOnError();
   return data;
 }
 
 async function adminIds() {
   const admin = createSupabaseAdminClient();
-  const { data } = await admin.from("profiles").select("id").eq("role", "admin");
-  return (data ?? []).map((p) => p.id);
+  const { data } = await admin.from("profiles").select("id").eq("role", "admin").throwOnError();
+  return data.map((p) => p.id);
 }
 
 // Accepted or rejected by an admin: a push and one email (Indonesian, then English) to every member of the team.
