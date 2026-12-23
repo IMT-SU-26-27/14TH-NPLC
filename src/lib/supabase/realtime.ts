@@ -3,16 +3,16 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 // Subscribes only after the signed-in user's token is on the realtime socket.
 // Subscribing first (e.g. right after a full page load) joins as anon, and RLS then hides every row.
-// onRejoin runs when the channel is back after a lost connection: changes made in between are never sent again.
+// onJoin runs when the channel is up: the first time, and after every lost connection. Changes made before that moment
+// (since the page was rendered, or while offline) are never sent.
 export function subscribeAuthed(
   name: string,
   build: (channel: RealtimeChannel) => RealtimeChannel,
-  onRejoin?: () => void,
+  onJoin?: () => void,
 ): () => void {
   const supabase = createSupabaseBrowserClient();
   let channel: RealtimeChannel | null = null;
   let cancelled = false;
-  let joined = false;
 
   (async () => {
     const { data } = await supabase.auth.getSession();
@@ -20,8 +20,7 @@ export function subscribeAuthed(
     if (cancelled) return;
     channel = build(supabase.channel(name)).subscribe((status) => {
       if (status !== "SUBSCRIBED" || cancelled) return;
-      if (joined) onRejoin?.();
-      joined = true;
+      onJoin?.();
     });
   })();
 

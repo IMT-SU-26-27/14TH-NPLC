@@ -171,6 +171,7 @@ export async function RegistrationDetail({ params }: AdminIdSectionProps) {
               )}
               <ReviewForm
                 registrationId={team.id}
+                updatedAt={team.updated_at}
                 status={team.status}
                 rejectionReason={team.rejection_reason}
                 memberCount={team.members.length}

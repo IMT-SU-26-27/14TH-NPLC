@@ -38,7 +38,7 @@ export function ProblemImageButton({ onInsert }: ProblemImageButtonProps) {
     const uploaded = await upload(file);
     if (!uploaded) return;
     setChecking(true);
-    const result = await confirmProblemImage({ publicId: uploaded.publicId });
+    const result = await confirmProblemImage({ publicId: uploaded.publicId }).catch(() => ({ ok: false as const, message: "errors.uploadConnection" }));
     setChecking(false);
     if (!result.ok) {
       toast.error(t(result.message));

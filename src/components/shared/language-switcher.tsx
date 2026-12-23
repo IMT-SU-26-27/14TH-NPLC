@@ -48,6 +48,7 @@ export function LanguageSwitcher() {
                 <Link
                   href={`${localePath(locale, rest)}${search ? `?${search}` : ""}`}
                   scroll={false}
+                  prefetch={false}
                   onClick={() => {
                     if (locale !== lang) rememberLanguagePosition(captured.current ?? captureLanguagePosition(lang), localePath(locale, rest));
                   }}

@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { OctagonXIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { createLoAccount } from "@/lib/actions/admin-rally";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 
 export function LoAccountForm() {
-  const [state, action, pending] = useActionState(createLoAccount, initialFormState);
+  const [state, action, pending] = useFormAction(createLoAccount);
   const { t, fieldErrors } = useI18n();
   const form = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors ?? {};
@@ -27,7 +28,7 @@ export function LoAccountForm() {
   }, [state]);
 
   return (
-    <form ref={form} action={action}>
+    <form ref={form} action={action} onReset={keepInputOnError(state)}>
       <FieldGroup>
         <div className="grid gap-6 sm:grid-cols-3">
           <Field data-invalid={!!errors.fullName}>

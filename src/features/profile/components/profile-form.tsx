@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { CircleCheckIcon, MailIcon, OctagonXIcon, UserIcon } from "lucide-react";
 import { updateProfile } from "@/lib/actions/profile";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -25,13 +25,13 @@ const requiredMark = (
 
 export function ProfileForm({ user }: ProfileFormProps) {
   const { formRef, restored: draftRestored, savedAt: draftSavedAt, discardDraft, clearOnSuccess } = useFormDraft({ formId: "profile", userId: user.id });
-  const [state, action, pending] = useActionState(clearOnSuccess(updateProfile), initialFormState);
+  const [state, action, pending] = useFormAction(clearOnSuccess(updateProfile));
   const { t, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
 
   return (
     <Card className="ring-border rounded-[12px] py-6 sm:py-9">
-      <form ref={formRef} action={action} className="contents">
+      <form ref={formRef} action={action} onReset={keepInputOnError(state)} className="contents">
         <CardHeader className="px-5 sm:px-10">
           <CardTitle className="text-primary font-mono text-xs font-medium tracking-[0.14em] uppercase">{`// ${t("profile.detailsTitle")}`}</CardTitle>
           <CardDescription className="text-sm">{t("profile.detailsLead")}</CardDescription>

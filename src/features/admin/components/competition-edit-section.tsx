@@ -42,7 +42,9 @@ export async function CompetitionEditSection({ params }: CompetitionEditSectionP
             <CardDescription>{competition ? t("admin.competitions.edit") : t("admin.competitions.lead")}</CardDescription>
           </CardHeader>
           <CardContent>
-            <CompetitionForm competition={competition} />
+            {/* The router keeps this page after a save, so a new key makes the form start from the saved values. The QRIS (and
+                the date it changes) is left out: uploading it must not clear what is being typed. */}
+            <CompetitionForm key={JSON.stringify({ ...competition, qris_public_id: null, updated_at: null })} competition={competition} />
           </CardContent>
         </Card>
         <div className="space-y-6">

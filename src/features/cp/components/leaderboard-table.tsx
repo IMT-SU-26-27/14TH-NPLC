@@ -10,6 +10,7 @@ import { useI18n } from "@/hooks/use-i18n";
 import { useLeaderboardRealtime } from "@/hooks/use-leaderboard-realtime";
 import { problemStatus } from "@/lib/cp/problem-status";
 import { useRefreshAt } from "@/hooks/use-refresh-at";
+import { useSpreadRefresh } from "@/hooks/use-spread-refresh";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -22,9 +23,11 @@ import { problemTitle } from "@/lib/cp/problem-text";
 
 const PAGE_SIZE = 10;
 
-export function LeaderboardTable({ initialRows, problems, competitionId, highlightRegistrationId, viewer, frozenAt, frozenAuto, autoFreezeAt }: LeaderboardTableProps) {
+export function LeaderboardTable({ initialRows, problems, competitionId, highlightRegistrationId, viewer, updatedAt, frozenAt, frozenAuto, autoFreezeAt }: LeaderboardTableProps) {
   const { t, lang, href } = useI18n();
   const router = useRouter();
+  const spread = useSpreadRefresh();
+  const refresh = viewer === "admin" ? router.refresh : spread.refresh;
   const participantFrozen = viewer === "participant" && !!frozenAt;
   const { rows, changedId } = useLeaderboardRealtime(competitionId, initialRows, !participantFrozen);
 
@@ -36,13 +39,13 @@ export function LeaderboardTable({ initialRows, problems, competitionId, highlig
 
   // Freeze, unfreeze or the end of the contest: reload the standings from the server.
   // Participants leave once the contest ends, because the final standings are not shown to them.
-  useCpSessionRealtime(competitionId, (status) => {
+  useCpSessionRealtime(competitionId, updatedAt, (status) => {
     if (viewer === "participant" && status === "ended") window.location.replace(href("/cp/waiting"));
-    else router.refresh();
+    else refresh();
   });
 
   // At the cut-off the server closes the participants' leaderboard; reload then to hide it.
-  useRefreshAt(frozenAt ? null : autoFreezeAt);
+  useRefreshAt(frozenAt ? null : autoFreezeAt, refresh);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);

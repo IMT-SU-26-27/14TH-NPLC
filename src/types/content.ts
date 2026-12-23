@@ -8,20 +8,11 @@ export type AboutFormProps = {
   content: SiteContent;
 };
 
-export type TimelineManagerProps = {
-  events: TimelineEvent[];
-};
-
 export type TimelineEventDialogProps = {
   event: TimelineEvent | null;
 };
 
 export type TimelineSectionProps = {
-  lang: Locale;
-};
-
-export type TimelineListProps = {
-  events: TimelineEvent[];
   lang: Locale;
 };
 

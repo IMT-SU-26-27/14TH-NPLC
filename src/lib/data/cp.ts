@@ -1,4 +1,6 @@
 import "server-only";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { searchPattern } from "@/lib/search-pattern";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { CompetitionOption } from "@/types/admin";
 import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
@@ -28,14 +30,14 @@ import type {
 // The contest state of one CP competition, for the dashboard's contest button. Null when there is no session yet.
 export async function getCpSessionStatus(competitionId: string): Promise<CpSessionStatus | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.from("cp_sessions").select("status").eq("competition_id", competitionId).maybeSingle();
+  const { data } = await supabase.from("cp_sessions").select("status").eq("competition_id", competitionId).maybeSingle().throwOnError();
   return data?.status ?? null;
 }
 
 // The CP competition of the participant's accepted team, whatever the contest state; null without one.
 export async function getOwnCpCompetitionId(): Promise<string | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("cp_access");
+  const { data } = await supabase.rpc("cp_access").throwOnError();
   return data?.[0]?.competition_id ?? null;
 }
 
@@ -49,12 +51,12 @@ export async function getContestContext(isAdmin: boolean): Promise<ContestContex
   let teamName: string | null = null;
 
   if (!isAdmin) {
-    const { data: access } = await supabase.rpc("cp_access");
+    const { data: access } = await supabase.rpc("cp_access").throwOnError();
     const row = access?.find((r) => r.session_status === "live") ?? access?.[0];
     if (!row) return null;
     competitionId = row.competition_id;
     registrationId = row.registration_id;
-    const { data: team } = await supabase.from("registrations").select("team_name").eq("id", row.registration_id).single();
+    const { data: team } = await supabase.from("registrations").select("team_name").eq("id", row.registration_id).maybeSingle().throwOnError();
     teamName = team?.team_name ?? null;
   } else {
     const { data } = await supabase
@@ -63,14 +65,14 @@ export async function getContestContext(isAdmin: boolean): Promise<ContestContex
       .eq("type", "competitive_programming")
       .order("created_at")
       .limit(1)
-      .maybeSingle();
+      .maybeSingle().throwOnError();
     competitionId = data?.id ?? null;
   }
   if (!competitionId) return null;
 
   // Closes the participants' leaderboard for the last 15 minutes if that time has come (before the session is read).
   const { data: autoFreezeAt } = await supabase.rpc("cp_leaderboard_freeze_check", { p_competition_id: competitionId });
-  const { data: session } = await supabase.from("cp_sessions").select("*").eq("competition_id", competitionId).maybeSingle();
+  const { data: session } = await supabase.from("cp_sessions").select("*").eq("competition_id", competitionId).maybeSingle().throwOnError();
   if (!session) return null;
 
   return { competitionId, registrationId, teamName, session, autoFreezeAt: autoFreezeAt ?? null };
@@ -79,18 +81,18 @@ export async function getContestContext(isAdmin: boolean): Promise<ContestContex
 // The participant's own CP team (RLS: own registration only). Null for admins and teams outside CP.
 export async function getCpTeamResult(): Promise<CpTeamResult | null> {
   const supabase = await createSupabaseServerClient();
-  const { data: access } = await supabase.rpc("cp_access");
+  const { data: access } = await supabase.rpc("cp_access").throwOnError();
   const ids = (access ?? []).map((row) => row.registration_id);
   if (ids.length === 0) return null;
   const [{ data: session }, { data }] = await Promise.all([
-    supabase.from("cp_sessions").select("finalists_announced_at, round").eq("competition_id", access![0].competition_id).maybeSingle(),
+    supabase.from("cp_sessions").select("finalists_announced_at, round").eq("competition_id", access![0].competition_id).maybeSingle().throwOnError(),
     supabase
     .from("registrations")
     .select("team_name, disqualified_at, disqualification_reason")
     .in("id", ids)
     .order("disqualified_at", { ascending: false, nullsFirst: false })
     .limit(1)
-    .maybeSingle(),
+    .maybeSingle().throwOnError(),
   ]);
   if (!data) return null;
   const known = !!session?.finalists_announced_at || session?.round === "final";
@@ -116,12 +118,12 @@ export async function listContestProblems(
       .eq("competition_id", competitionId)
       .eq("round", round)
       .eq("is_published", true)
-      .order("level"),
+      .order("level").throwOnError(),
     registrationId
       ? supabase
           .from("cp_problem_scores")
           .select("problem_id, points, solved, wrong_attempts, best_time_ms, best_memory_kb")
-          .eq("registration_id", registrationId)
+          .eq("registration_id", registrationId).throwOnError()
       : Promise.resolve({
           data: [] as {
             problem_id: string;
@@ -154,7 +156,7 @@ export async function getProblemView(problemId: string): Promise<ProblemView | n
     .from("cp_problems")
     .select("id, competition_id, level, difficulty, title, statement, input_format, output_format, constraints, title_en, statement_en, input_format_en, output_format_en, constraints_en, time_limit_ms, memory_limit_kb, time_limits_ms, memory_limits_kb, points")
     .eq("id", problemId)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
   if (!problem) return null;
 
   const { data: samples } = await supabase
@@ -162,7 +164,7 @@ export async function getProblemView(problemId: string): Promise<ProblemView | n
     .select("id, ordinal, input, expected_output")
     .eq("problem_id", problemId)
     .eq("is_sample", true)
-    .order("ordinal");
+    .order("ordinal").throwOnError();
 
   return { ...problem, samples: samples ?? [] };
 }
@@ -176,7 +178,7 @@ export async function getRecentSubmissions(problemId: string, registrationId: st
     .eq("problem_id", problemId)
     .eq("registration_id", registrationId)
     .order("created_at", { ascending: false })
-    .limit(10);
+    .limit(10).throwOnError();
   const total = count ?? data?.length ?? 0;
   return (data ?? []).map((row, i) => ({ ...row, number: total - i }));
 }
@@ -212,7 +214,7 @@ export async function getLeaderboard(competitionId: string, source: "live" | "sn
     .order("total_memory_kb", { ascending: true })
     // Still tied: the team that reached its score first.
     .order("last_solved_at", { ascending: true, nullsFirst: false })
-    .order("team_name", { ascending: true });
+    .order("team_name", { ascending: true }).throwOnError();
   return data ?? [];
 }
 
@@ -226,18 +228,28 @@ export async function listLeaderboardProblems(competitionId: string, round: CpRo
     .eq("competition_id", competitionId)
     .eq("round", round)
     .eq("is_published", true)
-    .order("level");
+    .order("level").throwOnError();
   return data ?? [];
 }
 
 // ----- Admin -----
 
+// Submissions still waiting for or in Judge0. Until this is 0 the standings of an ended round are not final. Callers check
+// for an admin first.
+export async function countSubmissionsBeingJudged(competitionId: string): Promise<number> {
+  const { data, error } = await createSupabaseAdminClient().rpc("cp_submissions_being_judged", { p_competition_id: competitionId });
+  // The deploy can reach a database before its migration does (PGRST202: function not found); the admin page still opens.
+  if (error?.code === "PGRST202") return 0;
+  if (error) throw new Error(`Could not count the submissions being judged: ${error.message}`);
+  return data;
+}
+
 // The finalist picker: who is picked, and which teams are disqualified (never suggested).
 export async function getFinalistPicks(competitionId: string): Promise<{ finalistIds: string[]; disqualifiedIds: string[] }> {
   const supabase = await createSupabaseServerClient();
   const [{ data: finalists }, { data: disqualified }] = await Promise.all([
-    supabase.from("cp_finalists").select("registration_id").eq("competition_id", competitionId),
-    supabase.from("registrations").select("id").eq("competition_id", competitionId).not("disqualified_at", "is", null),
+    supabase.from("cp_finalists").select("registration_id").eq("competition_id", competitionId).throwOnError(),
+    supabase.from("registrations").select("id").eq("competition_id", competitionId).not("disqualified_at", "is", null).throwOnError(),
   ]);
   return {
     finalistIds: (finalists ?? []).map((f) => f.registration_id),
@@ -247,7 +259,7 @@ export async function getFinalistPicks(competitionId: string): Promise<{ finalis
 
 export async function listCpCompetitions(): Promise<CompetitionOption[]> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.from("competitions").select("id, name").eq("type", "competitive_programming").order("created_at");
+  const { data } = await supabase.from("competitions").select("id, name").eq("type", "competitive_programming").order("created_at").throwOnError();
   return data ?? [];
 }
 
@@ -255,14 +267,14 @@ export async function getAdminContest(competitionId: string): Promise<AdminConte
   const supabase = await createSupabaseServerClient();
   const { data: autoFreezeAt } = await supabase.rpc("cp_leaderboard_freeze_check", { p_competition_id: competitionId });
   const [{ data: competition }, { data: session }, { data: problems }] = await Promise.all([
-    supabase.from("competitions").select("id, name").eq("id", competitionId).maybeSingle(),
-    supabase.from("cp_sessions").select("*").eq("competition_id", competitionId).maybeSingle(),
+    supabase.from("competitions").select("id, name").eq("id", competitionId).maybeSingle().throwOnError(),
+    supabase.from("cp_sessions").select("*").eq("competition_id", competitionId).maybeSingle().throwOnError(),
     supabase
       .from("cp_problems")
       .select("id, level, round, difficulty, title, points, is_published, time_limit_ms, memory_limit_kb, cp_test_cases(count)")
       .eq("competition_id", competitionId)
       .order("round")
-      .order("level"),
+      .order("level").throwOnError(),
   ]);
   if (!competition || !session) return null;
 
@@ -285,7 +297,7 @@ export async function getAdminProblem(problemId: string): Promise<AdminProblemDe
     .select("*, testCases:cp_test_cases(id, ordinal, input, expected_output, is_sample)")
     .eq("id", problemId)
     .order("ordinal", { referencedTable: "cp_test_cases" })
-    .maybeSingle();
+    .maybeSingle().throwOnError();
   const problem = data as unknown as AdminProblemDetail | null;
   if (!problem) return null;
   // A value too large to send back with the form stays in the database: the form shows its length and keeps it.
@@ -321,9 +333,11 @@ export async function listAdminSubmissions(competitionId: string, filters: Submi
   if (filters.problem) query = query.eq("problem_id", filters.problem);
   if (filters.team) query = query.eq("registration_id", filters.team);
   if (filters.verdict) query = query.eq("verdict", filters.verdict);
-  if (filters.q) query = query.ilike("team.team_name", `%${filters.q}%`);
+  if (filters.q) query = query.ilike("team.team_name", searchPattern(filters.q));
 
   const { data, count, error } = await query;
+  // A page past the last one (an old link, or fewer rows since) is empty or "range not satisfiable".
+  if (filters.page > 1 && (error?.code === "PGRST103" || data?.length === 0)) return listAdminSubmissions(competitionId, { ...filters, page: 1 });
   if (error) throw new Error(`Could not load submissions: ${error.message}`);
   return {
     rows: (data ?? []) as unknown as AdminSubmissionList["rows"],
@@ -335,7 +349,7 @@ export async function listAdminSubmissions(competitionId: string, filters: Submi
 
 export async function listProblemOptions(competitionId: string): Promise<ProblemOption[]> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.from("cp_problems").select("id, level, title").eq("competition_id", competitionId).order("level");
+  const { data } = await supabase.from("cp_problems").select("id, level, title").eq("competition_id", competitionId).order("level").throwOnError();
   return data ?? [];
 }
 
@@ -352,7 +366,7 @@ export async function getAdminSubmission(submissionId: string): Promise<AdminSub
        results:cp_submission_results ( id, verdict, time_ms, memory_kb, message, test:cp_test_cases ( ordinal, is_sample ) )`,
     )
     .eq("id", submissionId)
-    .maybeSingle();
+    .maybeSingle().throwOnError();
   if (!data) return null;
 
   const submission = data as unknown as AdminSubmissionDetail;
@@ -369,7 +383,7 @@ export async function listFocusSummary(competitionId: string, filters: FocusFilt
     p_competition_id: competitionId,
     p_kind: filters.kind ?? null,
     p_min_ms: filters.min * 1000,
-  });
+  }).throwOnError();
   return (data ?? []).map((r) => ({
     registrationId: r.registration_id,
     teamName: r.team_name,
@@ -390,8 +404,8 @@ export async function listFocusSummary(competitionId: string, filters: FocusFilt
 export async function getTeamWarningStatus(registrationId: string): Promise<TeamWarningStatus> {
   const supabase = await createSupabaseServerClient();
   const [{ count }, { data }] = await Promise.all([
-    supabase.from("cp_focus_events").select("id", { count: "exact", head: true }).eq("registration_id", registrationId).eq("is_warning", true),
-    supabase.from("registrations").select("disqualified_at, disqualification_reason").eq("id", registrationId).maybeSingle(),
+    supabase.from("cp_focus_events").select("id", { count: "exact", head: true }).eq("registration_id", registrationId).eq("is_warning", true).throwOnError(),
+    supabase.from("registrations").select("disqualified_at, disqualification_reason").eq("id", registrationId).maybeSingle().throwOnError(),
   ]);
   return { warnings: count ?? 0, disqualifiedAt: data?.disqualified_at ?? null, reason: data?.disqualification_reason ?? null };
 }
@@ -408,7 +422,7 @@ export async function listTeamFocusEvents(competitionId: string, filters: FocusF
     .limit(500);
   if (filters.kind) query = query.eq("kind", filters.kind);
   if (filters.min > 0) query = query.or(`returned_at.is.null,duration_ms.gte.${filters.min * 1000}`);
-  const { data } = await query;
+  const { data } = await query.throwOnError();
   return (data ?? []).map((e) => ({
     id: e.id,
     kind: e.kind,

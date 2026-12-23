@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { CP_MAX_TIME_LIMIT_MS } from "@/lib/cp/time-limit";
+import { wibDateTime } from "@/lib/validations/admin";
+import type { CpSessionStatus } from "@/types/cp";
 import { Constants } from "@/types/database";
 
 export const CP_LANGUAGES = ["python", "cpp", "java"] as const;
@@ -18,6 +20,8 @@ export const codeSubmissionSchema = z.object({
   language: z.enum(CP_LANGUAGES),
   sourceCode: z
     .string()
+    // A NUL or half an emoji (from a broken paste) cannot be saved, so the judged submission would be lost.
+    .overwrite((v) => v.toWellFormed().replaceAll("\0", ""))
     .min(1, "cp.errors.emptyCode")
     .refine((v) => new TextEncoder().encode(v).length <= 65536, "cp.errors.codeTooLong"),
 });
@@ -107,10 +111,8 @@ export const finalistsSchema = z.object({
 export const sessionSchema = z
   .object({
     competitionId: z.uuid(),
-    scheduledStartAt: z
-      .string()
-      .trim()
-      .transform((v) => (v === "" ? null : new Date(`${v}:00+07:00`).toISOString())),
+    updatedAt: z.string(),
+    scheduledStartAt: wibDateTime,
     durationHours: z.coerce.number().int("validation.wholeNumber").min(0, "validation.nonNegative").max(48, "validation.durationRange"),
     durationMinutes: z.coerce.number().int("validation.wholeNumber").min(0, "validation.nonNegative").max(59, "validation.minutesRange"),
     durationSeconds: z.coerce.number().int("validation.wholeNumber").min(0, "validation.nonNegative").max(59, "validation.minutesRange"),
@@ -124,10 +126,17 @@ export const sessionSchema = z
   }))
   .refine((v) => v.duration > 0 && v.duration <= 172800, { message: "validation.durationRequired", path: ["duration"] });
 
-export const contestStatusSchema = z.object({
-  competitionId: z.uuid(),
-  status: z.enum(["scheduled", "live", "paused", "ended"]),
-});
+// The buttons of the contest control, by the status they are shown for.
+const CP_STATUS_CHANGES: Record<CpSessionStatus, CpSessionStatus[]> = {
+  scheduled: ["live"],
+  live: ["paused", "ended"],
+  paused: ["live", "ended"],
+  ended: ["live", "scheduled"],
+};
+const sessionStatusSchema = z.enum(["scheduled", "live", "paused", "ended"]);
+export const contestStatusSchema = z
+  .object({ competitionId: z.uuid(), from: sessionStatusSchema, to: sessionStatusSchema })
+  .refine(({ from, to }) => CP_STATUS_CHANGES[from].includes(to));
 
 export const leaderboardFreezeSchema = z.object({
   competitionId: z.uuid(),
@@ -146,7 +155,6 @@ export const submissionFiltersSchema = z.object({
     .string()
     .trim()
     .max(100)
-    .transform((v) => v.replace(/[,()%*\\]/g, " ").trim())
     .catch(""),
   page: z.coerce.number().int().min(1).catch(1),
 });

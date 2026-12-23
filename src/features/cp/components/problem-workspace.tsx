@@ -14,9 +14,9 @@ import type { ProblemWorkspaceProps, SubmissionOutcome } from "@/types/cp";
 
 // Left column: the statement (server-rendered) above the editor. Right column: results and history.
 // The right column's sticky position lives in features/cp/styles/problem.css.
-export function ProblemWorkspace({ problemId, statement, recent, cooldownSeconds }: ProblemWorkspaceProps) {
+export function ProblemWorkspace({ problemId, team, statement, recent, cooldownSeconds }: ProblemWorkspaceProps) {
   const { t } = useI18n();
-  const editor = useCodeEditor(problemId);
+  const editor = useCodeEditor(problemId, team);
   const cooldown = useCooldown();
   const [result, setResult] = useState<SubmissionOutcome | null>(null);
   const [running, startRun] = useTransition();
@@ -49,10 +49,12 @@ export function ProblemWorkspace({ problemId, statement, recent, cooldownSeconds
 
   function submit() {
     startSubmit(async () => {
+      const sentAt = Date.now();
       const response = await submitSolution({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost);
       if (response.ok) {
         report(response.data);
-        cooldown.start(cooldownSeconds);
+        // The server counts from arrival, so the time spent judging is already part of the wait.
+        cooldown.start(Math.max(0, cooldownSeconds - Math.floor((Date.now() - sentAt) / 1000)));
       } else {
         toast.error(t(response.message, response.params), { duration: 10000 });
         if (response.message === "cp.errors.cooldown" && response.params?.seconds) cooldown.start(Number(response.params.seconds));

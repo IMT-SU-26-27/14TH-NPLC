@@ -4,7 +4,7 @@ import type { Json } from "@/types/database";
 // Display order and fallback multipliers when a problem has no explicit per-language limits yet.
 export const LANGUAGE_TIME_FACTOR: Record<CpLanguage, number> = { cpp: 1, java: 2, python: 5 };
 // The most a test may take. Ten tests (CP_MAX_TEST_CASES) run one after another on a Judge0 worker; at 8 s each, plus
-// Judge0's extra second and a Java compile, they still end inside POLL_TIMEOUT_MS, so a slow program gets its TLE.
+// Judge0's extra second and a Java compile, they still end inside JUDGING_TIMEOUT_MS, so a slow program gets its TLE.
 export const CP_MAX_TIME_LIMIT_MS = 8000;
 export const CP_LANGUAGE_ORDER: CpLanguage[] = ["cpp", "java", "python"];
 

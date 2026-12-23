@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, LockIcon, MailIcon, OctagonXIcon, UserIcon } from "lucide-react";
 import { signUp } from "@/lib/actions/auth";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
 import { formatTimeOfDay } from "@/lib/format";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,12 +26,12 @@ const requiredMark = (
 export function SignupForm({ next }: AuthFormProps) {
   // No account yet, so the draft belongs to this device. Passwords are never saved.
   const { formRef, restored: draftRestored, savedAt: draftSavedAt, discardDraft, clearOnSuccess } = useFormDraft({ formId: "signup", userId: "guest" });
-  const [state, action, pending] = useActionState(clearOnSuccess(signUp), initialFormState);
+  const [state, action, pending] = useFormAction(clearOnSuccess(signUp));
   const { t, lang, href, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
 
   return (
-    <form ref={formRef} action={action}>
+    <form ref={formRef} action={action} onReset={keepInputOnError(state)}>
       <input type="hidden" name="next" value={next ?? "/dashboard"} />
       <FieldGroup>
         {draftRestored && <FormDraftBanner onDiscard={discardDraft} />}
