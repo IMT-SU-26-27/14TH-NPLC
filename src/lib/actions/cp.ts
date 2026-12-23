@@ -252,12 +252,24 @@ async function submitSolutionNow(input: CodeSubmissionInput, user: CurrentUser, 
   // The cooldown counts from arrival: the claim spaces a team's submissions before any judging, and nothing checks it
   // again on save, because judging can take longer than the cooldown itself.
   const window = Math.max(session.submission_cooldown_seconds, SUBMIT_MIN_WINDOW_SECONDS);
-  // Nothing was recorded when judging does not happen, so the team may try again at once.
-  const releaseClaim = () => tryTwice(() => admin.from("cp_judge_claims").delete().eq("registration_id", registrationId).eq("kind", "submit"));
+  // Nothing was recorded when judging does not happen, so the team may try again at once. When the answer to the claim was
+  // lost, only a claim made since then can be this request's own; an older one still holds the team's cooldown.
+  let claimed = false;
+  const askedAt = new Date().toISOString();
+  const releaseClaim = () =>
+    tryTwice(() =>
+      admin
+        .from("cp_judge_claims")
+        .delete()
+        .eq("registration_id", registrationId)
+        .eq("kind", "submit")
+        .gte("claimed_at", claimed ? "-infinity" : askedAt),
+    );
 
   let queued;
   try {
-    if (!(await claimJudge(registrationId, "submit", window))) {
+    claimed = await claimJudge(registrationId, "submit", window);
+    if (!claimed) {
       return { ok: false, message: "cp.errors.cooldown", params: { seconds: window } };
     }
     // Test cases are loaded only once the slot is granted, so a long queue does not hold every team's inputs in memory.
@@ -298,7 +310,7 @@ async function submitSolutionNow(input: CodeSubmissionInput, user: CurrentUser, 
           .single(),
       );
       if (saved.error?.code === "23505") {
-        saved = await admin.from("cp_submissions").select("id, score, already_solved").eq("id", id).single();
+        saved = await tryTwice(() => admin.from("cp_submissions").select("id, score, already_solved").eq("id", id).single());
       }
       return { summary, saved };
     });
