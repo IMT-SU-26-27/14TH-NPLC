@@ -17,7 +17,7 @@ import type { LoStationProps } from "@/types/rally";
 export function LoStation({ post, recent, sessionStatus }: LoStationProps) {
   const { t } = useI18n();
   const [status, setStatus] = useState(sessionStatus);
-  const { view, error, lookUp, record, undoSaved, undoExisting, reset } = useRallyStation(post.id);
+  const { view, error, pending, lookUp, record, undoSaved, undoExisting, reset } = useRallyStation(post.id);
   useFeedbackAudioUnlock();
 
   // The admin opens and closes the session from their own screen; the LO sees it at once.
@@ -51,7 +51,7 @@ export function LoStation({ post, recent, sessionStatus }: LoStationProps) {
       </div>
       {(view.step === "scan" || view.step === "looking") && <LoScanStep busy={view.step === "looking"} error={error} onCode={lookUp} />}
       {view.step === "team" && (
-        <LoTeamStep post={post} team={view.team} saving={view.saving} error={error} onRecord={record} onUndo={undoExisting} onNext={reset} />
+        <LoTeamStep post={post} team={view.team} saving={view.saving} undoing={pending} error={error} onRecord={record} onUndo={undoExisting} onNext={reset} />
       )}
       {view.step === "saved" && (
         <LoSavedStep team={view.team} result={view.result} undoing={view.undoing} error={error} onUndo={undoSaved} onNext={reset} />
