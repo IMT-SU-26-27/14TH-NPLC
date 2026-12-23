@@ -8,6 +8,7 @@ import { formatDateTime, formatDuration } from "@/lib/format";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
+import { useServerClockOffset } from "@/hooks/use-server-clock-offset";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import type { WaitingRoomProps } from "@/types/cp";
@@ -24,12 +25,13 @@ function clock(seconds: number, daySuffix: string) {
 // Moves the team into the contest the moment an admin presses start (Supabase Realtime on cp_sessions).
 // Uses a full page load, not router.replace: the client router can reuse the cached
 // "/cp → /cp/waiting" redirect from before the start and land the team back here.
-export function WaitingRoom({ competitionId, status, scheduledStartAt, durationSeconds, teamName }: WaitingRoomProps) {
+export function WaitingRoom({ competitionId, status, updatedAt, scheduledStartAt, durationSeconds, teamName }: WaitingRoomProps) {
   const router = useRouter();
   const { t, href, lang } = useI18n();
-  const left = useCountdown(status === "scheduled" ? scheduledStartAt : null);
+  const offset = useServerClockOffset();
+  const left = useCountdown(status === "scheduled" ? scheduledStartAt : null, offset);
 
-  useCpSessionRealtime(competitionId, (next) => {
+  useCpSessionRealtime(competitionId, updatedAt, (next) => {
     if (next === "live") {
       toast.success(t(status === "paused" ? "cp.waiting.resumedToast" : "cp.waiting.startedToast"));
       window.location.replace(href("/cp"));

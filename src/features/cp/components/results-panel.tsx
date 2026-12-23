@@ -3,6 +3,7 @@
 import { ListChecksIcon, TriangleAlertIcon } from "lucide-react";
 import { formatDateTime, formatPointsDelta } from "@/lib/format";
 import { submissionOutcome } from "@/lib/cp/outcome";
+import { isJudgeFailure } from "@/lib/judge0/verdict";
 import { useI18n } from "@/hooks/use-i18n";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -98,8 +99,7 @@ export function ResultsPanel({ result, recent, pending }: ResultsPanelProps) {
                         </ItemContent>
                         <TestVerdictBadge verdict={test.verdict} />
                       </div>
-                      {test.isSample &&
-                        !["accepted", "compilation_error", "internal_error", "exec_format_error"].includes(test.verdict) && (
+                      {test.isSample && !["accepted", "compilation_error"].includes(test.verdict) && !isJudgeFailure(test.verdict) && (
                         <div className="grid gap-2 pt-2 sm:grid-cols-2">
                           <div className="space-y-1">
                             <p className="text-muted-foreground text-xs">{t("cp.expected")}</p>

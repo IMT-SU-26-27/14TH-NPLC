@@ -5,13 +5,14 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { subscribeAuthed } from "@/lib/supabase/realtime";
 import type { CpSessionStatus } from "@/types/cp";
 
-// Calls `onStatus` whenever the admin starts, ends or resets this competition's contest, and once with the current
-// status after a lost connection, because a pause or start made in between never reaches this device. One small read
-// per reconnect: the callers decide by status, and refreshing the whole page on every device at once is heavier.
-export function useCpSessionRealtime(competitionId: string, onStatus: (status: CpSessionStatus) => void) {
-  const callback = useRef(onStatus);
+// Calls `onStatus` whenever the admin starts, ends or resets this competition's contest, and each time the
+// connection is up when the session changed since the page was rendered (`updatedAt`): a pause or start made before that
+// never reaches this device. One small read per connection: the callers decide by status, and refreshing the whole page
+// on every device at once is heavier.
+export function useCpSessionRealtime(competitionId: string, updatedAt: string | undefined, onStatus: (status: CpSessionStatus) => void) {
+  const latest = useRef({ updatedAt, onStatus });
   useEffect(() => {
-    callback.current = onStatus;
+    latest.current = { updatedAt, onStatus };
   });
 
   useEffect(() => {
@@ -21,16 +22,16 @@ export function useCpSessionRealtime(competitionId: string, onStatus: (status: C
         channel.on(
           "postgres_changes",
           { event: "UPDATE", schema: "public", table: "cp_sessions", filter: `competition_id=eq.${competitionId}` },
-          (payload) => callback.current((payload.new as { status: CpSessionStatus }).status),
+          (payload) => latest.current.onStatus((payload.new as { status: CpSessionStatus }).status),
         ),
       () => {
         void createSupabaseBrowserClient()
           .from("cp_sessions")
-          .select("status")
+          .select("status, updated_at")
           .eq("competition_id", competitionId)
           .maybeSingle()
           .then(({ data }) => {
-            if (data) callback.current(data.status);
+            if (data && data.updated_at !== latest.current.updatedAt) latest.current.onStatus(data.status);
           });
       },
     );

@@ -27,7 +27,7 @@ export function RallyLeaderboardTable({ competitionId, initialRows, viewer, froz
   });
 
   // At the cut-off the server closes the participants' leaderboard; reload then to hide it.
-  useRefreshAt(frozenAt ? null : autoFreezeAt);
+  useRefreshAt(frozenAt ? null : autoFreezeAt, router.refresh);
 
   const notice = frozenAt ? (
     <Alert>

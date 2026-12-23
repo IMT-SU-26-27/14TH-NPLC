@@ -31,7 +31,7 @@ Everything else must match, including spaces inside a line. `src/lib/judge0/outp
 
 ## Verdicts
 
-The submission's verdict is the verdict of the **first** test case that did not pass, or `accepted` when all passed. Each verdict is shown in a toast with the explanation below.
+The submission's verdict is the verdict of the **first** test case that did not pass, or `accepted` when all passed. A test that Judge0 itself failed (13 or 14) runs once more. If it fails again, the whole submission is a judge failure, wherever that test is: its result is unknown, so a partial score would be too low. Each verdict is shown in a toast with the explanation below.
 
 Error toasts have a **View guide** button. It opens the judging results guide (`src/features/cp/components/verdict-guide.tsx`) at that verdict, with its common causes and what to try. The same guide opens from the floating **?** button at the bottom right of every `/cp` page. The text lives in the dictionaries under `cp.verdict.<verdict>` (`title`, `description`, `causes`, `fixes`).
 
@@ -47,8 +47,8 @@ Error toasts have a **View guide** button. It opens the judging results guide (`
 | 8 Runtime Error (SIGXFSZ) | `runtime_error_sigxfsz` | The program wrote more output than allowed (1 MB), often from printing inside a loop by mistake. | Runtime error: output too large. |
 | 9 Runtime Error (SIGFPE) | `runtime_error_sigfpe` | Arithmetic error, most often division or modulo by zero, or integer overflow in a division. | Runtime error: division by zero or invalid arithmetic. |
 | 10 Runtime Error (SIGABRT) | `runtime_error_sigabrt` | The program aborted: a failed `assert`, an uncaught C++ exception, or running out of memory in `new`/`vector`. | Runtime error: the program aborted. |
-| 11 Runtime Error (NZEC) | `runtime_error_nzec` | Non-zero exit code. In Python and Java this is usually an uncaught exception (for example `IndexError`, `ValueError` while parsing input, `NullPointerException`). | Runtime error, with the error text when the failing test is a sample. |
-| 12 Runtime Error (Other) | `runtime_error_other` | Any other crash, including exceeding the memory limit. | Runtime error: the program crashed or used too much memory. |
+| 11 Runtime Error (NZEC) | `runtime_error_nzec` | Non-zero exit code. A crashed C++ program is also reported here, with exit code 139, 136 or 134 in the message; `verdictFor` maps those to `sigsegv`, `sigfpe` and `sigabrt`. In Python and Java this is usually an uncaught exception (for example `IndexError`, `ValueError` while parsing input, `NullPointerException`). | Runtime error, with the error text when the failing test is a sample. |
+| 12 Runtime Error (Other) | `runtime_error_other` | Any other crash. | Runtime error: the program crashed. |
 | 13 Internal Error | `internal_error` | Judge0 itself failed; not the player's fault. | Judging failed on the server. Try again; tell the committee if it keeps happening. |
 | 14 Exec Format Error | `exec_format_error` | Judge0 couldn't run the compiled program; not the player's fault. | Same as internal error. |
 
@@ -85,7 +85,7 @@ Requests that pass both layers wait in the **web-side judge queue** (`cp_judge_q
 - At most `JUDGE0_MAX_CONCURRENT` Runs and Submits are in Judge0 at once (default 2, matching `COUNT=2` on the SU VPS). The rest wait in arrival order, one judging per team. Raise it only together with Judge0's worker count, after a load test.
 - The wait happens in the server action (one database check every 1.5 s), not in the browser. The 120 s Judge0 deadline starts when a request gets its slot, so a long queue no longer ends in "judge unavailable".
 - A request that waits longer than `JUDGE_QUEUE_MAX_WAIT_SECONDS` (default 150, so that with 120 s of judging it stays under Vercel's 300 s limit; prod can set more as a repository variable, and the reverse proxy in front of it must wait at least that long plus 120 s) gives up with "queue very busy". Nothing is recorded and the team's cooldown is released.
-- A submission is saved with its arrival time, so the deadline and the order of a team's submissions count from when it arrived. The database keeps it if it arrived before the end and is saved within 15 minutes of it.
+- A submission is saved with its arrival time, so the deadline and the order of a team's submissions count from when it arrived (the first line of the server action, before the checks and the queue). The database keeps it if it arrived before the end and is saved within 15 minutes of it.
 
 ## Server requirement: cgroup v1
 

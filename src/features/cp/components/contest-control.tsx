@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useEffect } from "react";
 import { PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
 import { toast } from "sonner";
 import { setContestStatus, updateSessionSettings } from "@/lib/actions/admin-cp";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
 import { formatDateTime, toWibInputValue } from "@/lib/format";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { useI18n } from "@/hooks/use-i18n";
 import {
@@ -37,7 +38,7 @@ const STATUS_BADGE = {
   ended: { variant: "secondary", className: undefined },
 } as const;
 
-function ContestTransitionButton({ competitionId, transition: tr }: ContestTransitionButtonProps) {
+function ContestTransitionButton({ competitionId, status, transition: tr }: ContestTransitionButtonProps) {
   const { t } = useI18n();
   const confirm = useConfirmAction();
   return (
@@ -56,7 +57,7 @@ function ContestTransitionButton({ competitionId, transition: tr }: ContestTrans
           <AlertDialogAction
             variant={tr.destructive ? "destructive" : "default"}
             disabled={confirm.pending}
-            onClick={() => confirm.run(() => setContestStatus(competitionId, tr.to), "admin.cp.started")}
+            onClick={() => confirm.run(() => setContestStatus(competitionId, status, tr.to), "admin.cp.started")}
           >
             {confirm.pending && <Spinner />}
             {tr.label}
@@ -71,7 +72,7 @@ export function ContestControl({ contest }: ContestControlProps) {
   const { t, lang, fieldErrors } = useI18n();
   const { session } = contest;
   const duration = session.duration_seconds ?? 0;
-  const [state, action, pending] = useActionState(updateSessionSettings, initialFormState);
+  const [state, action, pending] = useFormAction(updateSessionSettings);
   const errors = state.fieldErrors ?? {};
 
   useEffect(() => {
@@ -103,7 +104,7 @@ export function ContestControl({ contest }: ContestControlProps) {
       <CardContent className="space-y-6">
         <div className="flex flex-wrap items-center gap-3">
           {transitions.map((tr) => (
-            <ContestTransitionButton key={tr.to} competitionId={contest.competitionId} transition={tr} />
+            <ContestTransitionButton key={tr.to} competitionId={contest.competitionId} status={session.status} transition={tr} />
           ))}
           {(session.status === "live" || session.status === "paused") && (
             <ContestClock competitionId={contest.competitionId} status={session.status} endsAt={session.scheduled_end_at} pausedAt={session.paused_at} />
@@ -118,13 +119,16 @@ export function ContestControl({ contest }: ContestControlProps) {
 
         <Separator />
 
-        <form action={action}>
+        {/* Each input is keyed by its saved value: an input already on screen keeps its old text when another admin
+            changes the setting, and saving would then write the old value back. */}
+        <form action={action} onReset={keepInputOnError(state)}>
           <input type="hidden" name="competitionId" value={contest.competitionId} />
+          <input type="hidden" name="updatedAt" value={session.updated_at} />
           <FieldGroup>
             <div className="grid gap-6 md:grid-cols-3">
               <Field data-invalid={!!errors.scheduledStartAt}>
                 <FieldLabel htmlFor="scheduledStartAt">{t("admin.cp.scheduledStart")}</FieldLabel>
-                <Input id="scheduledStartAt" name="scheduledStartAt" type="datetime-local" defaultValue={toWibInputValue(session.scheduled_start_at)} />
+                <Input key={session.scheduled_start_at} id="scheduledStartAt" name="scheduledStartAt" type="datetime-local" defaultValue={toWibInputValue(session.scheduled_start_at)} />
                 <FieldDescription>{t("admin.cp.scheduleHint")}</FieldDescription>
                 <FieldError errors={fieldErrors(errors.scheduledStartAt)} />
               </Field>
@@ -140,6 +144,7 @@ export function ContestControl({ contest }: ContestControlProps) {
                   ).map(([name, unit, max, value]) => (
                     <div key={name} className="space-y-1">
                       <Input
+                        key={value}
                         id={name}
                         name={name}
                         type="number"
@@ -160,19 +165,19 @@ export function ContestControl({ contest }: ContestControlProps) {
               </Field>
               <Field data-invalid={!!errors.cooldownSeconds}>
                 <FieldLabel htmlFor="cooldownSeconds">{t("admin.cp.cooldown")}</FieldLabel>
-                <Input id="cooldownSeconds" name="cooldownSeconds" type="number" min={0} max={600} defaultValue={session.submission_cooldown_seconds} aria-invalid={!!errors.cooldownSeconds} />
+                <Input key={session.submission_cooldown_seconds} id="cooldownSeconds" name="cooldownSeconds" type="number" min={0} max={600} defaultValue={session.submission_cooldown_seconds} aria-invalid={!!errors.cooldownSeconds} />
                 <FieldDescription>{t("admin.cp.cooldownHint")}</FieldDescription>
                 <FieldError errors={fieldErrors(errors.cooldownSeconds)} />
               </Field>
               <Field data-invalid={!!errors.wrongPenalty}>
                 <FieldLabel htmlFor="wrongPenalty">{t("admin.cp.wrongPenalty")}</FieldLabel>
-                <Input id="wrongPenalty" name="wrongPenalty" type="number" min={0} max={1000} defaultValue={session.wrong_penalty} aria-invalid={!!errors.wrongPenalty} />
+                <Input key={session.wrong_penalty} id="wrongPenalty" name="wrongPenalty" type="number" min={0} max={1000} defaultValue={session.wrong_penalty} aria-invalid={!!errors.wrongPenalty} />
                 <FieldDescription>{t("admin.cp.wrongPenaltyHint")}</FieldDescription>
                 <FieldError errors={fieldErrors(errors.wrongPenalty)} />
               </Field>
             </div>
             <Field orientation="horizontal">
-              <Switch id="penalizeCompileError" name="penalizeCompileError" defaultChecked={session.penalize_compile_error} />
+              <Switch key={String(session.penalize_compile_error)} id="penalizeCompileError" name="penalizeCompileError" defaultChecked={session.penalize_compile_error} />
               <FieldContent>
                 <FieldLabel htmlFor="penalizeCompileError">{t("admin.cp.penalizeCompileError")}</FieldLabel>
                 <FieldDescription>{t("admin.cp.penalizeCompileErrorHint")}</FieldDescription>
