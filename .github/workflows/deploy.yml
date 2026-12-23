@@ -3,6 +3,9 @@ name: Deploy
 on:
   push:
     branches: [main]
+  # Checks only: the image is built and deployed from main.
+  pull_request:
+    branches: [main, staging]
   workflow_dispatch:
 
 concurrency:
@@ -18,6 +21,8 @@ jobs:
   check:
     name: Typecheck and lint
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -38,6 +43,7 @@ jobs:
   build:
     name: Build and push image
     needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read

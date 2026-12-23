@@ -272,6 +272,7 @@ Checks (run before every commit):
 ```bash
 pnpm exec tsc --noEmit
 pnpm lint
+pnpm test
 ```
 
 ## 6. Create the first admin
