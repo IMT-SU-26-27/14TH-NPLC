@@ -1,5 +1,6 @@
 import "server-only";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { requireAdmin } from "@/lib/data/auth";
 import { searchPattern } from "@/lib/search-pattern";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { CompetitionOption } from "@/types/admin";
@@ -290,8 +291,10 @@ export async function getAdminContest(competitionId: string): Promise<AdminConte
   };
 }
 
+// Read with the service role: the validator is not readable through the API (migration 20261222149400).
 export async function getAdminProblem(problemId: string): Promise<AdminProblemDetail | null> {
-  const supabase = await createSupabaseServerClient();
+  await requireAdmin();
+  const supabase = createSupabaseAdminClient();
   const { data } = await supabase
     .from("cp_problems")
     .select("*, testCases:cp_test_cases(id, ordinal, input, expected_output, is_sample)")

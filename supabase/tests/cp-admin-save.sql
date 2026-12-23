@@ -1,5 +1,6 @@
 -- Checks that saving a problem keeps the results of earlier submissions and refuses an outdated form, that the finalists
--- can only be replaced after the preliminary ended, and that a contest can start before its scheduled time. It creates
+-- can only be replaced after the preliminary ended, that a contest can start before its scheduled time, and that the
+-- validator cannot be read through the API. It creates
 -- its own competition and teams and rolls everything back, so it is safe on DEV (never on production):
 --   pnpm sb db query --linked -f supabase/tests/cp-admin-save.sql
 -- It returns "cp-admin-save: all checks passed" or stops at the first failed check.
@@ -59,6 +60,28 @@ begin
   end if;
   if (select count(*) from public.cp_submission_results where submission_id = s) <> 2 then
     raise exception 'FAILED: results of an earlier submission were lost';
+  end if;
+
+  -- As the API role: the validator is saved but cannot be read, and every other column can.
+  set local role authenticated;
+  perform public.admin_save_problem(
+    v_problem || jsonb_build_object('id', p, 'title', 'Two', 'validator_language', 'python', 'validator_code', 'input()'),
+    '[{"input":"1","expected_output":"1","is_sample":true},{"input":"4","expected_output":"4"}]');
+  begin
+    perform validator_code from public.cp_problems where id = p;
+    v_error := 'read';
+  exception when insufficient_privilege then
+    v_error := 'refused';
+  end;
+  reset role;
+  if v_error <> 'refused' or (select validator_code from public.cp_problems where id = p) <> 'input()' then
+    raise exception 'FAILED: the validator is saved and cannot be read through the API (got: %)', v_error;
+  end if;
+  select string_agg(column_name, ', ') into v_error from information_schema.columns
+  where table_schema = 'public' and table_name = 'cp_problems' and column_name not like 'validator_%'
+    and not has_column_privilege('authenticated', 'public.cp_problems', column_name, 'select');
+  if v_error is not null then
+    raise exception 'FAILED: columns the API cannot read: %', v_error;
   end if;
 
   begin
