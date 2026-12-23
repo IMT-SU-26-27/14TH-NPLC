@@ -1,6 +1,6 @@
 import type { HeroArtProps } from "@/types/hero";
 
-// The two small cubes beside the hero cube (public/landing/hero-cube-fragments.svg), inline so each can float on
+// The two small cubes beside the hero cube (from the design handoff), inline so each can float on
 // its own. Same 540×520 box as the cube, so they line up when stacked. Gradient ids carry an "hf-" prefix.
 // The outer group floats (the idle "island"), the inner body takes the entrance, so the two never fight.
 export function HeroCubeFragments({ className }: HeroArtProps) {

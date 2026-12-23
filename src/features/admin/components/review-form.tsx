@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { InfoIcon, OctagonXIcon } from "lucide-react";
-import { toast } from "sonner";
 import { reviewRegistration } from "@/lib/actions/admin-registrations";
 import { keepInputOnError } from "@/lib/keep-input";
 import { memberRange } from "@/lib/format";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -37,10 +37,7 @@ export function ReviewForm({ registrationId, updatedAt, status, rejectionReason,
     { value: "pending_payment", label: t("admin.detail.backToPayment") },
   ];
 
-  useEffect(() => {
-    if (state.status === "success" && state.message) toast.success(t(state.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
-  }, [state]);
+  useActionToast(state, { successOnly: true });
 
   return (
     <form action={action} onReset={keepInputOnError(state)}>

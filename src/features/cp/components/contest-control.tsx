@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
 import { PauseIcon, PlayIcon, RotateCcwIcon, SquareIcon } from "lucide-react";
-import { toast } from "sonner";
 import { setContestStatus, updateSessionSettings } from "@/lib/actions/admin-cp";
 import { keepInputOnError } from "@/lib/keep-input";
 import { formatDateTime, toWibInputValue } from "@/lib/format";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { useI18n } from "@/hooks/use-i18n";
@@ -75,12 +74,7 @@ export function ContestControl({ contest }: ContestControlProps) {
   const [state, action, pending] = useFormAction(updateSessionSettings);
   const errors = state.fieldErrors ?? {};
 
-  useEffect(() => {
-    if (state.status === "success" && state.message) toast.success(t(state.message));
-    // Field errors show under their fields; anything else (e.g. a database error) gets a toast.
-    if (state.status === "error" && state.message && !state.fieldErrors) toast.error(t(state.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
-  }, [state]);
+  useActionToast(state);
 
   // Both ways out of an ended preliminary begin a new run (setContestStatus).
   const finalistsCleared = session.status === "ended" && session.round === "preliminary" ? ` ${t("admin.cp.finalistsCleared")}` : "";

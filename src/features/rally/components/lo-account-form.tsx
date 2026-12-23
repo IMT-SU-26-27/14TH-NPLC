@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import { OctagonXIcon, PlusIcon } from "lucide-react";
-import { toast } from "sonner";
 import { createLoAccount } from "@/lib/actions/admin-rally";
 import { keepInputOnError } from "@/lib/keep-input";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -19,12 +19,9 @@ export function LoAccountForm() {
   const form = useRef<HTMLFormElement>(null);
   const errors = state.fieldErrors ?? {};
 
+  useActionToast(state, { successOnly: true });
   useEffect(() => {
-    if (state.status === "success" && state.message) {
-      toast.success(t(state.message));
-      form.current?.reset();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
+    if (state.status === "success") form.current?.reset();
   }, [state]);
 
   return (
