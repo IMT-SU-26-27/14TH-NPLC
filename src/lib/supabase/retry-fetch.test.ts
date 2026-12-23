@@ -41,3 +41,17 @@ test("a write, a table read and a normal answer are not repeated", async () => {
   assert.equal((await retryFetch(USER, { method: "GET" })).status, 401);
   assert.equal(denied.calls, 1);
 });
+
+test("every request gets a time limit, unless the caller set its own", async () => {
+  const signals: (AbortSignal | null | undefined)[] = [];
+  globalThis.fetch = async (_input, init) => {
+    signals.push(init?.signal);
+    return new Response(null, { status: 200 });
+  };
+  const own = new AbortController().signal;
+  await retryFetch(USER, { method: "GET" });
+  await retryFetch("http://x/rest/v1/rpc/f", { method: "POST" });
+  await retryFetch(USER, { method: "GET", signal: own });
+  assert.ok(signals[0] instanceof AbortSignal && signals[1] instanceof AbortSignal);
+  assert.equal(signals[2], own);
+});
