@@ -382,7 +382,7 @@ language plpgsql
 set search_path = ''
 as $$
 begin
-  raise exception using message = 'nw:' || p_code, detail = p_detail::text, errcode = 'P0001';
+  raise exception using message = 'nw:' || p_code, detail = coalesce(p_detail, '{}')::text, errcode = 'P0001';
 end;
 $$;
 
@@ -490,7 +490,8 @@ begin
 end;
 $$;
 
--- What a QR (nplc-rally:<token>) or a typed code (T01, or the referral code) points to.
+-- What a QR (nplc-rally:<token>) or a typed code (T01, or the referral code) points to. A disqualified team is
+-- refused here, and in nw_begin when a booth still has the team open.
 create or replace function private.nw_find_team(p_code text)
 returns uuid
 language plpgsql
@@ -514,6 +515,9 @@ begin
   end if;
   if v_id is null then
     perform private.nw_fail('team_not_found');
+  end if;
+  if private.is_disqualified(v_id) then
+    raise exception 'This team has been disqualified' using errcode = '42501';
   end if;
   return v_id;
 end;
@@ -810,7 +814,8 @@ begin
       where t.registration_id in (select (jsonb_array_elements_text(p_payload -> 'registration_ids'))::uuid)
       order by t.code;
     when 'random' then
-      return query select t.registration_id from public.nw_teams t order by random() limit (p_payload ->> 'count')::integer;
+      return query select t.registration_id from public.nw_teams t where not private.is_disqualified(t.registration_id)
+      order by random() limit (p_payload ->> 'count')::integer;
     else
       return query select t.registration_id from public.nw_teams t order by t.code;
   end case;
@@ -852,8 +857,8 @@ begin
       update public.nw_events set status = 'done', result = jsonb_build_object('regions', v_count) where id = e.id;
     when 'system_attack' then
       for v_reg in select * from private.nw_event_targets(e.payload) loop
-        v_hits := v_hits || jsonb_build_object('registration_id', v_reg)
-          || private.nw_hit_team(v_reg, (e.payload ->> 'damage')::integer, null);
+        v_hits := v_hits || (jsonb_build_object('registration_id', v_reg)
+          || private.nw_hit_team(v_reg, (e.payload ->> 'damage')::integer, null));
       end loop;
       update public.nw_events set status = 'done', result = jsonb_build_object('teams', v_hits) where id = e.id;
     when 'cash_adjust' then
@@ -869,7 +874,8 @@ end;
 $$;
 
 -- A scheduled event that breaks a rule (for example a cut that would take a team below zero) is marked done with
--- the reason instead of blocking every action after it.
+-- the reason instead of blocking every action after it. Any error counts, not only our own rules: an error that
+-- got through would come back on every settle and stop the whole game, pause and cancel included.
 create or replace function private.nw_apply_event_safely(p_event_id bigint)
 returns void
 language plpgsql
@@ -879,7 +885,7 @@ as $$
 begin
   begin
     perform private.nw_apply_event(p_event_id);
-  exception when sqlstate 'P0001' then
+  exception when others then
     update public.nw_events set status = 'done', result = jsonb_build_object('error', sqlerrm) where id = p_event_id;
   end;
 end;
@@ -1008,6 +1014,10 @@ begin
     if found then
       return coalesce(v_previous, '{}'::jsonb) || jsonb_build_object('replayed', true);
     end if;
+  end if;
+  -- Leaving a post, corrections and item adjustments stay possible: they clean up after a disqualification.
+  if p_type not in ('items.adjust', 'pos.release', 'pos.correction') and private.is_disqualified(p_registration_id) then
+    raise exception 'This team has been disqualified' using errcode = '42501';
   end if;
 
   perform private.nw_settle();
@@ -1150,11 +1160,24 @@ as $$
 declare
   v_count integer;
   v_duration integer;
+  v_extra integer;
+  v_old jsonb;
+  r public.nw_rounds;
 begin
   perform private.nw_assert_admin();
   perform private.nw_begin(null, 'settings.save', null, p_settings);
   if jsonb_typeof(p_settings) <> 'object' then
     perform private.nw_fail('invalid_input');
+  end if;
+  select settings into v_old from public.nw_game where id = 1;
+  -- Paid incomes and price ticks are counted in these steps: another length mid-round would pay income again for
+  -- time already paid.
+  r := private.nw_current_round();
+  if r.status in ('running', 'paused', 'time_up') and exists (
+    select 1 from unnest(array['income_interval_sec', 'price_tick_sec', 'trade_price_interval_sec']) k
+    where p_settings ? k and p_settings -> k <> v_old -> k
+  ) then
+    perform private.nw_fail('round_in_progress', jsonb_build_object('round', r.number));
   end if;
   update public.nw_game set settings = settings || p_settings where id = 1;
 
@@ -1164,10 +1187,28 @@ begin
   if exists (select 1 from public.nw_rounds where number > v_count and status <> 'pending') then
     perform private.nw_fail('round_already_played');
   end if;
+  if exists (select 1 from public.nw_news where round > v_count)
+     or exists (select 1 from public.nw_events where round > v_count and status <> 'cancelled') then
+    perform private.nw_fail('round_has_content');
+  end if;
   delete from public.nw_rounds where number > v_count;
   insert into public.nw_rounds (number, duration_sec) select n, v_duration from generate_series(1, v_count) n
   on conflict (number) do nothing;
-  update public.nw_rounds set duration_sec = v_duration where status = 'pending';
+  -- Only when the default itself changed: otherwise a length set for one round would be lost with every save.
+  if v_duration <> (v_old ->> 'round_duration_min')::integer * 60 then
+    if exists (
+      select 1 from public.nw_events e join public.nw_rounds n on n.number = e.round
+      where n.status = 'pending' and e.status <> 'cancelled' and e.start_sec >= v_duration
+    ) then
+      perform private.nw_fail('events_after_end');
+    end if;
+    update public.nw_rounds set duration_sec = v_duration where status = 'pending';
+  end if;
+  -- Before the first round, teams already set up follow the new starting money, so nobody starts richer.
+  v_extra := private.nw_setting('start_cash')::integer - (v_old ->> 'start_cash')::integer;
+  if r.number is null and v_extra <> 0 then
+    perform private.nw_ledger(registration_id, 'start_cash', v_extra) from public.nw_teams;
+  end if;
   return private.nw_finish();
 end;
 $$;
@@ -1182,6 +1223,11 @@ begin
   perform private.nw_assert_admin();
   perform private.nw_begin(null, 'round.update', null,
     jsonb_build_object('round', p_number, 'duration_min', p_duration_min, 'multiplier', p_multiplier));
+  if exists (
+    select 1 from public.nw_events where round = p_number and status <> 'cancelled' and start_sec >= p_duration_min * 60
+  ) then
+    perform private.nw_fail('events_after_end', jsonb_build_object('round', p_number));
+  end if;
   update public.nw_rounds set duration_sec = p_duration_min * 60, value_multiplier = p_multiplier
   where number = p_number and status = 'pending';
   if not found then
@@ -1207,6 +1253,12 @@ declare
 begin
   perform private.nw_assert_admin();
   perform private.nw_begin(null, 'teams.setup', null, '{}');
+  -- On a new database the seed adds the Rally competition after the migrations ran.
+  if v_competition is null then
+    update public.nw_game
+    set competition_id = (select id from public.competitions where type = 'logic' order by created_at limit 1)
+    where id = 1 returning competition_id into v_competition;
+  end if;
   if v_competition is null then
     perform private.nw_fail('no_competition');
   end if;
@@ -1223,7 +1275,7 @@ begin
   loop
     v_next := v_next + 1;
     insert into public.nw_teams (registration_id, code, hp)
-    values (v_reg.id, 'T' || lpad(v_next::text, 2, '0'), private.nw_setting('team_max_hp')::integer);
+    values (v_reg.id, 'T' || lpad(v_next::text, greatest(2, length(v_next::text)), '0'), private.nw_setting('team_max_hp')::integer);
     perform private.nw_ledger(v_reg.id, 'start_cash', private.nw_setting('start_cash')::integer);
     v_added := v_added + 1;
   end loop;
@@ -1261,6 +1313,9 @@ begin
   set status = 'running', started_at = now(), clock_offset_sec = 0, clock_anchor = now(), time_up_at = null,
       last_tick = 0, income_paid = 0
   where number = p_number;
+
+  -- The maximum may have changed since the teams were set up.
+  update public.nw_teams set hp = private.nw_setting('team_max_hp')::integer, shield = 0;
 
   -- Every region starts the round empty, at its base value times the round multiplier.
   update public.nw_regions
@@ -1414,7 +1469,7 @@ begin
   delete from public.nw_price_ticks;
   delete from public.nw_ledger;
   delete from public.nw_events where source = 'custom';
-  update public.nw_events set status = 'scheduled', stopped_at_sec = null, result = null;
+  update public.nw_events set status = 'scheduled', stopped_at_sec = null, result = null where status <> 'cancelled';
   update public.nw_rounds set status = 'pending', started_at = null, clock_offset_sec = 0, clock_anchor = null,
     time_up_at = null, last_tick = -1, income_paid = 0, converted_at = null;
   update public.nw_regions set owner_id = null, owned_at = null, shield = 0,
@@ -1465,7 +1520,12 @@ begin
     when 'system_attack' then (p_payload ->> 'damage')::integer > 0
     when 'cash_adjust' then (p_payload ->> 'amount')::integer <> 0 and char_length(btrim(coalesce(p_payload ->> 'reason', ''))) >= 3
   end, false)
-  or coalesce(p_payload ->> 'target', 'all') not in ('all', 'random', 'teams') then
+  or not coalesce(case coalesce(p_payload ->> 'target', 'all')
+    when 'all' then true
+    when 'random' then (p_payload ->> 'count')::integer > 0
+    when 'teams' then jsonb_array_length(p_payload -> 'registration_ids') > 0
+  end, false)
+  or (p_payload ->> 'scope' = 'region' and not coalesce(jsonb_array_length(p_payload -> 'region_ids') > 0, false)) then
     perform private.nw_fail('invalid_event');
   end if;
 end;
@@ -1488,6 +1548,10 @@ begin
   perform private.nw_check_event(p_type, p_payload, p_duration_sec);
   if not exists (select 1 from public.nw_rounds where number = p_round and status in ('pending', 'running', 'paused')) then
     perform private.nw_fail('round_not_open');
+  end if;
+  -- An event after time up would never run.
+  if not coalesce(p_start_sec >= 0 and p_start_sec < (select duration_sec from public.nw_rounds where number = p_round), false) then
+    perform private.nw_fail('invalid_event');
   end if;
   insert into public.nw_events (round, type, source, start_sec, duration_sec, payload, announce, announcement, created_by)
   values (p_round, p_type, 'scheduled', p_start_sec, p_duration_sec, p_payload, p_announce, coalesce(p_announcement, ''), (select auth.uid()))
@@ -1585,7 +1649,7 @@ begin
     return v_replay;
   end if;
   perform private.nw_team(p_registration_id);
-  if p_qty = 0 or char_length(btrim(coalesce(p_reason, ''))) < 3 then
+  if p_item_id is null or coalesce(p_qty, 0) = 0 or char_length(btrim(coalesce(p_reason, ''))) < 3 then
     perform private.nw_fail('invalid_input');
   end if;
   perform private.nw_ledger(p_registration_id, 'item_adjust', p_item_id => p_item_id, p_item_qty => p_qty,
@@ -1783,13 +1847,20 @@ begin
     perform private.nw_fail('invalid_slots');
   end if;
 
+  -- The same slots as nw_pos_state shows: expired ones are gone.
+  perform private.nw_expire_slots();
   for v_line in select e.key::uuid as reg, e.value::public.nw_pos_outcome as outcome from jsonb_each_text(p_outcomes) e loop
     if not exists (select 1 from public.nw_pos_slots where registration_id = v_line.reg and post_id = p_post_id) then
       perform private.nw_fail('team_not_in_slot', private.nw_team_label(v_line.reg));
     end if;
+    -- Disqualified while standing at the post: the other team can still be saved, this one only released.
+    if private.is_disqualified(v_line.reg) then
+      raise exception 'This team has been disqualified' using errcode = '42501';
+    end if;
   end loop;
 
-  for v_line in select e.key::uuid as reg, e.value::public.nw_pos_outcome as outcome from jsonb_each_text(p_outcomes) e loop
+  -- distinct: the same id in upper and lower case is one team.
+  for v_line in select distinct on (e.key::uuid) e.key::uuid as reg, e.value::public.nw_pos_outcome as outcome from jsonb_each_text(p_outcomes) e loop
     v_reward := case v_line.outcome
       when 'win' then coalesce(v_post.nw_win_reward, private.nw_setting('pos_win_reward')::integer)
       when 'lose' then coalesce(v_post.nw_lose_reward, private.nw_setting('pos_lose_reward')::integer)
@@ -1891,7 +1962,7 @@ begin
       from public.nw_regions g left join public.nw_teams t on t.registration_id = g.owner_id), '[]') end,
     'teams', case when p_booth = 'attack' then coalesce((
       select jsonb_agg(jsonb_build_object('registration_id', t.registration_id, 'code', t.code, 'name', rg.team_name) order by t.code)
-      from public.nw_teams t join public.registrations rg on rg.id = t.registration_id), '[]') end,
+      from public.nw_teams t join public.registrations rg on rg.id = t.registration_id where rg.disqualified_at is null), '[]') end,
     'assets', case when p_booth = 'investment' then coalesce((
       select jsonb_agg(jsonb_build_object('id', a.id, 'name', a.name,
         'trade_price', case when r.number is null then a.base_price else private.nw_trade_price(r.number, a.id, v_t) end)
@@ -2125,6 +2196,9 @@ begin
     perform private.nw_fail('self_attack');
   end if;
   perform private.nw_team(p_target_id);
+  if private.is_disqualified(p_target_id) then
+    raise exception 'This team has been disqualified' using errcode = '42501';
+  end if;
   v_damage := private.nw_consume(p_registration_id, p_items, 'attack');
   perform private.nw_hit_team(p_target_id, v_damage, p_registration_id);
   -- The booth only learns that the attack landed, never the target's HP or whether it was KO.
@@ -2365,6 +2439,7 @@ begin
                   from public.nw_inventory v join public.nw_items i on i.id = v.item_id where v.registration_id = t.registration_id), 0)
             end as score
           from public.nw_teams t join public.registrations rg on rg.id = t.registration_id
+          where rg.disqualified_at is null
         ) s
       ) x), '[]'),
     'ticker', coalesce((
@@ -2385,17 +2460,19 @@ $$;
 
 -- ----- Grants -----
 
-revoke all on all functions in schema private from public, anon;
+-- Only this game's functions: other private functions are called with the signed-in user's rights (assert_team_quota).
 do $$
 declare
   f record;
 begin
   for f in
-    select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public' and p.proname like 'nw\_%'
+    select p.oid::regprocedure as sig, n.nspname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname in ('public', 'private') and p.proname like 'nw\_%'
   loop
     execute format('revoke all on function %s from public, anon', f.sig);
-    execute format('grant execute on function %s to authenticated, service_role', f.sig);
+    if f.nspname = 'public' then
+      execute format('grant execute on function %s to authenticated, service_role', f.sig);
+    end if;
   end loop;
 end;
 $$;

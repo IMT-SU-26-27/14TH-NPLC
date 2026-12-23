@@ -208,6 +208,107 @@ select pg_temp.check((select shield from public.nw_teams where code = 'T02') = 0
 select public.nw_reset_game('RESET');
 select pg_temp.check((select bool_and(cash = 300000) from public.nw_teams), 'reset gives back the starting money');
 select pg_temp.check((select bool_and(status = 'pending') from public.nw_rounds), 'reset returns every round to pending');
+select public.nw_schedule_event(4::smallint, 'system_attack', 10, '{"damage": 5}', false, '');
+select public.nw_cancel_event((select max(id) from public.nw_events));
+select public.nw_reset_game('RESET');
+select pg_temp.check((select status = 'cancelled' from public.nw_events order by id desc limit 1), 'a cancelled event stays cancelled after a reset');
+
+-- ----- Settings -----
+
+select public.nw_save_settings('{"start_cash": 500000}');
+select pg_temp.check((select bool_and(cash = 500000) from public.nw_teams), 'before the game, teams follow a new starting money');
+select public.nw_save_settings('{"start_cash": 300000}');
+insert into public.nw_news (round, title, body) values (4, 'Berita', 'Isi');
+select pg_temp.fails($$select public.nw_save_settings('{"round_count": 3}')$$, 'round_has_content');
+delete from public.nw_news where round = 4;
+select public.nw_save_settings('{"round_count": 3}');
+select public.nw_save_settings('{"round_count": 4}');
+select public.nw_update_round(3::smallint, 30, 2);
+select public.nw_save_settings('{"team_max_hp": 200}');
+select pg_temp.check((select duration_sec from public.nw_rounds where number = 3) = 1800, 'saving a setting keeps a round''s own length');
+select public.nw_schedule_event(4::smallint, 'system_attack', 1500, '{"damage": 5}', false, '');
+select pg_temp.fails($$select public.nw_update_round(4::smallint, 20, 2)$$, 'events_after_end');
+select pg_temp.fails($$select public.nw_save_settings('{"round_duration_min": 20}')$$, 'events_after_end');
+select public.nw_cancel_event((select max(id) from public.nw_events));
+select public.nw_save_settings('{"round_duration_min": 20}');
+select pg_temp.check((select bool_and(duration_sec = 1200) from public.nw_rounds), 'a new default length reaches every pending round');
+select public.nw_start_round(1::smallint);
+select pg_temp.check((select bool_and(hp = 200) from public.nw_teams), 'a round starts at the current maximum HP');
+select pg_temp.fails($$select public.nw_save_settings('{"income_interval_sec": 60}')$$, 'round_in_progress');
+select public.nw_save_settings('{"income_interval_sec": 600, "news_price": 30000}');
+
+-- ----- Events: a broken one never stops the game -----
+
+select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 10, '{"target": "random", "count": -1, "damage": 5}', false, '')$$, 'invalid_event');
+select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 10, '{"target": "random", "damage": 5}', false, '')$$, 'invalid_event');
+select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 10, '{"target": "teams", "damage": 5}', false, '')$$, 'invalid_event');
+select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 1200, '{"damage": 5}', false, '')$$, 'invalid_event');
+select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', -1, '{"damage": 5}', false, '')$$, 'invalid_event');
+select pg_temp.fails(format($$select public.nw_adjust_items(null, %L, 1::smallint, null, 'test')$$, pg_temp.reg('T01')), 'invalid_input');
+select public.nw_schedule_event(1::smallint, 'cash_adjust', 10, '{"target": "teams", "registration_ids": ["not-an-id"], "amount": 5, "reason": "test"}', false, '');
+select public.nw_schedule_event(1::smallint, 'system_attack', 11, '{"target": "random", "count": 2, "damage": 5}', false, '');
+select pg_temp.at_second(20);
+select public.nw_pause_round();
+select pg_temp.check((select result ? 'error' from public.nw_events where start_sec = 10), 'the broken event is closed with its error');
+select pg_temp.check((select jsonb_array_length(result -> 'teams') from public.nw_events where start_sec = 11) = 2, 'the next event still hits two teams');
+
+-- ----- Disqualified team -----
+
+update public.registrations set disqualified_at = now(), disqualification_reason = 'test' where id = '00000000-0000-4000-8000-0000000000e1';
+do $$ begin
+  perform public.nw_booth_team('region', 'T01');
+  raise exception 'FAILED: a disqualified team was served';
+exception when insufficient_privilege then null;
+end $$;
+-- A booth that already had the team open sends its id, not its code.
+select public.nw_resume_round();
+do $$ begin
+  perform public.nw_item_trade(null, pg_temp.reg('T01'), (select id from public.nw_items order by id limit 1), 1);
+  raise exception 'FAILED: a disqualified team bought an item';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  perform public.nw_attack_team(null, pg_temp.reg('T02'), pg_temp.reg('T01'), '{}');
+  raise exception 'FAILED: a disqualified team was attacked';
+exception when insufficient_privilege then null;
+end $$;
+select pg_temp.check((select count(*) from private.nw_event_targets('{"target": "random", "count": 3}')) = 2
+  and pg_temp.reg('T01') not in (select private.nw_event_targets('{"target": "random", "count": 3}')), 'random events skip a disqualified team');
+select pg_temp.check(jsonb_array_length(public.nw_monitor() -> 'leaderboard') = 2, 'a disqualified team leaves the leaderboard');
+
+-- ----- One team sent twice (upper and lower case) is paid once; an expired slot is not saved -----
+
+insert into public.nw_pos_slots (registration_id, post_id, claimed_by) values
+  (pg_temp.reg('T02'), '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000a1');
+select set_config('test.cash', pg_temp.cash('T02')::text, true);
+select public.nw_pos_save(null, '00000000-0000-4000-8000-0000000000f1',
+  '{"00000000-0000-4000-8000-0000000000e2": "win", "00000000-0000-4000-8000-0000000000E2": "win"}');
+select pg_temp.check(pg_temp.cash('T02') = current_setting('test.cash')::integer + 30000, 'the same team twice in one save is paid once');
+insert into public.nw_pos_slots (registration_id, post_id, claimed_by, claimed_at) values
+  (pg_temp.reg('T02'), '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000a1', now() - interval '5 hours');
+select pg_temp.fails($$select public.nw_pos_save(null, '00000000-0000-4000-8000-0000000000f1', '{"00000000-0000-4000-8000-0000000000e2": "win"}')$$, 'team_not_in_slot');
+
+-- ----- A team disqualified while standing at a post is not paid -----
+
+insert into public.nw_pos_slots (registration_id, post_id, claimed_by) values
+  (pg_temp.reg('T01'), '00000000-0000-4000-8000-0000000000f1', '00000000-0000-4000-8000-0000000000a1');
+do $$
+begin
+  perform public.nw_pos_save(null, '00000000-0000-4000-8000-0000000000f1', '{"00000000-0000-4000-8000-0000000000e1": "win"}');
+  raise exception 'FAILED: a disqualified team at a post is not paid';
+exception when insufficient_privilege then
+  null;
+end;
+$$;
+
+-- ----- Rights: this game's private functions are closed, everyone else's stay as they were -----
+
+select pg_temp.check(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'private' and p.proname like 'nw\_%' and has_function_privilege('authenticated', p.oid, 'execute')
+), 'users cannot call the game''s private functions');
+select pg_temp.check(has_function_privilege('authenticated', 'private.assert_team_quota(uuid, uuid)', 'execute'),
+  'accepting a rejected team still works: the quota check runs as the signed-in user');
 
 select 'nusantara-war: all checks passed' as result;
 rollback;

@@ -2,6 +2,8 @@ import { databaseErrorMessage } from "@/lib/form";
 import { formatMoney } from "@/lib/nusantara-war/format";
 import type { FormState } from "@/types";
 
+// Bad values the database refused: too large, not a valid value, missing, unknown id, outside a limit.
+const INVALID_INPUT_CODES = new Set(["22003", "22P02", "23502", "23503", "23514"]);
 const MONEY_PARAMS = new Set(["need", "cash", "price", "amount"]);
 
 // A failed Nusantara War call as an action result. Rules raise "nw:<code>" with the numbers for the message as JSON in
@@ -19,7 +21,8 @@ export function nwFailure(error: { code?: string; message: string; details?: str
   } catch {
     // Not one of ours: the message alone is enough.
   }
-  return { ok: false as const, message: databaseErrorMessage(error), params };
+  const message = INVALID_INPUT_CODES.has(error.code ?? "") ? "nw.errors.invalid_input" : databaseErrorMessage(error);
+  return { ok: false as const, message, params };
 }
 
 // The same, as form state.

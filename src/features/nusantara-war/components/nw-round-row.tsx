@@ -4,6 +4,7 @@ import { useActionState, useEffect } from "react";
 import { toast } from "sonner";
 import { updateNwRound } from "@/lib/actions/admin-nusantara-war";
 import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -70,7 +71,7 @@ export function NwRoundRow({ round }: NwRoundRowProps) {
       </TableCell>
       <TableCell>
         {editable && (
-          <form id={formId} action={action}>
+          <form id={formId} action={action} onReset={keepInputOnError(state)}>
             <input type="hidden" name="number" value={round.number} />
             <Button type="submit" size="sm" variant="outline" disabled={pending}>
               {pending && <Spinner />}

@@ -7,6 +7,7 @@ import { nwFailure, nwFailureState } from "@/lib/nusantara-war/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { NW_FLAG_SETTINGS, NW_NUMBER_SETTINGS, nwBoothSchema, nwRoundNumberSchema, nwRoundSchema, nwSettingsSchema } from "@/lib/validations/nusantara-war";
 import type { ActionResult, FormState } from "@/types";
+import type { NwSettings } from "@/types/nusantara-war";
 
 // The database checks the admin role again in every nw_* function; this only gives a clearer message first.
 async function isAdmin() {
@@ -15,7 +16,9 @@ async function isAdmin() {
 
 const NOT_ADMIN = { ok: false, message: "errors.adminOnly" } as const;
 
-export async function saveNwSettings(_prev: FormState, formData: FormData): Promise<FormState> {
+// loaded: the settings the page showed. Only what the admin changed is sent, so an older page never puts back a value
+// another admin has changed since.
+export async function saveNwSettings(loaded: NwSettings, _prev: FormState, formData: FormData): Promise<FormState> {
   if (!(await isAdmin())) return errorState(NOT_ADMIN.message);
   const raw: Record<string, unknown> = { leaderboard_metric: formData.get("leaderboard_metric") };
   for (const f of Object.values(NW_NUMBER_SETTINGS).flat()) raw[f.key] = formData.get(f.key);
@@ -23,8 +26,9 @@ export async function saveNwSettings(_prev: FormState, formData: FormData): Prom
   const parsed = nwSettingsSchema.safeParse(raw);
   if (!parsed.success) return fieldErrorState(parsed.error);
 
+  const changed = Object.fromEntries(Object.entries(parsed.data).filter(([key, value]) => value !== loaded[key as keyof NwSettings]));
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("nw_save_settings", { p_settings: parsed.data });
+  const { error } = await supabase.rpc("nw_save_settings", { p_settings: changed });
   if (error) return nwFailureState(error);
 
   refresh();

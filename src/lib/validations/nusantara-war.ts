@@ -4,7 +4,7 @@ import { z } from "zod";
 // number stays editable; the limits only stop typos.
 export const NW_NUMBER_SETTINGS = {
   game: [
-    { key: "start_cash", min: 0, max: 100_000_000, step: 1000 },
+    { key: "start_cash", min: 0, max: 10_000_000, step: 1000 },
     { key: "round_count", min: 1, max: 12, step: 1 },
     { key: "round_duration_min", min: 1, max: 240, step: 1 },
     { key: "news_price", min: 0, max: 10_000_000, step: 1000 },
@@ -15,9 +15,9 @@ export const NW_NUMBER_SETTINGS = {
     { key: "inventory_base", min: 0, max: 1000, step: 1 },
   ],
   region: [
-    { key: "region_value_small", min: 0, max: 100_000_000, step: 1000 },
-    { key: "region_value_medium", min: 0, max: 100_000_000, step: 1000 },
-    { key: "region_value_large", min: 0, max: 100_000_000, step: 1000 },
+    { key: "region_value_small", min: 0, max: 10_000_000, step: 1000 },
+    { key: "region_value_medium", min: 0, max: 10_000_000, step: 1000 },
+    { key: "region_value_large", min: 0, max: 10_000_000, step: 1000 },
     { key: "region_hp_small", min: 1, max: 10_000, step: 1 },
     { key: "region_hp_medium", min: 1, max: 10_000, step: 1 },
     { key: "region_hp_large", min: 1, max: 10_000, step: 1 },
@@ -31,8 +31,8 @@ export const NW_NUMBER_SETTINGS = {
     { key: "sell_pct", min: 0, max: 100, step: 1 },
   ],
   pos: [
-    { key: "pos_win_reward", min: 0, max: 100_000_000, step: 500 },
-    { key: "pos_lose_reward", min: 0, max: 100_000_000, step: 500 },
+    { key: "pos_win_reward", min: 0, max: 10_000_000, step: 500 },
+    { key: "pos_lose_reward", min: 0, max: 10_000_000, step: 500 },
     { key: "pos_drop_chance", min: 0, max: 100, step: 0.1 },
     { key: "pos_slot_timeout_min", min: 1, max: 240, step: 1 },
   ],
