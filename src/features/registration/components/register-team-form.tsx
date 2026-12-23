@@ -1,12 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 import { ArrowRightIcon, IdCardIcon, InfoIcon, MailIcon, MessageCircleIcon, OctagonXIcon, SchoolIcon, TriangleAlertIcon, UserIcon, UsersIcon } from "lucide-react";
 import { createRegistration, getNewRegistrationUploadSignature } from "@/lib/actions/registration";
 import { PAYMENT_PROOF_MAX_BYTES } from "@/lib/upload-limits";
-import { fieldErrorState, initialFormState } from "@/lib/form";
+import { fieldErrorState } from "@/lib/form";
 import { isPaymentReady, transferNote } from "@/lib/payment";
 import { createRegistrationSchema } from "@/lib/validations/registration";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useCloudinaryUpload } from "@/hooks/use-cloudinary-upload";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useI18n } from "@/hooks/use-i18n";
@@ -53,7 +54,7 @@ const requiredMark = (
 // Registering = creating the team AND paying: the proof is uploaded first, then the team is created with it.
 export function RegisterTeamForm({ competition, user, qrisUrl, fee }: RegisterTeamFormProps) {
   const { formRef, restored: draftRestored, savedAt: draftSavedAt, discardDraft, clearOnSuccess } = useFormDraft({ formId: `register-team-${competition.slug}`, userId: user.id });
-  const [state, action, pending] = useActionState(clearOnSuccess(createRegistration), initialFormState);
+  const [state, action, pending] = useFormAction(clearOnSuccess(createRegistration));
   const { t, fieldErrors } = useI18n();
   const [leaderName, setLeaderName] = useState(user.full_name ?? "");
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
@@ -121,7 +122,8 @@ export function RegisterTeamForm({ competition, user, qrisUrl, fee }: RegisterTe
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate>
       <input type="hidden" name="competitionId" value={competition.id} />
-      <FieldGroup>
+      {/* The values are read before the upload, so a change typed during it would be lost. */}
+      <FieldGroup inert={busy}>
         {draftRestored && <FormDraftBanner hasFiles onDiscard={discardDraft} />}
         <Alert className="border-l-highlight border-l-4">
           <TriangleAlertIcon />

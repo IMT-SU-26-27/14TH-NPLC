@@ -1,5 +1,4 @@
 import type { z } from "zod";
-import type { publicEnvSchema, serverEnvSchema } from "@/lib/validations/env";
+import type { serverEnvSchema } from "@/lib/validations/env";
 
-export type PublicEnv = z.infer<typeof publicEnvSchema>;
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
