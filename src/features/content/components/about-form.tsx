@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
 import { OctagonXIcon } from "lucide-react";
-import { toast } from "sonner";
 import { saveAboutContent } from "@/lib/actions/admin-content";
 import { keepInputOnError } from "@/lib/keep-input";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -18,10 +17,7 @@ export function AboutForm({ content }: AboutFormProps) {
   const [state, action, pending] = useFormAction(saveAboutContent);
   const { t } = useI18n();
 
-  useEffect(() => {
-    if (state.status === "success" && state.message) toast.success(t(state.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
-  }, [state]);
+  useActionToast(state, { successOnly: true });
 
   return (
     <form action={action} onReset={keepInputOnError(state)}>

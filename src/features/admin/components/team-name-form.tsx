@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { toast } from "sonner";
 import { updateTeamName } from "@/lib/actions/admin-registrations";
 import { keepInputOnError } from "@/lib/keep-input";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button } from "@/components/ui/button";
@@ -17,11 +16,7 @@ export function TeamNameForm({ registrationId, teamName }: TeamNameFormProps) {
   const { t, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
 
-  useEffect(() => {
-    if (state.status === "success" && state.message) toast.success(t(state.message));
-    if (state.status === "error" && state.message && !state.fieldErrors) toast.error(t(state.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
-  }, [state]);
+  useActionToast(state);
 
   return (
     <form action={action} onReset={keepInputOnError(state)}>
