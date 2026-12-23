@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { getCurrentUser } from "@/lib/data/auth";
 import { localePath } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n/get-dictionary";
@@ -14,7 +15,11 @@ import type { HeaderActionsProps } from "@/types/landing";
 // as in the design: logo · language · dashboard · account menu (☰). Admin and, on phones, Dashboard live in the menu.
 export async function HeaderActions({ lang, sections }: HeaderActionsProps) {
   const t = getT(lang);
-  const user = await getCurrentUser();
+  // The public pages stay open while Supabase does not answer.
+  const user = await getCurrentUser().catch((error) => {
+    unstable_rethrow(error);
+    return null;
+  });
 
   if (user) {
     return (
