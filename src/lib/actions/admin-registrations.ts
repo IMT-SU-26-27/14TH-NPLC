@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/data/auth";
+import { isAdmin, NOT_ADMIN } from "@/lib/data/auth";
 import { hasRegistration } from "@/lib/data/registrations";
 import { zipSync } from "fflate";
 import { deleteAsset, privateAssetUrl } from "@/lib/cloudinary/server";
@@ -27,29 +27,31 @@ import {
 } from "@/lib/validations/admin";
 import type { ActionResult, FormState } from "@/types";
 
-async function isAdmin() {
-  return (await getCurrentUser())?.role === "admin";
-}
-
-const NOT_ADMIN = "errors.adminOnly";
-
 export async function reviewRegistration(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!(await isAdmin())) return errorState(NOT_ADMIN);
   const parsed = reviewRegistrationSchema.safeParse({
     registrationId: formData.get("registrationId"),
+    updatedAt: formData.get("updatedAt"),
     status: formData.get("status"),
     rejectionReason: formData.get("rejectionReason") ?? undefined,
   });
   if (!parsed.success) return fieldErrorState(parsed.error);
 
-  const { registrationId, status, rejectionReason } = parsed.data;
+  const { registrationId, updatedAt, status, rejectionReason } = parsed.data;
   const supabase = await createSupabaseServerClient();
   const { data: before } = await supabase.from("registrations").select("status").eq("id", registrationId).maybeSingle();
-  const { error } = await supabase
+  // Refused when the team changed since the page was loaded: another admin decided, or the leader sent a new proof.
+  const { data: saved, error } = await supabase
     .from("registrations")
     .update({ status, rejection_reason: status === "rejected" ? rejectionReason : null })
-    .eq("id", registrationId);
+    .eq("id", registrationId)
+    .eq("updated_at", updatedAt)
+    .select("id");
   if (error) return errorState(databaseErrorMessage(error));
+  if (saved.length === 0) {
+    refresh();
+    return errorState("errors.changedElsewhereLoaded");
+  }
 
   // Saving "accepted" again sends nothing; a rejection always goes out, as the reason may have changed.
   if (status === "rejected" || (status === "accepted" && before?.status !== "accepted")) {
@@ -72,11 +74,13 @@ export async function updateTeamName(_prev: FormState, formData: FormData): Prom
   if (!parsed.success) return fieldErrorState(parsed.error);
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("registrations")
     .update({ team_name: parsed.data.teamName })
-    .eq("id", parsed.data.registrationId);
+    .eq("id", parsed.data.registrationId)
+    .select("id");
   if (error) return errorState(databaseErrorMessage(error));
+  if (saved.length === 0) return errorState("errors.teamRemoved");
 
   refresh();
   return successState("admin.detail.renamed");
@@ -92,11 +96,13 @@ export async function updateTeamSchool(_prev: FormState, formData: FormData): Pr
   if (!parsed.success) return fieldErrorState(parsed.error);
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("registrations")
     .update({ school: parsed.data.school })
-    .eq("id", parsed.data.registrationId);
+    .eq("id", parsed.data.registrationId)
+    .select("id");
   if (error) return errorState(databaseErrorMessage(error));
+  if (saved.length === 0) return errorState("errors.teamRemoved");
 
   refresh();
   return successState("admin.detail.schoolSaved");
@@ -112,11 +118,13 @@ export async function disqualifyTeam(_prev: FormState, formData: FormData): Prom
   if (!parsed.success) return fieldErrorState(parsed.error);
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("registrations")
     .update({ disqualification_reason: parsed.data.reason })
-    .eq("id", parsed.data.registrationId);
+    .eq("id", parsed.data.registrationId)
+    .select("id");
   if (error) return errorState(databaseErrorMessage(error));
+  if (saved.length === 0) return errorState("errors.teamRemoved");
 
   refresh();
   return successState("admin.detail.disqualified");

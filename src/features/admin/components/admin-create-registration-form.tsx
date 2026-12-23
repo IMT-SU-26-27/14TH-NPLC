@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
 import { OctagonXIcon } from "lucide-react";
 import { adminCreateRegistration } from "@/lib/actions/admin-registrations";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,13 +14,13 @@ import { Spinner } from "@/components/ui/spinner";
 import type { AdminCreateRegistrationFormProps } from "@/types/admin";
 
 export function AdminCreateRegistrationForm({ competitions }: AdminCreateRegistrationFormProps) {
-  const [state, action, pending] = useActionState(adminCreateRegistration, initialFormState);
+  const [state, action, pending] = useFormAction(adminCreateRegistration);
   const { t, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
   const items = competitions.map((c) => ({ value: c.id, label: c.name }));
 
   return (
-    <form action={action}>
+    <form action={action} onReset={keepInputOnError(state)}>
       <FieldGroup>
         <Field data-invalid={!!errors.competitionId}>
           <FieldLabel>{t("admin.registrations.competition")}</FieldLabel>

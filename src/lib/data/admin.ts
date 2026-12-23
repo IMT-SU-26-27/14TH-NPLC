@@ -1,4 +1,5 @@
 import "server-only";
+import { searchPattern } from "@/lib/search-pattern";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Competition } from "@/types/competition";
 import type {
@@ -77,7 +78,7 @@ export async function listRegistrations(filters: RegistrationFilters): Promise<R
   if (filters.competition) query = query.eq("competition_id", filters.competition);
   if (filters.status) query = query.eq("status", filters.status);
   if (filters.q) {
-    const like = `%${filters.q}%`;
+    const like = searchPattern(filters.q);
     query = query.or(
       ["team_name", "school", "leader_name", "leader_email", "leader_nisn", "leader_phone", "referral_code"]
         .map((column) => `${column}.ilike.${like}`)
@@ -94,11 +95,11 @@ export async function listRegistrations(filters: RegistrationFilters): Promise<R
 
 export async function getRegistrationDetail(id: string): Promise<AdminTeam | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("registrations")
     .select(
       `id, team_name, school, line_id, referral_code, rally_qr_token, status, leader_id, payment_proof_public_id, payment_proof_format, payment_submitted_at, payer_name,
-       rejection_reason, reviewed_at, disqualified_at, disqualification_reason, created_at,
+       rejection_reason, reviewed_at, disqualified_at, disqualification_reason, created_at, updated_at,
        competition:competitions ( id, slug, name, type, min_members, max_members, fee, qris_public_id, payment_method, bank_account_number, bank_account_holder, registration_opens_at, registration_closes_at ),
        members:registration_members ( id, user_id, full_name, email, phone, nisn, is_leader, created_at, twibbon_proof_public_id, twibbon_proof_format, twibbon_post_url ),
        events:registration_events ( id, status, note, created_at )`,
@@ -108,6 +109,7 @@ export async function getRegistrationDetail(id: string): Promise<AdminTeam | nul
     .order("created_at", { referencedTable: "members" })
     .order("created_at", { referencedTable: "events" })
     .maybeSingle();
+  if (error) throw new Error(`Could not load the registration: ${error.message}`);
   return data as unknown as AdminTeam | null;
 }
 
@@ -115,7 +117,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
 const wibDay = (iso: string | number) => new Date(new Date(iso).getTime() + WIB_OFFSET_MS).toISOString().slice(0, 10);
 
-// New registrations per WIB day per competition, zero-filled over the last `days` days.
 // Teams that take a place (not rejected) and their people, per school, split by competition. School is free text,
 // so names are grouped ignoring case and extra spaces; "SMAN 1" and "SMA Negeri 1" stay two schools.
 export async function getSchoolStats(): Promise<SchoolStats> {
@@ -156,6 +157,7 @@ export async function getSchoolStats(): Promise<SchoolStats> {
   return { series, schools };
 }
 
+// New registrations per WIB day per competition, zero-filled over the last `days` days.
 export async function getRegistrationTrend(days = 30): Promise<RegistrationTrend> {
   const supabase = await createSupabaseServerClient();
   const since = new Date(Date.now() - (days - 1) * DAY_MS);
