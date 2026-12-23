@@ -9,7 +9,7 @@ Code: `src/lib/judge0/server.ts` (client), `src/lib/judge0/verdict.ts` (status m
 | Language | Judge0 id | Version | Notes |
 |---|---|---|---|
 | Python | 71 | Python 3.8.1 | Read input with `input()` / `sys.stdin`. |
-| C++ | 54 | GCC 9.2.0 | Read with `cin` / `scanf`. |
+| C++ | 54 | GCC 9.2.0, `-O2` | C++14 (the GCC default). Read with `cin` / `scanf`. The Judge0 server must allow compiler options (`ENABLE_COMPILER_OPTIONS`, on by default). |
 | Java | 62 | OpenJDK 13.0.1 | The class **must** be `public class Main`, or compilation fails. |
 
 The CPU and memory limits sent to Judge0 are the problem's own limits for that language (`time_limits_ms`, `memory_limits_kb`, see `src/lib/cp/time-limit.ts`). A problem without them uses `time_limit_ms` for C++, 2× that for Java and 5× for Python, and `memory_limit_kb` for all three. The wall-clock limit is 3× the CPU limit plus 1 s (max 20 s). Judge0 allows at most 512,000 KB.

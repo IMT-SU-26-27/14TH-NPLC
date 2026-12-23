@@ -62,6 +62,8 @@ async function runBatch(runs: Judge0Run[], deadline: number): Promise<Judge0Resu
     const chunk = runs.slice(i, i + BATCH_SIZE).map((run) => ({
       source_code: b64(run.sourceCode),
       language_id: JUDGE0_LANGUAGE_ID[run.language],
+      // Judge0 compiles C++ without optimisation, which makes STL code several times slower.
+      ...(run.language === "cpp" && { compiler_options: "-O2" }),
       // Test files saved on Windows end their lines with \r\n, and C++'s getline would keep the \r.
       stdin: b64(run.stdin.replace(/\r\n?/g, "\n")),
       cpu_time_limit: run.cpuTimeLimitSeconds,
