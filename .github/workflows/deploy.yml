@@ -190,7 +190,8 @@ jobs:
           docker compose logs --tail=80 web || true
           if [ -n "${PREV:-}" ]; then
             echo "rolling back to $PREV"
-            sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$PREV|" .env
+            # The whole file, not only the tag: the new values may be what broke it.
+            cp -a .env.prev .env
             docker compose up -d
           fi
           docker logout ghcr.io >/dev/null
