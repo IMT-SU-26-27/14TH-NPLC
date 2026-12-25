@@ -22,6 +22,7 @@ export async function LoPostSection({ params }: LoPostPageProps) {
   const posts = await listMyLoPosts(user.id);
   const post = posts.find((p) => p.id === id);
   if (!post) notFound();
+  const [recent, session] = await Promise.all([listRecentRallyResults(post.id), getRallySession(post.competition_id)]);
 
   return (
     <div className="space-y-6">
@@ -39,7 +40,7 @@ export async function LoPostSection({ params }: LoPostPageProps) {
         </p>
       </div>
       {post.is_active ? (
-        <LoStation post={post} recent={await listRecentRallyResults(post.id)} sessionStatus={(await getRallySession(post.competition_id)).status} />
+        <LoStation post={post} recent={recent} sessionStatus={session.status} />
       ) : (
         <Empty className="border">
           <EmptyHeader>

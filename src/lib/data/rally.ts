@@ -1,5 +1,6 @@
 import "server-only";
 import { rankRallyScores } from "@/lib/rally/ranking";
+import { searchPattern } from "@/lib/search-pattern";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
   LoAccount,
@@ -18,7 +19,7 @@ import type {
 } from "@/types/rally";
 
 const POST_SELECT = `
-  id, name, kind, location, points_win, points_lose, points_draw, allow_draw, is_active,
+  id, name, kind, location, points_win, points_lose, points_draw, allow_draw, is_active, updated_at,
   assignments:rally_post_assignments ( lo:profiles ( id, full_name ) )
 `;
 
@@ -45,7 +46,7 @@ export async function listRallyPosts(competitionId: string): Promise<RallyPostWi
 
 export async function getRallyPost(id: string): Promise<RallyPostWithLos | null> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.from("rally_posts").select(POST_SELECT).eq("id", id).maybeSingle();
+  const { data } = await supabase.from("rally_posts").select(POST_SELECT).eq("id", id).maybeSingle().throwOnError();
   return data as unknown as RallyPostWithLos | null;
 }
 
@@ -102,9 +103,11 @@ export async function listRallyResults(filters: RallyFilters): Promise<RallyResu
     .range(from, from + RALLY_PAGE_SIZE - 1);
   if (filters.post) query = query.eq("post_id", filters.post);
   if (filters.team) query = query.eq("registration_id", filters.team);
-  if (filters.q) query = query.ilike("registration.team_name", `%${filters.q}%`);
+  if (filters.q) query = query.ilike("registration.team_name", searchPattern(filters.q));
 
   const { data, count, error } = await query;
+  // A page past the last one (an old link, or fewer rows since) is empty or "range not satisfiable".
+  if (filters.page > 1 && (error?.code === "PGRST103" || data?.length === 0)) return listRallyResults({ ...filters, page: 1 });
   if (error) throw new Error(`Could not load the results: ${error.message}`);
   return { rows: data as unknown as RallyResultRow[], total: count ?? 0, page: filters.page, pageSize: RALLY_PAGE_SIZE };
 }
@@ -126,17 +129,19 @@ export async function listRallyLog(filters: RallyFilters): Promise<RallyLogList>
     .range(from, from + RALLY_PAGE_SIZE - 1);
   if (filters.post) query = query.eq("post_id", filters.post);
   if (filters.team) query = query.eq("registration_id", filters.team);
-  if (filters.q) query = query.ilike("registration.team_name", `%${filters.q}%`);
+  if (filters.q) query = query.ilike("registration.team_name", searchPattern(filters.q));
 
   const { data, count, error } = await query;
+  // A page past the last one (an old link, or fewer rows since) is empty or "range not satisfiable".
+  if (filters.page > 1 && (error?.code === "PGRST103" || data?.length === 0)) return listRallyLog({ ...filters, page: 1 });
   if (error) throw new Error(`Could not load the log: ${error.message}`);
   return { rows: data as unknown as RallyLogEntry[], total: count ?? 0, page: filters.page, pageSize: RALLY_PAGE_SIZE };
 }
 
-const SCORE_COLUMNS = "registration_id, team_name, school, total_points, posts_finished, last_result_at";
+const SCORE_COLUMNS = "registration_id, team_name, school, total_points, posts_finished, last_result_at, updated_at";
 
 // A trigger creates the session with every Rally competition.
-// Before reading it, closes the participants' leaderboard for the last hour if that time has come.
+// Before reading it, closes the participants' leaderboard for the last 15 minutes if that time has come.
 export async function getRallySession(competitionId: string): Promise<RallySession> {
   const supabase = await createSupabaseServerClient();
   const { data: autoFreezeAt } = await supabase.rpc("rally_leaderboard_freeze_check", { p_competition_id: competitionId });
@@ -149,11 +154,11 @@ export async function getRallySession(competitionId: string): Promise<RallySessi
   return { ...data, autoFreezeAt: autoFreezeAt ?? null };
 }
 
-// RLS decides who may read which: participants get the live scores, or the snapshot while frozen.
-export async function getRallyLeaderboard(competitionId: string, source: "live" | "snapshot" = "live"): Promise<RallyScore[]> {
+// RLS: admins always, participants only while not frozen.
+export async function getRallyLeaderboard(competitionId: string): Promise<RallyScore[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
-    .from(source === "live" ? "rally_scores" : "rally_leaderboard_snapshots")
+    .from("rally_scores")
     .select(SCORE_COLUMNS)
     .eq("competition_id", competitionId);
   if (error) throw new Error(`Could not load the leaderboard: ${error.message}`);

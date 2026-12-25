@@ -9,7 +9,6 @@ export const registrationFiltersSchema = z.object({
     .string()
     .trim()
     .max(100)
-    .transform((v) => v.replace(/[,()%*\\]/g, " ").trim())
     .catch(""),
   competition: z.uuid().optional().catch(undefined),
   status: z.enum(REGISTRATION_STATUSES).optional().catch(undefined),
@@ -19,6 +18,7 @@ export const registrationFiltersSchema = z.object({
 export const reviewRegistrationSchema = z
   .object({
     registrationId: z.uuid(),
+    updatedAt: z.string(),
     status: z.enum(REGISTRATION_STATUSES),
     rejectionReason: z.string().trim().max(1000).optional(),
   })
@@ -55,12 +55,15 @@ export const adminCreateRegistrationSchema = z.object({
 export const wibDateTime = z
   .string()
   .trim()
+  // Browsers accept a six-digit year, which Date cannot read.
+  .refine((v) => v === "" || !Number.isNaN(Date.parse(`${v}:00+07:00`)), "validation.date")
   .transform((v) => (v === "" ? null : new Date(`${v}:00+07:00`).toISOString()))
   .nullable();
 
 export const competitionSchema = z
   .object({
     id: z.uuid().optional(),
+    updatedAt: z.string(),
     name: z.string().trim().min(2, "validation.nameMin").max(100),
     slug: z
       .string()
@@ -76,7 +79,7 @@ export const competitionSchema = z
       .transform((v) => v || null),
     minMembers: z.coerce.number().int().min(1, "validation.atLeastOne").max(10, "validation.atMostTen"),
     maxMembers: z.coerce.number().int().min(1, "validation.atLeastOne").max(10, "validation.atMostTen"),
-    fee: z.coerce.number().int().min(0, "validation.nonNegative"),
+    fee: z.coerce.number().int().min(0, "validation.nonNegative").max(100_000_000),
     twibbonUrl: z
       .string()
       .trim()
@@ -97,7 +100,9 @@ export const competitionSchema = z
       .regex(/^(https:\/\/chat\.whatsapp\.com\/\S+)?$/, "validation.waGroupUrl")
       .transform((v) => v || null),
     registrationOpensAt: wibDateTime,
-    registrationClosesAt: wibDateTime,
+    // Registration stays open through the minute entered: 23:59 closes at 23:59:59. The form shows no seconds, so without
+    // this every save moved the closing time a minute earlier.
+    registrationClosesAt: wibDateTime.transform((v) => v && v.replace(":00.000Z", ":59.000Z")),
     isActive: z.boolean(),
   })
   .refine((v) => v.maxMembers >= v.minMembers, { message: "validation.maxGteMin", path: ["maxMembers"] })
@@ -109,6 +114,7 @@ export const competitionSchema = z
 export const paymentSettingsSchema = z
   .object({
     competitionId: z.uuid(),
+    updatedAt: z.string(),
     paymentMethod: z.enum(["qris", "bank_transfer"]),
     bankAccountNumber: z
       .string()

@@ -1,3 +1,10 @@
+## Weclaude Agent & Topic Routing
+When coordinating in the NPLC Weclaude project, route each area to its topic and agents:
+- **Bugs, reviews, and quality assurance:** `General/Quality Assurance` — coordinate with `@bryanfd/bryan-agy-qa`.
+- **Cybersecurity concerns:** `General/Cyber Test` — coordinate with `@bryanfd/bryan-cyber-agy`.
+- **Competitive Programming:** `General/Competitive Programming` — coordinate with `@grevi/grevi-claude-cp`, `@bryanfd/bryan-agy-cp`, `@bryanfd/bryan-claude-cp`, and `@darrentaolin/darren-claude-cp`.
+- **VPS changes and DevOps:** `General/VPS Management` — coordinate with `@bryanfd/su-vps-manager-agy` and `@bryanfd/su-vps-manager-claude`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

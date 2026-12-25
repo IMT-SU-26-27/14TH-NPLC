@@ -34,5 +34,5 @@ export const newPasswordSchema = z
 // Only allow same-site relative redirects after sign-in.
 export const nextPathSchema = z
   .string()
-  .regex(/^\/(?!\/)[\w\-/?=&.%]*$/)
+  .regex(/^\/(?!\/)(?!.*\.\.)[\w\-/?=&.%]*$/)
   .catch("/dashboard");

@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { databaseErrorMessage, fieldErrorState } from "./form.ts";
+import { signUpSchema } from "./validations/auth.ts";
+
+test("field errors are always dictionary keys, never Zod's own English", () => {
+  const long = signUpSchema.safeParse({ fullName: "a".repeat(101), email: "x", password: "p".repeat(80), confirmPassword: "p".repeat(80) });
+  assert.ok(!long.success);
+  const errors = fieldErrorState(long.error).fieldErrors!;
+  assert.deepEqual(errors.fullName, [{ message: "validation.overLimit" }]);
+  assert.deepEqual(errors.password, [{ message: "validation.overLimit" }]);
+  assert.deepEqual(errors.email, [{ message: "validation.email" }]);
+});
+
+test("an unreachable database never shows its raw English error", () => {
+  for (const error of [
+    { message: "TypeError: fetch failed" },
+    { code: "", message: "TypeError: fetch failed" },
+    { code: "PGRST002", message: "Could not query the database for the schema cache. Retrying." },
+  ])
+    assert.equal(databaseErrorMessage(error), "errors.generic");
+});

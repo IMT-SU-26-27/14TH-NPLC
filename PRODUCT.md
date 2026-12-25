@@ -9,7 +9,8 @@ web
 ## Users
 
 - **Participants:** Indonesian high-school students (identified by NISN) competing in teams. A team leader creates the team, pays the registration fee by bank transfer and tracks the review; members join with the team's code. They use the site on phones and laptops about equally; the competitive programming contest itself is done on laptops.
-- **Admins:** the organizing committee. They manage competitions, review payment proofs, accept or reject teams with a reason, write contest problems and start/stop the live contest.
+- **Admins:** the organizing committee. They manage competitions, review payment proofs, accept or reject teams with a reason, write contest problems, start/stop the live contest and run the Rally session.
+- **LO (Liaison Officers):** committee members who run the Rally posts. An admin creates their account; they only see their own posts, scan a team's QR on their phone and record win, lose or draw.
 
 ## Product Purpose
 
@@ -17,9 +18,9 @@ Registration and contest platform for the 14th NPLC (National Programming & Logi
 
 ## Operating Context
 
-- Several competitions can run at once. Currently: Competitive Programming (contest on this site: online preliminary round, offline final) and Category 2, Logic Rally Games (posts scored on committee devices, with a live Rally leaderboard).
-- Payment is manual: the leader transfers the fee plus a unique code of 2 (Rp 85.000 is sent as Rp 85.002) to the BCA account shown on the registration form, with the note NPLC-<leader name>, uploads the proof with the sender's name, and an admin matches it against the bank statement. No QRIS and no payment gateway (no Midtrans/Xendit).
-- The CP contest opens only when an admin presses start; participants wait in a waiting room until then. Problems are levels with sample and hidden test cases; languages are Python, C++ and Java.
+- Several competitions can run at once. Currently: Competitive Programming (contest on this site: online preliminary round, offline final) and Category 2, Logic Rally Games (posts scored by LOs on their phones, with a live Rally leaderboard).
+- Payment is manual: the leader transfers the fee plus a unique code of 2 (Rp 85.000 is sent as Rp 85.002) to the BCA account shown on the registration form, with the note NPLC-<leader name>, uploads the proof with the sender's name, and an admin matches it against the bank statement. No payment gateway (no Midtrans/Xendit). The site also supports a QRIS image per competition; it is not used at the moment.
+- The CP contest opens only when an admin presses start; participants wait in a waiting room until then. One device per team can be active in the contest, and leaving the contest page is logged for the admins. The leaderboard closes for participants 15 minutes before the end. Problems are levels with sample and hidden test cases; languages are Python, C++ and Java.
 - Times are Indonesian Western Time (WIB).
 
 ## Capabilities and Constraints

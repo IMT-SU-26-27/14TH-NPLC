@@ -6,6 +6,7 @@ colors:
   foreground: "#1D3451"
   card: "#FFFFFF"
   card-foreground: "#1D3451"
+  card-muted: "#F8FAFE"
   popover: "#FFFFFF"
   popover-foreground: "#1D3451"
   primary: "#315BF0"
@@ -21,12 +22,18 @@ colors:
   success: "#008236"
   success-foreground: "#FFFFFF"
   success-soft: "#DCFCE7"
+  success-border: "#86D19F"
   warning: "#B45309"
   warning-foreground: "#FFFFFF"
+  warning-border: "#F0B37A"
   highlight: "#D8F939"
   highlight-foreground: "#1D3451"
   brand-purple: "#9C74F7"
   brand-sky: "#78D9FF"
+  band: "#0E1A30"
+  band-foreground: "#FFFFFF"
+  band-muted: "#C3CEE3"
+  band-raised: "#1D3451"
   border: "#D9E1F0"
   input: "#CFD8EA"
   ring: "#315BF0"
@@ -37,10 +44,11 @@ colors:
   chart-5: "#1D3451"
 typography:
   display:
-    fontFamily: "Space Grotesk, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "clamp(2.25rem, 6vw, 3.75rem)"
-    fontWeight: 600
-    letterSpacing: "-0.025em"
+    fontFamily: "Orbitron, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "clamp(1.875rem, 6vw, 3rem)"
+    fontWeight: 800
+    lineHeight: 1.08
+    letterSpacing: "0.01em"
   headline:
     fontFamily: "Space Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.5rem"
@@ -144,7 +152,7 @@ components:
 
 **Creative North Star: "Decode the Unknown"**
 
-The NPLC XIV master design (masdes), carried by a calm, dense product dashboard. First impressions are branded: Home, sign-in and sign-up may use the wave, sparkle and mascot artwork. Working screens stay quiet, so a participant sees which step their team is on within seconds and an admin can find any team, see the evidence and decide. There, brand is limited to the logo, palette and type.
+The NPLC XIV master design (masdes), carried by a calm, dense product dashboard. First impressions are branded: Home uses the wave, the cube and the mascot, and account and registration pages open with a navy title band. Working screens stay quiet, so a participant sees which step their team is on within seconds and an admin can find any team, see the evidence and decide. There, brand is limited to the logo, palette and type.
 
 The world is a cool blue-white page ground carrying white cards, navy text and a single blue primary reserved for primary actions, the current step and focus. Lime, purple and sky are small accents. Meaning lives in status badges (accepted green, under review blue-grey, rejected red, waiting outlined), never in decoration.
 
@@ -154,7 +162,7 @@ The Figma file [NPLC XIV – Website (Final)](https://www.figma.com/design/KmXmj
 
 **Key Characteristics:**
 - One blue primary on a blue-white ground; green is reserved for accepted/passed.
-- Space Grotesk for headings, Inter for body text, Geist Mono for code, codes, NISN, phone numbers, timers and slugs.
+- Orbitron for landing section and title-band headings, Space Grotesk for all other headings, Inter for body text, Geist Mono for code, codes, NISN, phone numbers, timers and slugs.
 - Flat cards with a 1px foreground/10% ring and 14px corners.
 - Single centred shell column (max-w-6xl, 1152px) with 16px gutters; only the CP problem workspace runs full width.
 - Light only. The `.dark` values in `globals.css` are unused and are not part of this theme.
@@ -171,10 +179,10 @@ Navy and cool neutrals with one saturated blue voice, small masdes accents and s
 ### Secondary
 - **Pass Green** (`success` / `success-foreground`, tint `success-soft`): accepted registrations and Accepted CP verdicts only, and strings in the code editor. It exists so an accepted state never reads as a primary action.
 - **Verdict Red** (`destructive`, tint `destructive-soft`): rejected status, failed verdicts, failed steps, delete actions, field errors and destructive alerts. Used as tinted text on a tint, never as a solid fill.
-- **Caution Amber** (`warning` / `warning-foreground`): warnings that need attention but have not failed.
+- **Caution Amber** (`warning` / `warning-foreground`, outline `warning-border`): warnings that need attention but have not failed.
 
 ### Masdes accents
-- **Signal Lime** (`highlight` / `highlight-foreground`): small highlights only.
+- **Signal Lime** (`highlight` / `highlight-foreground`): small highlights, and the register call to action on the landing page.
 - **Decode Purple** (`brand-purple`): decoration and chart series 2.
 - **Sky** (`brand-sky`): decoration and chart series 3.
 
@@ -183,11 +191,14 @@ Navy and cool neutrals with one saturated blue voice, small masdes accents and s
 
 ### Neutral
 - **Blue-White Ground** (`background`): the page itself, tinted so white cards read as lifted.
-- **Card White** (`card`, `popover`): cards, popovers, dialogs, the Monaco editor background.
+- **Card White** (`card`, `popover`): cards, popovers, dialogs, the Monaco editor background. `card-muted` is a raised panel inside a card.
 - **Navy** (`foreground`): body and heading text.
 - **Slate** (`muted-foreground`): descriptions, meta lines, mono codes in tables, upcoming steps, comments in the editor.
 - **Blue Wash** (`secondary`, `muted`): secondary buttons, under-review badge, hover fills, card footers at 50%, current-line highlight.
 - **Hairline** (`border`, `input`): every 1px border and divider; scrollbar thumb.
+
+### Navy band
+`band`, `band-foreground` and `band-muted` colour the navy title band (`PageBand`) and the dark landing sections (About, Timeline). `band-card`, `band-line` and `band-raised` are the cards, hairlines and raised parts on it, `--band-grid` its grid pattern and `--band-glow-lime` the glow of the current timeline step. Use them only on the band, never on working surfaces.
 
 ### Hero fades
 `--hero-fade`, `--hero-fade-v` and `--hero-fade-bottom` soften the wave behind Home hero text. `--tagline-gradient` is the hero tagline's blue-to-purple fill. Apply them with `bg-(image:--hero-fade)`, never with colour values in a component.
@@ -203,19 +214,20 @@ Navy and cool neutrals with one saturated blue voice, small masdes accents and s
 
 **The Purple Rule.** `brand-purple` is decoration. White text on it reaches only 3.36:1, so never use it as a text background.
 
-**The Decoration Boundary Rule.** Wave, sparkle and mascot artwork appear only on Home, sign-in and sign-up. Decorative images use `alt=""` and `aria-hidden`; mascots use a descriptive `alt`.
+**The Decoration Boundary Rule.** The wave and the cube appear only on Home. The mascot appears on Home, in the title band (sign-in, sign-up, password pages, register, join, dashboard, profile) and on the not-found page. Admin, LO and contest screens carry none of it. Decorative images use `alt=""` and `aria-hidden`; mascots use a descriptive `alt`.
 
 ## Typography
 
-**Display Font:** Space Grotesk 500/600/700 (via `next/font`, `--font-space-grotesk`, mapped to `font-heading`; `h1`-`h3` use it by default)
+**Display Font:** Orbitron 700/800 (via `next/font`, mapped to `font-display`), uppercase
+**Heading Font:** Space Grotesk 500/600/700 (via `next/font`, `--font-space-grotesk`, mapped to `font-heading`; `h1`-`h3` use it by default)
 **Body Font:** Inter (via `next/font`, `--font-sans`)
 **Label/Mono Font:** Geist Mono (`--font-geist-mono`, mapped to `font-mono`)
 
 **Character:** A technical grotesk for headings over a neutral text face; the mono is a functional tool for identifiers, not a voice. The masdes display fonts appear only inside the logo image, because their licences do not cover web use.
 
 ### Hierarchy
-- **Display** (600, 36px rising to 60px at `sm`, tracking -0.025em, balanced): the landing hero title only.
-- **Headline** (600, 24px, tracking -0.025em): page `h1`s and landing section titles; one-line muted description beneath.
+- **Display** (Orbitron 800, uppercase, 30px, rising to 44px in the title band and 48px in landing sections at `sm`): title-band `h1`s and landing section titles. The hero title itself is an image with its text as `alt`.
+- **Headline** (600, 24px, tracking -0.025em): `h1`s of pages without a title band; one-line muted description beneath.
 - **Title** (500, 16px, snug): card titles; raised to 20px for the single primary card on a focused form page (register, join, admin create).
 - **Body** (400, 14px): all app copy, tables, descriptions. Hero lede is 18px muted, max 672px wide.
 - **Label** (500, 12px): badges, meta lines, mono identifiers in tables.
@@ -227,22 +239,22 @@ Navy and cool neutrals with one saturated blue voice, small masdes accents and s
 
 ## Layout
 
-A single centred column: `max-w-6xl` (1152px) with 16px side padding is the shell for the header, footer, landing sections, admin, register and CP pages. The one exception is the CP problem workspace (`/cp/problems/[id]`), which spans the full viewport with 16-24px gutters so the statement and editor sit side by side down to 1024px. Narrower measures are content-driven: the hero at 768px, prose at 672px, auth forms at 448px.
+A single centred column: `max-w-6xl` (1152px) with 16px side padding is the shell for the header, footer, landing sections, admin, register and CP pages. The one exception is the CP problem workspace (`/cp/problems/[id]`), which spans the full viewport with 16-24px gutters so the statement and editor sit side by side down to 1024px. Narrower measures are content-driven: the hero up to 1280px, prose at 672px, auth and join forms at 576px, LO screens at 448-672px.
 
 Page rhythm: `main` gets 32px vertical padding (48px on register) and 24px between stacked blocks; inside cards, 16px padding (12px for `size="sm"`), 8-16px gaps between fields and list items, 4px between a label and its value. Grids collapse to one column on mobile and go to two columns from `md`/`lg` (dashboard progress card beside members + payment card).
 
-The header is a 56px sticky bar with a translucent background blur and a bottom hairline: the NPLC XIV logo left (26px tall, 20px below 360px wide), and on the right the language switcher, a ghost Dasbor link and a ☰ menu button. The account name never shows in the header. The ☰ DropdownMenu lists the name and role (Peserta/Admin), Dasbor (phones only, where the header link is hidden), Profil, Admin (admins only), a separator and Keluar in destructive text.
+The header is a 56px sticky bar with a translucent background blur and a bottom hairline: the NPLC XIV logo left (26px tall, 20px below 360px wide), and on the right the language switcher, a ghost Dasbor link and a ☰ menu button. The account name never shows in the header. The ☰ DropdownMenu lists the name and role (Peserta/Admin/LO), Dasbor (phones only, where the header link is hidden; LOs get their posts instead), Profil, Admin (admins only), a separator and Keluar in destructive text.
 
-Contest screens (CP workspace, problem list, waiting room, leaderboard) replace the site header and footer with the ContestBar: session and team, a status Badge, Soal / Papan peringkat navigation, the remaining-time countdown in Geist Mono and the language switcher. On phones it wraps to two rows with 44px targets. The results-of-the-round screen keeps the site header and footer.
+Contest screens replace the site header and footer with the ContestBar (`contest-shell.tsx`; on the problem list and leaderboard today, while the CP workspace and waiting room still use the site header): session and team, a status Badge, Soal / Papan peringkat navigation, the remaining-time countdown in Geist Mono and the language switcher. On phones it wraps to two rows with 44px targets. The results-of-the-round screen keeps the site header and footer. The big screen (`/admin/cp/display`, 1920×1080) covers the whole page without navigation; with more than 15 teams it changes page every 15 seconds.
 
-Motion: the only scripted motion is the landing hero, where each `[data-hero-item]` fades up 24px over 0.8s, staggered 0.12s, `power3.out`, gated on `prefers-reduced-motion: no-preference`. Everything else uses the primitives' own short colour/opacity transitions and the 1px press nudge on buttons. Charts render with animation off.
+Motion: scripted motion lives on the landing page only. In the hero each `[data-hero-item]` fades up 24px over 0.8s, staggered 0.12s, `power3.out`; the cube assembles, then floats while the hero is on screen (`use-hero-animation`). Background layers drift with the scroll (`use-parallax`) and the mascot in the contact section waves. All of it is off with `prefers-reduced-motion`. Everything else uses the primitives' own short colour/opacity transitions and the 1px press nudge on buttons. Charts render with animation off.
 
 ## Elevation & Depth
 
 Flat. Depth is tonal: a white card on the blue-white ground, outlined by a 1px ring at foreground/10%. There is no shadow vocabulary in the app's own surfaces; overlays (dialogs, popovers, menus, toasts) take whatever the shadcn primitives ship. The sticky header uses an 80% background with backdrop blur rather than a shadow.
 
 ### Named Rules
-**The Hairline-Not-Shadow Rule.** Separate surfaces with 1px borders, rings and tone. Do not add `shadow-*` utilities to cards, sections or badges.
+**The Hairline-Not-Shadow Rule.** Separate surfaces with 1px borders, rings and tone. Do not add `shadow-*` utilities to cards, sections or badges on working screens.
 
 ## Shapes
 
@@ -253,7 +265,7 @@ Gently rounded everywhere from one base radius (`--radius` 10px): controls (butt
 shadcn/ui base-nova primitives in `src/components/ui` are the only building blocks; features compose them and never restyle their colour or shape.
 
 ### Buttons
-- **Shape:** gently rounded (10px), 32px tall (36px `lg` for hero CTAs), 10px horizontal padding, 14px medium text, 16px icons.
+- **Shape:** gently rounded (10px), 32px tall (36px `lg`; 48px on auth forms), 10px horizontal padding, 14px medium text, 16px icons.
 - **Primary:** Decode Blue fill with white text; one per view, on the main action (sign up, pay/upload in the payment card, submit).
 - **Hover / Focus:** primary dims to 80%; outline/ghost gain a Blue Wash fill; focus shows the 3px ring; press shifts 1px down.
 - **Outline / Ghost / Secondary:** outline for secondary actions beside a primary (hero "join with code"); ghost for header nav and icon actions; secondary for quiet fills.
@@ -270,6 +282,7 @@ shadcn/ui base-nova primitives in `src/components/ui` are the only building bloc
   | Yes – Solved | outline, `success-border` border, `success` text | circle-check |
   | No – Wrong Answer / Runtime Error / Compile Error | destructive tint | circle-x |
   | No – Time Limit Exceeded | secondary (blue-grey) | clock |
+  | No – Memory Limit Exceeded | secondary (blue-grey) | cpu |
   | Judge error / other judge response | outline | info |
   | Judging | outline | Spinner |
   | Run · not scored | outline | play |
@@ -316,7 +329,7 @@ Monaco themed from tokens at runtime: Card White background, Decode Blue keyword
 - **Do** colour statuses through the shared `RegistrationStatusBadge` and `VerdictBadge` mappings.
 - **Do** set codes, NISN, phone numbers and slugs in Geist Mono, and numbers in tabular figures.
 - **Do** source every visible string from the `id` and `en` dictionaries (Indonesian default), and format dates and numbers with `INTL_LOCALE` (`id-ID`, `en-GB`).
-- **Do** gate any new motion on `prefers-reduced-motion` and keep it to the hero-style fade.
+- **Do** gate any new motion on `prefers-reduced-motion` and keep it to a short fade.
 
 ### Don't:
 - **Don't** use hex values, Tailwind palette colours or inline colour styles anywhere in components.
@@ -325,4 +338,4 @@ Monaco themed from tokens at runtime: Card White background, Decode Blue keyword
 - **Don't** install the masdes display fonts on the web.
 - **Don't** fill destructive buttons or badges with solid red; use the 10% tint.
 - **Don't** hard-code user-facing text in one language.
-- **Don't** add scroll-triggered or looping animation outside the landing hero.
+- **Don't** add scroll-triggered or looping animation outside the landing page.

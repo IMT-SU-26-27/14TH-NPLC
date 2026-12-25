@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, LockIcon, MailIcon, OctagonXIcon } from "lucide-react";
 import { signIn } from "@/lib/actions/auth";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -21,12 +21,12 @@ const requiredMark = (
 );
 
 export function LoginForm({ next, contestSite = false }: AuthFormProps) {
-  const [state, action, pending] = useActionState(signIn, initialFormState);
+  const [state, action, pending] = useFormAction(signIn);
   const { t, href, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
 
   return (
-    <form action={action}>
+    <form action={action} onReset={keepInputOnError(state)}>
       <input type="hidden" name="next" value={next ?? "/dashboard"} />
       <FieldGroup>
         <Field data-invalid={!!errors.email}>

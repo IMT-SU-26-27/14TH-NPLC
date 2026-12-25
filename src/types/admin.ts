@@ -3,10 +3,9 @@ import type { Tables } from "@/types/database";
 import type { Competition } from "@/types/competition";
 import type { RegistrationStatus, Team } from "@/types/registration";
 import type { LangParams, Locale } from "@/types/i18n";
-import type { competitionSchema, qrisSchema, registrationFiltersSchema } from "@/lib/validations/admin";
+import type { qrisSchema, registrationFiltersSchema } from "@/lib/validations/admin";
 
 export type RegistrationFilters = z.infer<typeof registrationFiltersSchema>;
-export type CompetitionInput = z.infer<typeof competitionSchema>;
 
 export type CompetitionStats = Tables<"competition_stats">;
 export type RegistrationRow = Tables<"registration_overview">;
@@ -21,6 +20,7 @@ export type RegistrationList = {
 export type AdminTeam = Team & {
   payment_proof_format: string | null;
   reviewed_at: string | null;
+  updated_at: string;
 };
 
 export type CompetitionOption = Pick<Competition, "id" | "name">;
@@ -108,6 +108,7 @@ export type DisqualificationFormProps = {
 
 export type ReviewFormProps = {
   registrationId: string;
+  updatedAt: string;
   status: RegistrationStatus;
   rejectionReason: string | null;
   memberCount: number;

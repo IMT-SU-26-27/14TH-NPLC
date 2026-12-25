@@ -53,7 +53,7 @@ export function TestCaseValueField({ id, label, value, file, keptChars, required
   const big = file ?? (keptChars !== undefined ? { name: t("admin.cp.form.testKept"), bytes: keptChars } : undefined);
 
   return (
-    <Field>
+    <Field data-uploading={busy || undefined}>
       <div className="flex items-center justify-between gap-2">
         <FieldLabel htmlFor={id}>{label}</FieldLabel>
         <Input ref={input} type="file" accept=".txt,text/plain" className="hidden" tabIndex={-1} aria-hidden onChange={(e) => handleFile(e.target.files?.[0])} />

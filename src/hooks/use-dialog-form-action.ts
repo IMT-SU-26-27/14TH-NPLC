@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
-import { initialFormState } from "@/lib/form";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import type { FormState } from "@/types";
 
@@ -10,14 +10,14 @@ import type { FormState } from "@/types";
 export function useDialogFormAction(serverAction: (prev: FormState, formData: FormData) => Promise<FormState>) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
-  const [state, action, pending] = useActionState(async (prev: FormState, formData: FormData) => {
+  const [state, action, pending] = useFormAction(async (prev: FormState, formData: FormData) => {
     const next = await serverAction(prev, formData);
     if (next.status === "success" && next.message) {
       toast.success(t(next.message));
       setOpen(false);
     }
     return next;
-  }, initialFormState);
+  });
 
   return { open, setOpen, state, action, pending };
 }

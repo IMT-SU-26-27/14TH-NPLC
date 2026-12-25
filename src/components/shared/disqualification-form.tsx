@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { BanIcon, OctagonXIcon, UndoIcon } from "lucide-react";
 import { toast } from "sonner";
 import { disqualifyTeam, liftDisqualification } from "@/lib/actions/admin-registrations";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
 import { formatDateTime } from "@/lib/format";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -32,14 +33,14 @@ export function DisqualificationForm({ registrationId, disqualifiedAt, reason }:
   const { t, lang, fieldErrors } = useI18n();
   const [open, setOpen] = useState(false);
   // Closes the dialog and confirms in the same step as the action, instead of reacting to its state afterwards.
-  const [state, action, pending] = useActionState(async (prev: FormState, formData: FormData) => {
+  const [state, action, pending] = useFormAction(async (prev: FormState, formData: FormData) => {
     const next = await disqualifyTeam(prev, formData);
     if (next.status === "success") {
       if (next.message) toast.success(t(next.message));
       setOpen(false);
     }
     return next;
-  }, initialFormState);
+  });
   const lift = useConfirmAction();
   const errors = state.fieldErrors ?? {};
 
@@ -84,7 +85,7 @@ export function DisqualificationForm({ registrationId, disqualifiedAt, reason }:
         {t("admin.detail.disqualify")}
       </AlertDialogTrigger>
       <AlertDialogContent>
-        <form action={action} className="space-y-4">
+        <form action={action} onReset={keepInputOnError(state)} className="space-y-4">
           <input type="hidden" name="registrationId" value={registrationId} />
           <AlertDialogHeader>
             <AlertDialogTitle>{t("admin.detail.disqualifyTitle")}</AlertDialogTitle>

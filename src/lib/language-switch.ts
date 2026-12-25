@@ -1,3 +1,4 @@
+import { currentHashId } from "@/lib/hash-id";
 import { HOME_SECTION_IDS } from "@/lib/home-sections";
 import { stripLocale } from "@/lib/i18n/config";
 import type { Locale } from "@/types/i18n";
@@ -36,7 +37,7 @@ export function captureLanguagePosition(from: Locale): Omit<LanguageSwitchPositi
       }
     }
   }
-  const hashId = decodeURIComponent(window.location.hash.slice(1));
+  const hashId = currentHashId();
   const hash = onHome ? (SECTIONS.find((key) => HOME_SECTION_IDS[from][key] === hashId) ?? null) : null;
   return { section, offset, ratio: window.scrollY / scrollRange(), hash };
 }

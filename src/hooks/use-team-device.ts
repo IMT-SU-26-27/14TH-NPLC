@@ -26,8 +26,8 @@ const UNKNOWN: TeamDeviceState = {
 };
 
 // This browser's hold on its team. state is null until the first answer; a failed check keeps the last state, so a
-// network hiccup never locks a device out.
-export function useTeamDevice(competitionId: string) {
+// network hiccup never locks a device out. Not enabled: no check-in, so the page neither takes nor keeps the team.
+export function useTeamDevice(competitionId: string, enabled: boolean) {
   const [state, setState] = useState<TeamDeviceState | null>(null);
   const [movedAway, setMovedAway] = useState(false);
   const statusRef = useRef<TeamDeviceStatus | null>(null);
@@ -52,6 +52,7 @@ export function useTeamDevice(competitionId: string) {
   );
 
   useEffect(() => {
+    if (!enabled) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
 
@@ -74,7 +75,7 @@ export function useTeamDevice(competitionId: string) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [sync]);
+  }, [sync, enabled]);
 
   const request = useCallback(() => sync(true), [sync]);
 

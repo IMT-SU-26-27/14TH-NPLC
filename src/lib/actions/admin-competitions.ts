@@ -3,7 +3,7 @@
 import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/data/auth";
+import { isAdmin, NOT_ADMIN } from "@/lib/data/auth";
 import { COMPETITIONS_TAG } from "@/lib/data/competitions";
 import { deleteAsset, QRIS_FOLDER, signUpload, uploadErrorKey, verifyUpload } from "@/lib/cloudinary/server";
 import { QRIS_FORMATS_ALLOWED, QRIS_MAX_BYTES } from "@/lib/upload-limits";
@@ -15,16 +15,11 @@ import type { ActionResult, FormState } from "@/types";
 import type { CloudinaryUploadSignature } from "@/types/cloudinary";
 import type { QrisInput } from "@/types/admin";
 
-async function isAdmin() {
-  return (await getCurrentUser())?.role === "admin";
-}
-
-const NOT_ADMIN = "errors.adminOnly";
-
 export async function saveCompetition(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!(await isAdmin())) return errorState(NOT_ADMIN);
   const parsed = competitionSchema.safeParse({
     id: formData.get("id") || undefined,
+    updatedAt: formData.get("updatedAt") ?? "",
     name: formData.get("name"),
     slug: formData.get("slug"),
     type: formData.get("type"),
@@ -62,16 +57,21 @@ export async function saveCompetition(_prev: FormState, formData: FormData): Pro
 
   const supabase = await createSupabaseServerClient();
   const { data, error } = c.id
-    ? await supabase.from("competitions").update(row).eq("id", c.id).select("id, type").single()
-    : await supabase.from("competitions").insert(row).select("id, type").single();
+    ? await supabase.from("competitions").update(row).eq("id", c.id).eq("updated_at", c.updatedAt).select("id, type").maybeSingle()
+    : await supabase.from("competitions").insert(row).select("id, type").maybeSingle();
   if (error) return errorState(databaseErrorMessage(error));
+  // Not refreshed: what this admin typed stays on screen to copy.
+  if (!data) return errorState("errors.changedElsewhere");
+  updateTag(COMPETITIONS_TAG);
 
   // Every CP competition needs a session row for the admin's start/stop control.
   if (data.type === "competitive_programming") {
-    await supabase.from("cp_sessions").upsert({ competition_id: data.id }, { onConflict: "competition_id", ignoreDuplicates: true });
+    const { error: sessionError } = await supabase
+      .from("cp_sessions")
+      .upsert({ competition_id: data.id }, { onConflict: "competition_id", ignoreDuplicates: true });
+    if (sessionError) return errorState(databaseErrorMessage(sessionError));
   }
 
-  updateTag(COMPETITIONS_TAG);
   redirect(localePath(await getRequestLocale(), "/admin/competitions"));
 }
 
@@ -83,7 +83,9 @@ export async function deleteCompetition(competitionId: string): Promise<ActionRe
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.from("competitions").delete().eq("id", id.data).select("qris_public_id");
   if (error) {
-    if (error.code === "23503") return { ok: false, message: "admin.competitions.hasRegistrations" };
+    if (error.code === "23503") {
+      return { ok: false, message: error.message.includes("rally_posts") ? "admin.competitions.hasPosts" : "admin.competitions.hasRegistrations" };
+    }
     return { ok: false, message: databaseErrorMessage(error) };
   }
   if (data?.[0]?.qris_public_id) await deleteAsset(data[0].qris_public_id, "upload");
@@ -97,6 +99,7 @@ export async function savePaymentSettings(_prev: FormState, formData: FormData):
   if (!(await isAdmin())) return errorState(NOT_ADMIN);
   const parsed = paymentSettingsSchema.safeParse({
     competitionId: formData.get("competitionId"),
+    updatedAt: formData.get("updatedAt"),
     paymentMethod: formData.get("paymentMethod"),
     bankAccountNumber: formData.get("bankAccountNumber") ?? "",
     bankAccountHolder: formData.get("bankAccountHolder") ?? "",
@@ -106,18 +109,21 @@ export async function savePaymentSettings(_prev: FormState, formData: FormData):
   const isBank = p.paymentMethod === "bank_transfer";
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("competitions")
     .update({
       payment_method: p.paymentMethod,
       // Keep the saved account when switching to QRIS, so switching back doesn't lose it.
       ...(isBank ? { bank_account_number: p.bankAccountNumber, bank_account_holder: p.bankAccountHolder } : {}),
     })
-    .eq("id", p.competitionId);
+    .eq("id", p.competitionId)
+    .eq("updated_at", p.updatedAt)
+    .select("id");
   if (error) return errorState(databaseErrorMessage(error));
 
   updateTag(COMPETITIONS_TAG);
   refresh();
+  if (saved.length === 0) return errorState("errors.changedElsewhereLoaded");
   return successState("admin.payment.saved");
 }
 

@@ -29,6 +29,11 @@ export type TablePaginationProps = {
   onSelect?: (page: number) => void;
 };
 
+export type BlurredLeaderboardProps = {
+  // Rank, team, then the number columns; from the fifth on they are hidden on phones.
+  headers: string[];
+};
+
 // Decorative unless `alt` is given. Shown from md up only.
 export type PageBandMascot = {
   src: string;

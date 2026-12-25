@@ -5,6 +5,7 @@ const points = z.coerce.number().int("validation.rallyPoints").min(0, "validatio
 
 export const rallyPostSchema = z.object({
   id: z.uuid().optional(),
+  updatedAt: z.string(),
   name: z.string().trim().min(2, "validation.rallyPostName").max(80, "validation.rallyPostName"),
   kind: z.enum(["physical", "digital"]),
   location: z
@@ -59,7 +60,6 @@ export const rallyFiltersSchema = z.object({
     .string()
     .trim()
     .max(100)
-    .transform((v) => v.replace(/[,()%*\\]/g, " ").trim())
     .catch(""),
   post: z.uuid().optional().catch(undefined),
   team: z.uuid().optional().catch(undefined),

@@ -7,6 +7,7 @@ import { useI18n } from "@/hooks/use-i18n";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import type { ActionResult } from "@/types";
 import type { SingleDeviceSwitchProps } from "@/types/team-device";
 
 // The emergency switch for the one-device rule, in case it gets in the way on contest day.
@@ -16,7 +17,7 @@ export function SingleDeviceSwitch({ competitionId, enabled }: SingleDeviceSwitc
 
   const change = (checked: boolean) =>
     startTransition(async () => {
-      const result = await setSingleDevice(competitionId, checked);
+      const result = await setSingleDevice(competitionId, checked).catch((): ActionResult => ({ ok: false, message: "errors.generic" }));
       if (result.ok) toast.success(t(result.message ?? "admin.devices.turnedOn"));
       else toast.error(t(result.message));
     });

@@ -3,6 +3,7 @@
 import { PencilIcon, Trash2Icon } from "lucide-react";
 import { correctRallyResult, deleteRallyResult } from "@/lib/actions/admin-rally";
 import { useDialogFormAction } from "@/hooks/use-dialog-form-action";
+import { keepInputOnError } from "@/lib/keep-input";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,7 @@ export function RallyResultActions({ result }: RallyResultActionsProps) {
           <PencilIcon />
         </DialogTrigger>
         <DialogContent>
-          <form action={correct.action}>
+          <form action={correct.action} onReset={keepInputOnError(correct.state)}>
             <input type="hidden" name="resultId" value={result.id} />
             <DialogHeader>
               <DialogTitle>{t("rally.results.correct")}</DialogTitle>
@@ -84,7 +85,7 @@ export function RallyResultActions({ result }: RallyResultActionsProps) {
           <Trash2Icon />
         </DialogTrigger>
         <DialogContent>
-          <form action={remove.action}>
+          <form action={remove.action} onReset={keepInputOnError(remove.state)}>
             <input type="hidden" name="resultId" value={result.id} />
             <DialogHeader>
               <DialogTitle>{t("rally.results.delete")}</DialogTitle>

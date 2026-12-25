@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { OctagonXIcon } from "lucide-react";
 import { saveCompetition } from "@/lib/actions/admin-competitions";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
 import { toWibInputValue } from "@/lib/format";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { CompetitionFormProps } from "@/types/admin";
 
 export function CompetitionForm({ competition }: CompetitionFormProps) {
-  const [state, action, pending] = useActionState(saveCompetition, initialFormState);
+  const [state, action, pending] = useFormAction(saveCompetition);
   const { t, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
   const typeItems = (["competitive_programming", "logic"] as const).map((value) => ({
@@ -26,8 +26,9 @@ export function CompetitionForm({ competition }: CompetitionFormProps) {
   }));
 
   return (
-    <form action={action}>
+    <form action={action} onReset={keepInputOnError(state)}>
       {competition && <input type="hidden" name="id" value={competition.id} />}
+      {competition && <input type="hidden" name="updatedAt" value={competition.updated_at} />}
       <FieldGroup>
         <div className="grid gap-6 sm:grid-cols-2">
           <Field data-invalid={!!errors.name}>

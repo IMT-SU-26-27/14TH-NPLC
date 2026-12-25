@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { publicEnv } from "@/lib/env";
 import { authCookieOptions } from "@/lib/supabase/cookie-options";
+import { retryFetch } from "@/lib/supabase/retry-fetch";
 import type { Database } from "@/types/database";
 
 export async function createSupabaseServerClient() {
@@ -17,6 +18,7 @@ export async function createSupabaseServerClient() {
     publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       cookieOptions: authCookieOptions,
+      global: { fetch: retryFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();
