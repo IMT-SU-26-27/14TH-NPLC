@@ -198,6 +198,12 @@ Bagian ini kebalikannya: sistem **sudah** mengikuti keputusan baru, tapi guidebo
 - **Kenapa tidak sekarang:** Waktu lebih dibutuhkan untuk alur lomba.
 - **Tahun depan:** Bereskan bersamaan dengan perubahan lain di halaman admin.
 
+### C14. Bagian Nusantara War yang ditunda
+
+- **Cerita:** Per 25 Desember 2026 semua layar Nusantara War sudah dibuat mengikuti aturan v3. Tiga hal ditunda karena menunggu Divisi Event: item 3 level, pos wajib, dan gambar peta Indonesia. Layar wilayah memakai daftar 150 wilayah per pulau.
+- **Kenapa tidak sekarang:** Kapasitas pos wajib bisa mengubah cara kerja pos, jadi lebih aman menunggu keputusan daripada membuatnya dua kali.
+- **Tahun depan:** Putuskan ketiganya bersamaan dengan aturan, dan siapkan gambar peta dengan kode wilayah yang sama dengan database.
+
 ## Checklist sebelum guidebook tahun depan dipublish
 
 - [ ] Versi compiler, standar C++, dan perintah compile sudah dites di server lomba
