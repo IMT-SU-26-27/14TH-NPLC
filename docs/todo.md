@@ -6,16 +6,16 @@
 - `[ ]` = belum ada, atau baru sebagian. Bagian yang sudah ada disebut di kalimatnya.
 - Setiap PR yang menyelesaikan sebuah item ikut mencentangnya di sini.
 
-Terakhir dicocokkan dengan kode: 25 Desember 2026, `staging` `37d76e4` dan branch Nusantara War `2a5f0b0`.
+Terakhir dicocokkan dengan kode: 25 Desember 2026, `staging` `0c33c19` dan branch Nusantara War `2c852cd`.
 Perbaikan yang sengaja ditunda ke tahun depan ada di [catatan-perbaikan.md](catatan-perbaikan.md), bukan di sini.
 
 ## 1. Nusantara War (Rally, Kategori 2)
 
-Target: siap 8 Januari 2027, stress test 12 Januari 2027. Kodenya ada di draft PR #155 (branch `feature/nusantara-war`), **belum di `staging`**. Tanda `[x]` di bagian 1.1 dan 1.2 berarti sudah ada di branch itu.
+Target: siap 8 Januari 2027, stress test 12 Januari 2027. Kodenya ada di draft PR #155 (branch `feature/nusantara-war`), **belum di `staging`**. Tanda `[x]` di bagian 1.1, 1.2, dan 1.4 berarti sudah ada di branch itu.
 
 ### 1.1 Mesin game (di database)
 
-Semua ada di `supabase/migrations/20261223100000_nusantara_war.sql` dan lolos `supabase/tests/nusantara-war.sql`. Jangan menghitung ulang aturan ini di layar; cukup panggil fungsinya.
+Semua ada di `supabase/migrations/20261226100000_nusantara_war.sql` dan lolos `supabase/tests/nusantara-war.sql`. Jangan menghitung ulang aturan ini di layar; cukup panggil fungsinya. Migration ini sudah jalan di DEV, jadi perubahan berikutnya masuk file migration baru.
 
 - [x] Ronde dan jam: mulai, jeda, lanjut, konversi, reset (`nw_start_round`, `nw_pause_round`, `nw_resume_round`, `nw_convert_round`, `nw_reset_game`)
 - [x] Tim, kode T01, modal awal (`nw_setup_teams`)
@@ -28,25 +28,24 @@ Semua ada di `supabase/migrations/20261223100000_nusantara_war.sql` dan lolos `s
 - [x] Event terjadwal dan langsung (`nw_schedule_event`, `nw_run_event`, `nw_cancel_event`, `nw_stop_event`)
 - [x] Data halaman tim: stat, posisi di pos, berita, 30 notifikasi terakhir (`nw_my_team`)
 - [x] Data monitor: leaderboard, harga, ticker event, pemilik wilayah (`nw_monitor`)
-- [ ] Freeze leaderboard 15 menit terakhir di `nw_monitor`. Rally lama sudah punya, lihat 1.3
-- [ ] Daftar item untuk peserta (`nw_booth_catalog` hanya untuk panitia)
-- [ ] Daftar pemilik wilayah untuk peserta, tanpa HP dan shield
-- [ ] Notifikasi ke tim untuk event dan ronde, serta tanda sudah dibaca
+- [x] Leaderboard ditutup 15 menit sebelum ronde terakhir selesai, dan bisa dibuka atau ditutup admin (`freeze_min`, `nw_set_leaderboard`)
+- [x] Daftar item dan pemilik wilayah untuk peserta, tanpa HP dan shield tim lain (`nw_world`)
+- [x] Notifikasi ke tim untuk event dan ronde, serta tanda sudah dibaca
 - [ ] Item 3 level per jenis dan booth per jenis. Sekarang 7 item dan satu booth item. **Menunggu Event**
 - [ ] Pos wajib dan kapasitasnya. **Menunggu Event dan dosen**
 
 ### 1.2 Layar
 
 - [x] Admin: ronde, tim, kartu QR, booth, pengaturan angka, reset (`src/features/nusantara-war/components/`)
-- [ ] Admin: event, berita, item, harga investasi, penyesuaian, persetujuan koreksi. Fungsi dan hak aksesnya sudah ada, layarnya belum
-- [ ] Admin: hadiah, peluang drop, dan cara main per pos. Kolomnya sudah ada di `rally_posts`, form posnya belum
-- [ ] Layar pos LO. Scan QR dan alur layarnya sudah ada di Rally lama; yang baru: 2 slot, Surrender, dan hadiah uang
-- [ ] Layar booth: Wilayah, Investasi, Berita, Attack, Defense. Pilih tim memakai scan QR yang sudah ada
-- [ ] Layar booth Item. **Menunggu daftar item**
-- [ ] HP peserta: stat, wilayah, item, berita, notifikasi, QR. **Menunggu desain disetujui dosen**
-- [ ] Monitor: leaderboard dan grafik harga. Tabel ter-blur dan pola layar besar sudah ada
+- [x] Admin: event, berita, item, harga investasi, penyesuaian, persetujuan koreksi
+- [x] Admin: hadiah, peluang drop, dan cara main per pos, di form pos `/admin/rally`
+- [x] Layar pos LO: 2 slot, main sendiri atau lawan tim lain, Surrender, hadiah uang
+- [x] Layar booth: Wilayah, Item, Investasi, Berita, Attack, Defense
+- [x] HP peserta: stat, wilayah, item, investasi, berita, notifikasi, QR
+- [ ] Desain HP peserta disetujui dosen
+- [x] Monitor: leaderboard, grafik harga, dan daftar 150 wilayah per pulau
 - [ ] Peta 150 wilayah. **Menunggu gambar peta**
-- [ ] Update langsung di HP peserta dan monitor tanpa polling. **Menunggu keputusan Tech**
+- [x] Update langsung di HP peserta dan monitor lewat Realtime, tanpa polling
 
 ### 1.3 Sudah ada di `staging`, pakai ulang
 
@@ -61,13 +60,15 @@ Semua ada di `supabase/migrations/20261223100000_nusantara_war.sql` dan lolos `s
 | Layar besar 1920 × 1080 dengan halaman bergantian | [contest-display.tsx](../src/features/cp/components/contest-display.tsx), [use-rotating-page.ts](../src/hooks/use-rotating-page.ts) |
 | Channel Realtime | [realtime.ts](../src/lib/supabase/realtime.ts) |
 
-Catatan: QR tim di dasbor hanya tampil saat sesi Rally lama dibuka ([session-visibility.ts](../src/lib/rally/session-visibility.ts)). Aturan ini perlu diikutkan ke ronde Nusantara War.
+Catatan: QR tim di dasbor hanya tampil saat sesi Rally lama dibuka ([session-visibility.ts](../src/lib/rally/session-visibility.ts)). Halaman `/nusantara-war` menampilkan QR-nya sendiri.
 
 ### 1.4 Sebelum dipakai
 
-- [ ] Gabungkan `staging` ke branch (conflict di `docs/database.md`)
-- [ ] Migration ke DEV setelah aturan disetujui
-- [ ] Tes dengan 50 tim dan semua layar terbuka. Mesin game baru dites dengan 30 tim
+- [x] Gabungkan `staging` ke branch
+- [x] Migration ke DEV (25 Desember 2026)
+- [x] Uji beban 50 tim × 3 HP, 25 booth, dan 2 layar besar di laptop: tanpa error (`pnpm load:nw`)
+- [ ] Uji beban yang sama di server yang dipakai saat lomba
+- [ ] Screenshot tiap layar di PR #155, lalu merge ke `staging`
 - [ ] Satu device per tim untuk halaman Rally. Untuk CP sudah ada, lihat 3.2
 - [ ] Scan QR di iPhone Safari dan di ruangan redup
 
@@ -153,6 +154,7 @@ Spesifikasinya di [serah-terima-lomba-cp.md](design/serah-terima-lomba-cp.md).
 ## 5. Rilis dan server
 
 - [ ] Rilis `staging` ke production: persetujuan Koor SU Tech, backup baru, migration dulu, tidak ada lomba yang berjalan
-- [ ] PR #168, situs khusus lomba: selesaikan conflict dan putuskan dipakai atau tidak
+- [x] Situs khusus lomba untuk CP (PR #168)
+- [ ] Build ulang situs lomba dari `staging` terbaru, lalu coba login sebagai peserta di sana
 - [ ] Tes 3 container (web, CP, Rally) dengan Supabase terpisah
 - [ ] Salinan backup database di luar server
