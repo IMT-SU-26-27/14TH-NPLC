@@ -113,6 +113,8 @@ async function removeSeed() {
       await must("delete Rally results", db.from("rally_results").delete().in("registration_id", ids));
     }
     await must("delete teams", db.from("registrations").delete().eq("competition_id", competition.id));
+    // Order verified by Grevi on a local database: posts (their LO assignments go with them) before the competition.
+    await must("delete posts", db.from("rally_posts").delete().eq("competition_id", competition.id));
     await must("delete competition", db.from("competitions").delete().eq("id", competition.id));
   }
   let removed = 0;
