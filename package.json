@@ -12,7 +12,9 @@
     "seed:cp": "node --env-file=.env.local scripts/seed-cp-contest.mjs",
     "load:cp": "node --env-file=.env.local scripts/cp-load-test.mjs",
     "load:nw": "node --env-file=.env.local scripts/nw-load-test.mjs",
-    "db:types": "docker exec supabase-meta node -e \"fetch('http://localhost:8080/generators/typescript?included_schemas=public&detect_one_to_one_relationships=true').then(r => r.text()).then(t => process.stdout.write(t))\" > src/types/database.ts"
+    "db:types": "docker exec supabase-meta node -e \"fetch('http://localhost:8080/generators/typescript?included_schemas=public&detect_one_to_one_relationships=true').then(r => r.text()).then(t => process.stdout.write(t))\" > src/types/database.ts",
+    "load:all": "bash scripts/load-test-all.sh",
+    "seed:load": "node --env-file=.env.local scripts/seed-load-test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

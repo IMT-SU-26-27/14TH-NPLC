@@ -48,3 +48,6 @@ next-env.d.ts
 .impeccable
 # impeccable review screenshots (regenerated per review)
 .impeccable/review/
+
+# Raw data of scripts/load-test-all.sh (the report in docs/load-test/ is committed)
+/load-test-runs/

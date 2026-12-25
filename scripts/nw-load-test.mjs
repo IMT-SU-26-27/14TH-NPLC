@@ -3,7 +3,9 @@
 //   pnpm load:nw --base http://localhost:3000 --confirm http://localhost:3000 \
 //     [--teams 50] [--phones 3] [--stations 25] [--every 8] [--seconds 60] [--out nw-load.json]
 //
-// It really plays: booths buy, sell and attack, and one event pays every team. Use a test database whose round is
+// It really plays: booths use every feature (items, team and region attacks, regions, shield, heal, investment, news,
+// post claim + save, classic Rally results), phones watch the Rally leaderboard, and one event pays every team.
+// scripts/seed-load-test.mjs prepares such a database; scripts/load-test-all.sh runs everything in one go. Use a test database whose round is
 // running, and reset the game afterwards. It refuses production.
 //
 // Needs NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (.env.local) and NW_LOAD_PASSWORD, the password of
@@ -143,6 +145,20 @@ if (monitorError) fail(monitorError.message);
 if (monitor.clock.status !== "running") fail("Start a round first (Admin → Rally Games → Nusantara War).");
 const { data: catalog } = await lo.db.rpc("nw_booth_catalog", { p_booth: "item" });
 const weapon = catalog.items.find((i) => i.kind === "attack");
+const shieldItem = catalog.items.find((i) => i.kind === "shield");
+const healItem = catalog.items.find((i) => i.kind === "heal");
+const { data: investment } = await lo.db.rpc("nw_booth_catalog", { p_booth: "investment" });
+const assets = investment?.assets ?? [];
+// Posts of the Rally competition the game belongs to, all assigned to nw-lo by scripts/seed-load-test.mjs.
+const { data: game } = await admin.db.from("nw_game").select("competition_id").eq("id", 1).single();
+const { data: posts } = game ? await lo.db.from("rally_posts").select("id").eq("competition_id", game.competition_id) : { data: [] };
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+const key = () => crypto.randomUUID();
+const codeOf = new Map();
+{
+  const { data: attackCatalog } = await lo.db.rpc("nw_booth_catalog", { p_booth: "attack" });
+  for (const t of attackCatalog?.teams ?? []) codeOf.set(t.registration_id, t.code);
+}
 
 out(`Opening ${teamCount * phonesPerTeam} phones and 2 big screens`);
 let eventAt = 0;
@@ -169,25 +185,85 @@ for (const path of ["/admin/rally/nusantara-war/monitor", "/admin/rally/nusantar
 
 out(`Playing for ${seconds} s: ${stationCount} booths, one action every ${everySeconds} s each`);
 const endAt = performance.now() + seconds * 1000;
+// Every booth and post of the game, weighted roughly like a real round. Refusals by the rules ("nw:..." such as no
+// money or region taken) are served requests, not errors.
+// The rules saying no (a team already scored at a post, a cancelled result) are answers, not failures.
+const RULE_REFUSALS = ["This team already has a result at this post", "This result was already cancelled"];
+const isRuleRefusal = (message) => message.startsWith("nw:") || RULE_REFUSALS.includes(message);
+async function timed(kind, promise) {
+  const started = performance.now();
+  const { data, error } = await promise;
+  note(kind, performance.now() - started);
+  if (error && !isRuleRefusal(error.message)) noteError(kind, error.message);
+  return { data, error };
+}
+const ACTIONS = [
+  [20, "item buy/sell", (team) => lo.db.rpc("nw_item_trade", { p_key: key(), p_registration_id: team.id, p_item_id: pick([weapon, shieldItem, healItem].filter(Boolean)).id, p_qty: Math.random() < 0.7 ? 1 : -1 })],
+  [12, "attack team", (team, target) => lo.db.rpc("nw_attack_team", { p_key: key(), p_registration_id: team.id, p_target_id: target.id, p_items: { [weapon.id]: 1 } })],
+  [12, "region buy/sell", async (team) => {
+    const { data } = await lo.db.rpc("nw_booth_catalog", { p_booth: "region" });
+    const owned = (data?.regions ?? []).filter((r) => r.owner_id === team.id);
+    if (owned.length && Math.random() < 0.3) return lo.db.rpc("nw_region_sell", { p_key: key(), p_registration_id: team.id, p_region_id: pick(owned).id });
+    const free = (data?.regions ?? []).filter((r) => !r.owner_id);
+    return free.length ? lo.db.rpc("nw_region_buy", { p_key: key(), p_registration_id: team.id, p_region_id: pick(free).id }) : { data: null, error: null };
+  }],
+  [8, "attack region", async (team) => {
+    const { data } = await lo.db.rpc("nw_booth_catalog", { p_booth: "attack" });
+    const theirs = (data?.regions ?? []).filter((r) => r.owner_id && r.owner_id !== team.id);
+    if (!theirs.length) return { data: null, error: null };
+    const region = pick(theirs);
+    return lo.db.rpc("nw_attack_region", { p_key: key(), p_registration_id: team.id, p_region_id: region.id, p_expected_owner_id: region.owner_id, p_items: { [weapon.id]: 1 } });
+  }],
+  [8, "shield", (team) => (shieldItem ? lo.db.rpc("nw_shield", { p_key: key(), p_registration_id: team.id, p_items: { [shieldItem.id]: 1 } }) : { data: null, error: null })],
+  [8, "heal", (team) => (healItem ? lo.db.rpc("nw_heal", { p_key: key(), p_registration_id: team.id, p_item_id: healItem.id }) : { data: null, error: null })],
+  [8, "investment", async (team) => {
+    if (!assets.length) return { data: null, error: null };
+    const { data } = await lo.db.rpc("nw_booth_catalog", { p_booth: "investment" });
+    const asset = pick(data?.assets ?? assets);
+    return lo.db.rpc("nw_asset_trade", { p_key: key(), p_registration_id: team.id, p_asset_id: asset.id, p_units: Math.random() < 0.6 ? 1 : -1, p_expected_price: asset.trade_price });
+  }],
+  [4, "news", (team) => lo.db.rpc("nw_news_buy", { p_key: key(), p_registration_id: team.id })],
+  [12, "post claim+save", async (team, target) => {
+    if (!posts?.length || team === target) return { data: null, error: null };
+    const post = pick(posts);
+    const a = await lo.db.rpc("nw_pos_claim", { p_post_id: post.id, p_code: codeOf.get(team.id) });
+    if (a.error) return a;
+    const b = await lo.db.rpc("nw_pos_claim", { p_post_id: post.id, p_code: codeOf.get(target.id) });
+    if (b.error) {
+      await lo.db.rpc("nw_pos_release", { p_post_id: post.id, p_registration_id: team.id });
+      return b;
+    }
+    return lo.db.rpc("nw_pos_save", { p_key: key(), p_post_id: post.id, p_outcomes: { [team.id]: "win", [target.id]: "lose" } });
+  }],
+  [8, "classic rally record", (team) => (posts?.length
+    ? lo.db.rpc("rally_record_result", { p_post_id: pick(posts).id, p_registration_id: team.id, p_outcome: "win", p_client_request_id: key() })
+    : { data: null, error: null })],
+];
+const totalWeight = ACTIONS.reduce((sum, [w]) => sum + w, 0);
+function chooseAction() {
+  let r = Math.random() * totalWeight;
+  for (const action of ACTIONS) if ((r -= action[0]) < 0) return action;
+  return ACTIONS[0];
+}
 async function station() {
   await sleep(Math.random() * everySeconds * 1000);
   while (performance.now() < endAt) {
-    const team = teams[Math.floor(Math.random() * teams.length)];
-    const target = teams[Math.floor(Math.random() * teams.length)];
-    const qty = Math.random() < 0.6 ? 1 : -1;
-    const [name, params] =
-      Math.random() < 0.2 && target !== team
-        ? ["nw_attack_team", { p_key: crypto.randomUUID(), p_registration_id: team.id, p_target_id: target.id, p_items: { [weapon.id]: 1 } }]
-        : ["nw_item_trade", { p_key: crypto.randomUUID(), p_registration_id: team.id, p_item_id: weapon.id, p_qty: qty }];
-    const started = performance.now();
-    const { error } = await lo.db.rpc(name, params);
-    note("booth action", performance.now() - started);
-    // Refused by the rules (nothing to sell, no weapon, no money) is still a served request.
-    if (error && !error.message.startsWith("nw:")) noteError("booth action", error.message);
+    const team = pick(teams);
+    let target = pick(teams);
+    if (target === team) target = teams[(teams.indexOf(team) + 1) % teams.length];
+    const [, name, run] = chooseAction();
+    await timed(`booth: ${name}`, Promise.resolve().then(() => run(team, target)));
     await sleep(everySeconds * 1000 * (0.5 + Math.random()));
   }
 }
-const stations = Array.from({ length: stationCount }, station);
+// Participants watching the Rally leaderboard page, like phones left open on it.
+async function leaderboardViewer(team) {
+  while (performance.now() < endAt) {
+    await load("rally leaderboard", "/rally/leaderboard", team.cookie, true);
+    await sleep(15_000 * (0.5 + Math.random()));
+  }
+}
+const stations = [...Array.from({ length: stationCount }, station), ...teams.map(leaderboardViewer)];
 // The worst moment: one event that touches every team, so every phone loads again.
 await sleep(seconds * 500);
 eventAt = performance.now();
