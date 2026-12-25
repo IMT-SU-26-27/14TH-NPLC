@@ -18,7 +18,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
 import type { RallyLeaderboardTableProps } from "@/types/rally";
 
-export function RallyLeaderboardTable({ competitionId, initialRows, viewer, autoFreezeAt, highlightRegistrationId, ...page }: RallyLeaderboardTableProps) {
+export function RallyLeaderboardTable({
+  competitionId,
+  initialRows,
+  disqualifiedIds = [],
+  viewer,
+  autoFreezeAt,
+  highlightRegistrationId,
+  ...page
+}: RallyLeaderboardTableProps) {
   const { t, lang } = useI18n();
   const router = useRouter();
   const { refresh, cancel } = useSpreadRefresh();
@@ -27,7 +35,9 @@ export function RallyLeaderboardTable({ competitionId, initialRows, viewer, auto
   const [heard, setHeard] = useState<{ frozenAt: string | null; frozenAuto: boolean } | null>(null);
   const { frozenAt, frozenAuto } = heard?.frozenAt ? heard : page;
 
-  const { rows, changedId } = useRallyLeaderboardRealtime(competitionId, initialRows, viewer === "admin" || !frozenAt);
+  const { rows: scores, changedId } = useRallyLeaderboardRealtime(competitionId, initialRows, viewer === "admin" || !frozenAt);
+  // Filtered here, because Realtime sends an admin these teams' scores too.
+  const rows = scores.filter((row) => !disqualifiedIds.includes(row.registration_id));
 
   // A freeze or unfreeze changes which standings this viewer may read, so ask the server again. Participants closing the
   // board need nothing from the server: 150 phones hide it at once without a single request.
@@ -114,7 +124,7 @@ export function RallyLeaderboardTable({ competitionId, initialRows, viewer, auto
                 className={cn(row.registration_id === changedId && "animate-in fade-in-0 duration-700")}
               >
                 <TableCell className="font-medium tabular-nums">{i + 1}</TableCell>
-                <TableCell className="font-medium whitespace-normal">
+                <TableCell className="font-medium wrap-anywhere whitespace-normal">
                   {row.team_name}
                   {row.registration_id === highlightRegistrationId && (
                     <Badge variant="outline" className="ml-2">

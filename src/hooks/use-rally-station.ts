@@ -22,6 +22,13 @@ export function useRallyStation(postId: string) {
     setView({ step: "scan" });
   }
 
+  // The answer to an earlier undo was lost: the result is gone, so the LO starts again with this team.
+  function alreadyUndone(message: string) {
+    if (message !== "rally.errors.alreadyCancelled") return false;
+    setView({ step: "scan" });
+    return true;
+  }
+
   function lookUp(code: string) {
     if (view.step !== "scan") return;
     feedbackRead();
@@ -78,7 +85,7 @@ export function useRallyStation(postId: string) {
           setView({ step: "team", team: { ...current.team, result_id: null, outcome: null, points: null, recorded_at: null, undo_until: null }, requestId: crypto.randomUUID(), saving: null });
         } else {
           fail(undone.message);
-          setView(current);
+          if (!alreadyUndone(undone.message)) setView(current);
         }
       } catch {
         fail("rally.lo.connectionError");
@@ -101,7 +108,10 @@ export function useRallyStation(postId: string) {
               ? { ...now, team: { ...now.team, result_id: null, outcome: null, points: null, recorded_at: null, undo_until: null }, requestId: crypto.randomUUID() }
               : now,
           );
-        } else fail(undone.message);
+        } else {
+          fail(undone.message);
+          alreadyUndone(undone.message);
+        }
       } catch {
         fail("rally.lo.connectionError");
       }

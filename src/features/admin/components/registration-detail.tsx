@@ -49,7 +49,7 @@ export async function RegistrationDetail({ params }: AdminIdSectionProps) {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-semibold tracking-tight">{team.team_name}</h1>
+          <h1 className="font-heading text-2xl font-semibold tracking-tight wrap-anywhere">{team.team_name}</h1>
           <p className="text-muted-foreground">
             {team.competition.name} · {t("admin.detail.code")} <span className="font-mono">{team.referral_code}</span>
           </p>

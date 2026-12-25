@@ -16,7 +16,6 @@ export function RallyFiltersForm({ filters, posts, resetHref }: RallyFiltersForm
 
   return (
     <form method="get" className="grid gap-3 md:grid-cols-[1fr_16rem_auto] md:items-end">
-      {filters.team && <input type="hidden" name="team" value={filters.team} />}
       <Field>
         <FieldLabel htmlFor="q">{t("rally.results.searchTeam")}</FieldLabel>
         <Input id="q" name="q" className="bg-card" defaultValue={filters.q} />

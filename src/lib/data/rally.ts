@@ -156,6 +156,13 @@ export async function getRallySession(competitionId: string): Promise<RallySessi
 }
 
 // RLS: admins always, participants only while not frozen.
+// The admin's board hides these teams, as the participants' board does (RLS).
+export async function getRallyDisqualifiedIds(competitionId: string): Promise<string[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.from("registrations").select("id").eq("competition_id", competitionId).not("disqualified_at", "is", null).throwOnError();
+  return data.map((r) => r.id);
+}
+
 export async function getRallyLeaderboard(competitionId: string): Promise<RallyScore[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase

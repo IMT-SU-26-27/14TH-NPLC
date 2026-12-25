@@ -59,6 +59,13 @@ export async function saveRallyPost(_prev: FormState, formData: FormData): Promi
   };
 
   const supabase = await createSupabaseServerClient();
+  // Checked before the post is written: an LO account deleted since the page opened would leave it half saved.
+  if (p.loIds.length > 0) {
+    const { count, error } = await supabase.from("profiles").select("id", { count: "exact", head: true }).in("id", p.loIds).eq("role", "lo");
+    if (error) return errorState(databaseErrorMessage(error));
+    if (count !== p.loIds.length) return errorState("errors.changedElsewhere");
+  }
+
   let postId = p.id;
   if (postId) {
     const { data, error } = await supabase.from("rally_posts").update(row).eq("id", postId).eq("updated_at", p.updatedAt).select("id");
@@ -155,10 +162,11 @@ export async function setRallySessionStatus(competitionId: string, status: strin
   if (!parsed.success) return { ok: false, message: "errors.invalidRequest" };
 
   const supabase = await createSupabaseServerClient();
-  // Back to "not open" is a new run, as in setContestStatus: a rehearsal's freeze must not carry over to the contest.
+  // Back to "not open" is a new run, as in setContestStatus: a rehearsal's freeze and
+  // end time must not carry over to the contest.
   const { error } = await supabase
     .from("rally_sessions")
-    .update({ status: parsed.data.status, ...(parsed.data.status === "not_open" && { leaderboard_frozen_at: null }) })
+    .update({ status: parsed.data.status, ...(parsed.data.status === "not_open" && { leaderboard_frozen_at: null, scheduled_end_at: null }) })
     .eq("competition_id", parsed.data.competitionId);
   if (error) return { ok: false, message: databaseErrorMessage(error) };
 
@@ -243,8 +251,12 @@ export async function deleteLoAccount(userId: string): Promise<ActionResult> {
   if (profile?.role !== "lo") return { ok: false, message: "errors.invalidRequest" };
 
   // Results keep who recorded them, so an LO with history stays. Remove them from their posts instead.
-  const { count } = await admin.from("rally_result_log").select("id", { count: "exact", head: true }).eq("actor_id", id.data);
-  if (count) return { ok: false, message: "rally.errors.loHasResults" };
+  const history = await Promise.all([
+    admin.from("rally_result_log").select("id", { count: "exact", head: true }).eq("actor_id", id.data),
+    admin.from("nw_actions").select("actor_id", { count: "exact", head: true }).eq("actor_id", id.data),
+  ]);
+  if (history.some(({ error }) => error)) return { ok: false, message: "errors.generic" };
+  if (history.some(({ count }) => count)) return { ok: false, message: "rally.errors.loHasResults" };
 
   const { error } = await admin.auth.admin.deleteUser(id.data);
   if (error) {
