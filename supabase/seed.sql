@@ -49,8 +49,8 @@ on conflict (slug) do update set
 
 -- 2. Timeline (shown on the homepage and in the dashboard's "What's next"). competition_type null = every competition.
 --    Matched by the Indonesian title: an existing row is updated, a missing one is added.
-create temporary table production_timeline on commit drop as
-select * from (values
+merge into public.timeline_events t
+using (values
   ('2026-11-10'::date, '2027-01-10'::date, 'Pendaftaran', 'Registration',
    'Daftarkan tim dan unggah bukti pembayaran.', 'Register your team and upload the payment proof.',
    null::public.competition_type),
@@ -63,22 +63,17 @@ select * from (values
   ('2027-01-29'::date, null::date, 'Final & Rally Games', 'Final & Rally Games',
    'Hari puncak NPLC XIV di Universitas Ciputra.', 'The NPLC XIV main day at Universitas Ciputra.',
    null::public.competition_type)
-) as e(starts_on, ends_on, title_id, title_en, description_id, description_en, competition_type);
-
-update public.timeline_events t set
+) as e(starts_on, ends_on, title_id, title_en, description_id, description_en, competition_type)
+on t.title_id = e.title_id
+when matched then update set
   starts_on = e.starts_on,
   ends_on = e.ends_on,
   title_en = e.title_en,
   description_id = e.description_id,
   description_en = e.description_en,
   competition_type = e.competition_type
-from production_timeline e
-where t.title_id = e.title_id;
-
-insert into public.timeline_events (starts_on, ends_on, title_id, title_en, description_id, description_en, competition_type)
-select e.starts_on, e.ends_on, e.title_id, e.title_en, e.description_id, e.description_en, e.competition_type
-from production_timeline e
-where not exists (select 1 from public.timeline_events t where t.title_id = e.title_id);
+when not matched then insert (starts_on, ends_on, title_id, title_en, description_id, description_en, competition_type)
+  values (e.starts_on, e.ends_on, e.title_id, e.title_en, e.description_id, e.description_en, e.competition_type);
 
 -- 3. CP contest session: scheduled for the preliminary round. The admin still starts it by hand.
 --    TODO (Event): confirm the start time and the duration (now 09:00 WIB, 2 hours).

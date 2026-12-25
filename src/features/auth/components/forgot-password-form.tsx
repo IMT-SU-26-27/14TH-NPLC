@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, MailCheckIcon, MailIcon, OctagonXIcon } from "lucide-react";
 import { requestPasswordReset } from "@/lib/actions/auth";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ const requiredMark = (
 );
 
 export function ForgotPasswordForm() {
-  const [state, action, pending] = useActionState(requestPasswordReset, initialFormState);
+  const [state, action, pending] = useFormAction(requestPasswordReset);
   const { t, href, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
 
@@ -40,7 +40,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form action={action}>
+    <form action={action} onReset={keepInputOnError(state)}>
       <FieldGroup>
         <Field data-invalid={!!errors.email}>
           <FieldLabel htmlFor="email" className={labelClass}>

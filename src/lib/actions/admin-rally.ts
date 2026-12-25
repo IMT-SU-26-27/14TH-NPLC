@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/data/auth";
+import { isAdmin, NOT_ADMIN } from "@/lib/data/auth";
 import { getRallyCompetition } from "@/lib/data/rally";
 import { databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
 import { localePath } from "@/lib/i18n/config";
@@ -21,16 +21,11 @@ import {
 } from "@/lib/validations/rally";
 import type { ActionResult, FormState } from "@/types";
 
-async function isAdmin() {
-  return (await getCurrentUser())?.role === "admin";
-}
-
-const NOT_ADMIN = "errors.adminOnly";
-
 export async function saveRallyPost(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!(await isAdmin())) return errorState(NOT_ADMIN);
   const parsed = rallyPostSchema.safeParse({
     id: formData.get("id") || undefined,
+    updatedAt: formData.get("updatedAt") ?? "",
     name: formData.get("name"),
     kind: formData.get("kind"),
     location: formData.get("location") ?? "",
@@ -58,8 +53,9 @@ export async function saveRallyPost(_prev: FormState, formData: FormData): Promi
   const supabase = await createSupabaseServerClient();
   let postId = p.id;
   if (postId) {
-    const { error } = await supabase.from("rally_posts").update(row).eq("id", postId);
+    const { data, error } = await supabase.from("rally_posts").update(row).eq("id", postId).eq("updated_at", p.updatedAt).select("id");
     if (error) return errorState(databaseErrorMessage(error));
+    if (data.length === 0) return errorState("errors.changedElsewhere");
   } else {
     const competition = await getRallyCompetition();
     if (!competition) return errorState("rally.admin.noCompetitionTitle");
@@ -151,7 +147,11 @@ export async function setRallySessionStatus(competitionId: string, status: strin
   if (!parsed.success) return { ok: false, message: "errors.invalidRequest" };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("rally_sessions").update({ status: parsed.data.status }).eq("competition_id", parsed.data.competitionId);
+  // Back to "not open" is a new run, as in setContestStatus: a rehearsal's freeze must not carry over to the contest.
+  const { error } = await supabase
+    .from("rally_sessions")
+    .update({ status: parsed.data.status, ...(parsed.data.status === "not_open" && { leaderboard_frozen_at: null }) })
+    .eq("competition_id", parsed.data.competitionId);
   if (error) return { ok: false, message: databaseErrorMessage(error) };
 
   refresh();
@@ -210,7 +210,8 @@ export async function createLoAccount(_prev: FormState, formData: FormData): Pro
   const { data, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { full_name: fullName } });
   if (error || !data.user) {
     if (error?.code === "email_exists") return { status: "error", fieldErrors: { email: [{ message: "rally.admin.loEmailTaken" }] } };
-    return errorState(error?.message ?? "errors.generic");
+    console.error("Could not create the LO account", error?.code);
+    return errorState("errors.generic");
   }
 
   const { error: roleError } = await admin.from("profiles").update({ role: "lo" }).eq("id", data.user.id);
@@ -238,7 +239,10 @@ export async function deleteLoAccount(userId: string): Promise<ActionResult> {
   if (count) return { ok: false, message: "rally.errors.loHasResults" };
 
   const { error } = await admin.auth.admin.deleteUser(id.data);
-  if (error) return { ok: false, message: error.message };
+  if (error) {
+    console.error("Could not delete the LO account", error.code, error.message);
+    return { ok: false, message: "errors.generic" };
+  }
 
   refresh();
   return { ok: true, data: undefined, message: "rally.admin.loDeleted" };

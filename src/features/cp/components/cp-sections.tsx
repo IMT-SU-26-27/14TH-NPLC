@@ -1,12 +1,17 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { CodeIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
-import { getContestContext, getCpTeamResult, getLeaderboard, getProblemView, getRecentSubmissions, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
+import { getContestContext, getCpSessionStatus, getCpTeamResult, getFinalistPicks, getLeaderboard, getProblemView, getRecentSubmissions, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
+import { localePath } from "@/lib/i18n/config";
 import { resolveLang } from "@/lib/i18n/server";
 import { uuidSchema } from "@/lib/validations/admin";
+import { finalistCutoff } from "@/lib/cp/finalist-cutoff";
+import { CP_FINALIST_COUNT } from "@/lib/validations/cp";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { CpContestRefresh } from "@/components/shared/cp-contest-refresh";
 import { ContestHeader } from "@/features/cp/components/contest-header";
+import { ContestShell } from "@/features/cp/components/contest-shell";
 import { DisqualifiedResult } from "@/features/cp/components/disqualified-result";
 import { QualificationResult } from "@/features/cp/components/qualification-result";
 import { ContestLiveGuard } from "@/features/cp/components/contest-live-guard";
@@ -14,6 +19,7 @@ import { LeaderboardTable } from "@/features/cp/components/leaderboard-table";
 import { ProblemList } from "@/features/cp/components/problem-list";
 import { ProblemStatement } from "@/features/cp/components/problem-statement";
 import { ProblemWorkspace } from "@/features/cp/components/problem-workspace";
+import { TeamStandingSummary } from "@/features/cp/components/team-standing-summary";
 import { WaitingRoom } from "@/features/cp/components/waiting-room";
 import type { CpProblemPageProps } from "@/types/cp";
 import type { LangProps } from "@/types/i18n";
@@ -37,24 +43,27 @@ async function loadContext(lang: LangProps["lang"]) {
   return { user, context, empty };
 }
 
+// Screen 3: the team's standing and the round's problems.
 export async function ContestHome({ lang }: LangProps) {
   const { user, context, empty } = await loadContext(lang);
-  if (!context) return empty;
-  const problems = await listContestProblems(context.competitionId, context.registrationId, context.session.round);
+  if (!context) return <ContestShell lang={lang} context={null} view="problems">{empty}</ContestShell>;
+  const viewer = user.role === "admin" ? "admin" : "participant";
+  const [problems, standing] = await Promise.all([
+    listContestProblems(context.competitionId, context.registrationId, context.session.round),
+    getTeamStanding(context, viewer),
+  ]);
   const t = getT(lang);
 
   return (
-    <div className="space-y-6">
-      <ContestHeader lang={lang} context={context} />
-      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} status={context.session.status} refreshAt={context.session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
-      <section className="space-y-3">
-        <div className="space-y-1">
-          <h2 className="font-heading text-lg font-semibold">{t("cp.problems")}</h2>
-          <p className="text-muted-foreground text-sm">{t("cp.problemsLead")}</p>
-        </div>
-        <ProblemList problems={problems} lang={lang} />
-      </section>
-    </div>
+    <ContestShell lang={lang} context={context} view="problems">
+      {viewer === "participant" && <ContestLiveGuard competitionId={context.competitionId} updatedAt={context.session.status === "live" ? context.session.updated_at : undefined} refreshAt={context.session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
+      <div className="space-y-1">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">{t("cp.contest.list.heading")}</h1>
+        <p className="text-muted-foreground max-w-3xl text-sm">{t("cp.problemsLead")}</p>
+      </div>
+      {standing && <TeamStandingSummary standing={standing} lang={lang} />}
+      <ProblemList problems={problems} lang={lang} />
+    </ContestShell>
   );
 }
 
@@ -65,6 +74,7 @@ export async function ContestWaiting({ lang }: LangProps) {
     <WaitingRoom
       competitionId={context.competitionId}
       status={context.session.status}
+      updatedAt={context.session.status === "live" ? undefined : context.session.updated_at}
       scheduledStartAt={context.session.scheduled_start_at}
       durationSeconds={context.session.duration_seconds}
       teamName={context.teamName}
@@ -74,39 +84,65 @@ export async function ContestWaiting({ lang }: LangProps) {
 
 // Results of the round for the participant's team: disqualified, or (once announced) whether it made the final.
 export async function ContestResult({ lang }: LangProps) {
-  const { user, empty } = await loadContext(lang);
+  const { user, context, empty } = await loadContext(lang);
   const result = user.role === "admin" ? null : await getCpTeamResult();
   if (result?.disqualifiedAt) {
     return <DisqualifiedResult lang={lang} teamName={result.teamName} disqualifiedAt={result.disqualifiedAt} reason={result.reason} />;
   }
-  if (result?.qualification) {
-    return <QualificationResult lang={lang} teamName={result.teamName} qualified={result.qualification === "qualified"} />;
-  }
-  return empty;
+  if (!result || !context) return empty;
+  // Nothing to show any more (announcement hidden, contest started again), or the final is on: the proxy knows where to.
+  const qualified = result.qualification === "qualified";
+  if (!result.qualification || (qualified && context.session.status === "live")) redirect(localePath(lang, "/cp"));
+  return (
+    <>
+      <CpContestRefresh competitionId={context.competitionId} updatedAt={context.session.updated_at} />
+      <QualificationResult lang={lang} teamName={result.teamName} qualified={qualified} />
+    </>
+  );
 }
 
+// Screen 5. Participants leave it when the contest ends (the proxy), so only admins see the final standings here.
 export async function ContestLeaderboard({ lang }: LangProps) {
   const { user, context, empty } = await loadContext(lang);
-  if (!context) return empty;
+  if (!context) return <ContestShell lang={lang} context={null} view="leaderboard">{empty}</ContestShell>;
+  const { session } = context;
   const viewer = user.role === "admin" ? "admin" : "participant";
-  const frozenAt = context.session.leaderboard_frozen_at;
+  const frozenAt = session.leaderboard_frozen_at;
   // Participants get no standings while frozen (the table shows a blurred placeholder); admins always see live scores.
-  const [rows, problems] = await Promise.all([
-    viewer === "participant" && frozenAt ? [] : getLeaderboard(context.competitionId),
-    listLeaderboardProblems(context.competitionId, context.session.round),
+  const closed = viewer === "participant" && frozenAt !== null;
+  const finalStandings = session.status === "ended" && session.round === "preliminary";
+  const [rows, problems, picks] = await Promise.all([
+    closed ? [] : getLeaderboard(context.competitionId),
+    listLeaderboardProblems(context.competitionId, session.round),
+    finalStandings ? getFinalistPicks(context.competitionId) : null,
   ]);
+  const t = getT(lang);
+
   return (
-    <LeaderboardTable
-      key={frozenAt ?? "live"}
-      initialRows={rows}
-      problems={problems}
-      competitionId={context.competitionId}
-      highlightRegistrationId={context.registrationId}
-      viewer={viewer}
-      frozenAt={frozenAt}
-      frozenAuto={context.session.leaderboard_frozen_auto}
-      autoFreezeAt={context.autoFreezeAt}
-    />
+    <ContestShell lang={lang} context={context} view="leaderboard">
+      <div className="space-y-1">
+        <h1 className="font-heading text-2xl font-semibold tracking-tight">
+          {t(finalStandings ? "cp.contest.board.finalTitle" : "cp.contest.board.title")}
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          {t("cp.contest.board.order", { round: t(`cp.contest.round.${session.round}`) })}
+          {session.status === "live" && !closed && ` ${t("cp.contest.board.live")}`}
+        </p>
+      </div>
+      <LeaderboardTable
+        key={frozenAt ?? "live"}
+        initialRows={rows}
+        problems={problems}
+        competitionId={context.competitionId}
+        highlightRegistrationId={context.registrationId}
+        viewer={viewer}
+        updatedAt={viewer === "participant" && session.status === "ended" ? undefined : session.updated_at}
+        frozenAt={frozenAt}
+        frozenAuto={session.leaderboard_frozen_auto}
+        autoFreezeAt={context.autoFreezeAt}
+        cutoffAfter={picks && finalistCutoff(rows, picks.disqualifiedIds, CP_FINALIST_COUNT)}
+      />
+    </ContestShell>
   );
 }
 
@@ -118,15 +154,20 @@ export async function ContestProblem({ params }: CpProblemPageProps) {
   const { user, context, empty } = await loadContext(lang);
   if (!context) return empty;
   const problem = await getProblemView(id);
-  if (!problem) notFound();
+  if (!problem) {
+    // Paused or ended while this page was opening: RLS hides the problem, but it still exists.
+    if (user.role !== "admin" && (await getCpSessionStatus(context.competitionId)) !== "live") redirect(localePath(lang, "/cp/waiting"));
+    notFound();
+  }
   const recent = context.registrationId ? await getRecentSubmissions(problem.id, context.registrationId) : [];
 
   return (
     <div className="space-y-6">
       <ContestHeader lang={lang} context={context} showBackToProblems />
-      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} status={context.session.status} refreshAt={context.session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
+      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} updatedAt={context.session.status === "live" ? context.session.updated_at : undefined} refreshAt={context.session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
       <ProblemWorkspace
         problemId={problem.id}
+        team={context.registrationId ?? user.id}
         statement={<ProblemStatement problem={problem} lang={lang} />}
         recent={recent}
         cooldownSeconds={context.session.submission_cooldown_seconds}

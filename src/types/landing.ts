@@ -1,10 +1,7 @@
 import type { ComponentProps } from "react";
 import type Link from "next/link";
-import type { COMMITTEE_CONTACTS } from "@/lib/event-info";
 import type { Competition } from "@/types/competition";
 import type { Locale } from "@/types/i18n";
-
-export type CommitteeContact = (typeof COMMITTEE_CONTACTS)[number];
 
 export type SectionTone = "light" | "dark";
 

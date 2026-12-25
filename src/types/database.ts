@@ -1032,6 +1032,7 @@ export type Database = {
           school: string | null
           team_name: string
           total_points: number
+          updated_at: string
         }
         Insert: {
           competition_id: string
@@ -1041,6 +1042,7 @@ export type Database = {
           school?: string | null
           team_name: string
           total_points?: number
+          updated_at?: string
         }
         Update: {
           competition_id?: string
@@ -1050,6 +1052,7 @@ export type Database = {
           school?: string | null
           team_name?: string
           total_points?: number
+          updated_at?: string
         }
         Relationships: [
           {
@@ -2134,6 +2137,10 @@ export type Database = {
         Args: { p_id: string; p_lease_seconds: number; p_max: number }
         Returns: number
       }
+      cp_submissions_being_judged: {
+        Args: { p_competition_id: string }
+        Returns: number
+      }
       cp_access: {
         Args: never
         Returns: {
@@ -2144,6 +2151,10 @@ export type Database = {
           is_finalist: boolean
         }[]
       }
+      cp_save_finalists: {
+        Args: { p_competition_id: string; p_registration_ids: string[] }
+        Returns: undefined
+      }
       cp_start_final: {
         Args: { p_competition_id: string }
         Returns: undefined
@@ -2151,6 +2162,10 @@ export type Database = {
       cp_finish_if_time_up: {
         Args: { p_competition_id: string }
         Returns: boolean
+      }
+      cp_team_warnings: {
+        Args: { p_registration_id: string }
+        Returns: number
       }
       create_registration: {
         Args: {

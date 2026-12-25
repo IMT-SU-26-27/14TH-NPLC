@@ -13,6 +13,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
+import type { ActionResult } from "@/types";
 import type { QrisUploaderProps } from "@/types/admin";
 
 const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
@@ -33,7 +34,7 @@ export function QrisUploader({ competitionId, qrisUrl }: QrisUploaderProps) {
     const uploaded = await upload(file);
     if (!uploaded) return;
     startSaving(async () => {
-      const result = await setCompetitionQris({ competitionId, publicId: uploaded.publicId });
+      const result = await setCompetitionQris({ competitionId, publicId: uploaded.publicId }).catch((): ActionResult => ({ ok: false, message: "errors.uploadConnection" }));
       if (result.ok) {
         toast.success(t(result.message ?? "admin.competitions.qrisUpdated"));
         setFile(null);

@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import Link from "next/link";
 import { ArrowRightIcon, CircleCheckIcon, LockIcon, OctagonXIcon } from "lucide-react";
 import { updatePassword } from "@/lib/actions/auth";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -20,7 +20,7 @@ const requiredMark = (
 );
 
 export function NewPasswordForm() {
-  const [state, action, pending] = useActionState(updatePassword, initialFormState);
+  const [state, action, pending] = useFormAction(updatePassword);
   const { t, href, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
 
@@ -41,7 +41,7 @@ export function NewPasswordForm() {
   }
 
   return (
-    <form action={action}>
+    <form action={action} onReset={keepInputOnError(state)}>
       <FieldGroup>
         <Field data-invalid={!!errors.password}>
           <FieldLabel htmlFor="password" className={labelClass}>

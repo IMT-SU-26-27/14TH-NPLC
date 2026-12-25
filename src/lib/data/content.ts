@@ -10,7 +10,9 @@ export async function getSiteContent(): Promise<SiteContent | null> {
   "use cache";
   cacheLife("hours");
   cacheTag(CONTENT_TAG);
-  const { data } = await createSupabasePublicClient().from("site_content").select("*").maybeSingle();
+  const { data, error } = await createSupabasePublicClient().from("site_content").select("*").maybeSingle();
+  // Thrown, so a short database outage is not cached as "no text" for an hour.
+  if (error) throw new Error(`Could not load the homepage text: ${error.message}`);
   return data;
 }
 

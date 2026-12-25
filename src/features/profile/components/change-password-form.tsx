@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { CircleCheckIcon, LockIcon, OctagonXIcon } from "lucide-react";
 import { changePassword } from "@/lib/actions/profile";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ const requiredMark = (
 );
 
 export function ChangePasswordForm() {
-  const [state, action, pending] = useActionState(changePassword, initialFormState);
+  const [state, action, pending] = useFormAction(changePassword);
   const { t, href, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
   const formRef = useRef<HTMLFormElement>(null);
@@ -33,7 +34,7 @@ export function ChangePasswordForm() {
 
   return (
     <Card className="ring-border rounded-[12px] py-6 sm:py-9">
-      <form ref={formRef} action={action} className="contents">
+      <form ref={formRef} action={action} onReset={keepInputOnError(state)} className="contents">
         <CardHeader className="px-5 sm:px-10">
           <CardTitle className="text-primary font-mono text-xs font-medium tracking-[0.14em] uppercase">{`// ${t("profile.passwordTitle")}`}</CardTitle>
           <CardDescription className="text-sm">{t("profile.passwordLead")}</CardDescription>

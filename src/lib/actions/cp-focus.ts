@@ -3,10 +3,9 @@
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getCurrentUser } from "@/lib/data/auth";
-import { uuidSchema } from "@/lib/validations/admin";
-import { focusLeaveSchema } from "@/lib/validations/cp";
+import { focusLeaveSchema, focusReturnSchema } from "@/lib/validations/cp";
 import type { ActionResult } from "@/types";
-import type { FocusLeaveInput, FocusReturnResult } from "@/types/cp";
+import type { FocusLeaveInput, FocusReturnInput, FocusReturnResult } from "@/types/cp";
 
 // A browser that flips focus in a loop should not flood the table.
 const MAX_EVENTS_PER_MINUTE = 30;
@@ -57,26 +56,25 @@ async function warningResult(closed: { registration_id: string; is_warning: bool
   const team = closed[0]?.registration_id;
   if (!team) return null;
   const admin = createSupabaseAdminClient();
-  const { count } = await admin
-    .from("cp_focus_events")
-    .select("id", { count: "exact", head: true })
-    .eq("registration_id", team)
-    .eq("is_warning", true);
-  return { warned: closed.some((row) => row.is_warning), warnings: count ?? 0 };
+  const { data } = await admin.rpc("cp_team_warnings", { p_registration_id: team });
+  return { warned: closed.some((row) => row.is_warning), warnings: data ?? 0 };
 }
 
-// The participant is back on the contest page.
-export async function recordFocusReturn(eventId: string): Promise<ActionResult<FocusReturnResult | null>> {
-  const id = uuidSchema.safeParse(eventId);
-  if (!id.success) return { ok: false, message: "errors.invalidRequest" };
+// The participant is back on the contest page. The browser measures the stretch, because this call and the one that
+// opened the row both wait behind a Run or Submit. That trusts it no more than before: it already decides whether to
+// report anything at all.
+export async function recordFocusReturn(input: FocusReturnInput): Promise<ActionResult<FocusReturnResult | null>> {
+  const parsed = focusReturnSchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "errors.invalidRequest" };
   const user = await getCurrentUser();
   if (!user) return { ok: false, message: "errors.signInAgain" };
 
+  const returnedAt = Date.now() - parsed.data.sinceReturnMs;
   const admin = createSupabaseAdminClient();
   const { data } = await admin
     .from("cp_focus_events")
-    .update({ returned_at: new Date().toISOString() })
-    .eq("id", id.data)
+    .update({ left_at: new Date(returnedAt - parsed.data.awayMs).toISOString(), returned_at: new Date(returnedAt).toISOString() })
+    .eq("id", parsed.data.id)
     .eq("user_id", user.id)
     .is("returned_at", null)
     .select("registration_id, is_warning");

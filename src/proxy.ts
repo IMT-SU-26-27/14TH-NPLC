@@ -35,7 +35,7 @@ export async function proxy(request: NextRequest) {
 
   const lang = first;
   const path = `/${rest.join("/")}`;
-  const { supabase, user, response } = await updateSession(request);
+  const { supabase, user, authDown, response } = await updateSession(request);
 
   const withLocale = (res: NextResponse) => {
     if (request.cookies.get(LOCALE_COOKIE)?.value !== lang) {
@@ -49,6 +49,10 @@ export async function proxy(request: NextRequest) {
     return withLocale(redirectWithCookies(url, response(), redirectStatus));
   };
 
+  // Supabase did not answer: let the request through. The page checks the user again and shows "Try again" when it still
+  // cannot; sending everyone to the login page or the dashboard would throw teams out in the middle of a contest.
+  if (authDown) return withLocale(response());
+
   if (!user) {
     if (matches(path, SIGNED_IN_ONLY)) return to("/login", { next: `${pathname}${search}` });
     return withLocale(response());
@@ -57,7 +61,8 @@ export async function proxy(request: NextRequest) {
   if (matches(path, SIGNED_OUT_ONLY)) return to("/dashboard");
 
   if (matches(path, [...NOT_FOR_LO, "/lo"])) {
-    const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
+    const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+    if (profileError) return withLocale(response());
     const isAdmin = profile?.role === "admin";
     const isLo = profile?.role === "lo";
 
@@ -68,9 +73,11 @@ export async function proxy(request: NextRequest) {
     // /cp: accepted competitive programming teams only, and only while the admin has the contest live.
     // Scheduled (not started yet): the contest pages stay closed and send participants back to the dashboard.
     // Paused: waiting room and leaderboard only, until the admin resumes.
-    // Ended: waiting room only; the final standings are not shown to participants.
+    // Ended: waiting room only; the final standings are not shown to participants. Once the finalists of the
+    // preliminary are announced, the results page takes its place.
     if (matches(path, ["/cp"]) && !isAdmin) {
-      const { data: access } = await supabase.rpc("cp_access");
+      const { data: access, error: accessError } = await supabase.rpc("cp_access");
+      if (accessError) return withLocale(response());
       if (!access || access.length === 0) return to("/dashboard", { notice: "cp-not-registered" });
 
       // A disqualified team sees only the results page with the committee's reason, in every contest state.
@@ -102,15 +109,26 @@ export async function proxy(request: NextRequest) {
 
       if (status === "live" && onWaiting) return to("/cp");
       if (status === "paused" && !onWaiting && !onLeaderboard) return to("/cp/waiting");
-      if (status === "ended" && !onWaiting) return to("/cp/waiting");
+      if (status === "ended") {
+        const { data: announced } = finalRound
+          ? { data: null }
+          : await supabase
+              .from("cp_sessions")
+              .select("competition_id")
+              .in("competition_id", access.map((row) => row.competition_id))
+              .not("finalists_announced_at", "is", null)
+              .limit(1);
+        if (announced && announced.length > 0) return to("/cp/result");
+        if (!onWaiting) return to("/cp/waiting");
+      }
       if (status === "scheduled") return to("/dashboard");
     }
 
     // /rally (the participant leaderboard): closed until the admin starts the Rally session. LOs never get here
     // (NOT_FOR_LO), admins are not affected.
     if (matches(path, ["/rally"]) && !isAdmin) {
-      const { data: sessions } = await supabase.from("rally_sessions").select("status");
-      if (!sessions?.some((session) => rallyLeaderboardOpen(session.status))) return to("/dashboard");
+      const { data: sessions, error: sessionsError } = await supabase.from("rally_sessions").select("status");
+      if (!sessionsError && !sessions.some((session) => rallyLeaderboardOpen(session.status))) return to("/dashboard");
     }
   }
 
