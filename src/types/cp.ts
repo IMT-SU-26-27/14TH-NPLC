@@ -212,7 +212,7 @@ export type TeamStanding = {
 
 export type LeaderboardRow = Pick<
   CpScore,
-  "registration_id" | "team_name" | "school" | "total_points" | "solved" | "total_runtime_ms" | "total_memory_kb" | "last_solved_at" | "problems"
+  "registration_id" | "team_name" | "school" | "total_points" | "solved" | "tests_passed" | "total_runtime_ms" | "total_memory_kb" | "last_solved_at" | "problems"
 > &
   // Missing in the standings captured at the freeze.
   Partial<Pick<CpScore, "updated_at">>;

@@ -206,13 +206,14 @@ export async function getTeamStanding(context: ContestContext, viewer: "admin" |
 // captured at the freeze (admins; participants only their own team). RLS enforces the same rules.
 export async function getLeaderboard(competitionId: string, source: "live" | "snapshot" = "live"): Promise<LeaderboardRow[]> {
   const supabase = await createSupabaseServerClient();
-  const columns = "registration_id, team_name, school, total_points, solved, total_runtime_ms, total_memory_kb, last_solved_at, problems";
+  const columns = "registration_id, team_name, school, total_points, solved, tests_passed, total_runtime_ms, total_memory_kb, last_solved_at, problems";
   const query = source === "live" ? supabase.from("cp_scores").select(`${columns}, updated_at`) : supabase.from("cp_leaderboard_snapshots").select(columns);
   const { data } = await query
     .eq("competition_id", competitionId)
     .order("total_points", { ascending: false })
     // Runtime counts accepted runs only, so partial points alone (runtime 0) must not win a tie.
     .order("solved", { ascending: false })
+    .order("tests_passed", { ascending: false })
     .order("total_runtime_ms", { ascending: true })
     .order("total_memory_kb", { ascending: true })
     // Still tied: the team that reached its score first.

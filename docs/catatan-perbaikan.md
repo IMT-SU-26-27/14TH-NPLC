@@ -65,7 +65,7 @@ Isi file ini adalah perbaikan yang sudah ketahuan berguna, tapi **tidak dikerjak
 - **Kenapa perlu:**
   - Tim Java hampir pasti kalah tie-break walaupun algoritmanya sama baiknya.
   - Runtime juga bisa berubah saat server ramai, jadi hasilnya tidak sepenuhnya dari kode peserta.
-- **Kenapa tidak sekarang:** Urutan peringkat sudah ditulis di guidebook. Usulan menambah "jumlah soal selesai lebih banyak menang" (PR #181) masih menunggu Koor Event CP.
+- **Kenapa tidak sekarang:** Urutan peringkat sudah ditulis di guidebook. Yang sudah dikerjakan (25 Desember 2026, PR #181, disetujui Koor Event CP): jumlah soal Accepted lalu jumlah test case lolos dihitung sebelum runtime. Guidebook masih menulis runtime langsung setelah skor, jadi sampaikan ke peserta saat TM.
 - **Tahun depan:** Pertimbangkan urutan skor, jumlah soal Accepted, lalu waktu submit. Kalau runtime tetap dipakai, bandingkan relatif terhadap batas waktu bahasanya.
 
 ## B. Aturan berubah setelah guidebook terbit

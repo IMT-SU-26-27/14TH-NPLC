@@ -5,8 +5,8 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { subscribeAuthed } from "@/lib/supabase/realtime";
 import type { LeaderboardRow } from "@/types/cp";
 
-// Guidebook order: higher total, then lower total runtime, then lower total memory; still tied, the team that
-// reached its score first (earlier last Accepted). More solved problems come before runtime, see getLeaderboard.
+// Higher total, then more problems solved, then more tests passed (Event CP, 25 Dec 2026), then the guidebook's lower
+// total runtime and lower total memory; still tied, the team that reached its score first (earlier last Accepted).
 const solvedAt = (row: LeaderboardRow) => (row.last_solved_at ? new Date(row.last_solved_at).getTime() : Number.POSITIVE_INFINITY);
 
 function rank(rows: LeaderboardRow[]): LeaderboardRow[] {
@@ -14,6 +14,7 @@ function rank(rows: LeaderboardRow[]): LeaderboardRow[] {
     (a, b) =>
       Number(b.total_points) - Number(a.total_points) ||
       b.solved - a.solved ||
+      b.tests_passed - a.tests_passed ||
       Number(a.total_runtime_ms) - Number(b.total_runtime_ms) ||
       Number(a.total_memory_kb) - Number(b.total_memory_kb) ||
       solvedAt(a) - solvedAt(b) ||

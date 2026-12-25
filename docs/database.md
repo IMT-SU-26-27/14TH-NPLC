@@ -79,6 +79,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261222130000_cp_score_recalculate.sql` | The leaderboard row is always added up from `cp_problem_scores` (`private.cp_refresh_score`): after a submission, after a problem is deleted (trigger `cp_problem_scores_refresh_deleted`), and when a team is accepted again. Checked by `supabase/tests/cp-score-recalculate.sql` |
 | `20261222120000_cp_focus_close_with_contest.sql` | A stretch away from the contest page ends when the contest is paused or ends (trigger `cp_sessions_close_focus_events`), so a pause is no longer counted as time away; a row dated back over a pause starts at the last change of the session. Rows left open by earlier runs are closed with length 0. Checked by `supabase/tests/cp-focus-close.sql` |
 | `20261222160000_cp_warnings_per_round.sql` | `cp_team_warnings()`: a team's warnings count from the start of the current run, so the final starts at 0. Used by `admin_cp_focus_summary()` and the site. Checked by `supabase/tests/cp-warnings-per-round.sql` |
+| `20261225100000_cp_rank_solved_and_tests_before_runtime.sql` | With equal points, more solved problems rank first, then more tests passed, then runtime. Adds `tests_passed` to `cp_scores` and `cp_leaderboard_snapshots`; `cp_start_final` archives the preliminary in the same order. Run it before deploying the code that reads the column. Checked by `supabase/tests/cp-tie-break.sql` |
 
 Where migrations are applied, and how each database keeps track:
 
@@ -170,7 +171,7 @@ All changes to results go through these functions, and direct writes are refused
 | `cp_submissions` | Every judged submission: language, code, overall verdict, tests passed out of total, slowest time, highest memory, compiler output, `score` (what it did to the team total: +points, 0 or −penalty, set by the database) and `already_solved` (Accepted on a problem the team had already solved: "Yes – Solved"). |
 | `cp_submission_results` | The result of each test case in a submission. Never stores the expected output of hidden tests. |
 | `cp_problem_scores` | A team's result on each problem: net `points` (best partial score, minus any penalties), `best_partial`, `wrong_attempts`, `solved` and `solved_at`, and the best accepted run (`best_submission_id`, `best_time_ms`, `best_memory_kb`). |
-| `cp_scores` | The leaderboard: one row per accepted CP team (in the final, only finalists), with its `school`, total points (never below 0), problems solved, `total_runtime_ms` / `total_memory_kb` / `last_solved_at` for tie-breaks, in that order, and `problems`, the result per problem shown as the leaderboard's problem columns (emptied when the final starts). |
+| `cp_scores` | The leaderboard: one row per accepted CP team (in the final, only finalists), with its `school`, total points (never below 0), problems solved, `tests_passed` (the most tests passed in one submission, added up over the problems), `total_runtime_ms` / `total_memory_kb` / `last_solved_at`; tie-breaks in that order, and `problems`, the result per problem shown as the leaderboard's problem columns (emptied when the final starts). |
 | `cp_finalists` | The teams an admin picked for the final. Teams read their own row only after `cp_sessions.finalists_announced_at` is set. |
 | `cp_round_results` | Standings of a finished round, archived by `cp_start_final()` with their rank. Teams read their own row. |
 | `cp_leaderboard_snapshots` | Copy of `cp_scores` taken when the leaderboard is frozen (`cp_sessions.leaderboard_frozen_at` set, by an admin or by the automatic cut-off), deleted on unfreeze. While frozen, participants can read only their own team's row. |
@@ -273,7 +274,7 @@ The rules are those of the Programming guidebook (sections 06, 08 and 11). The d
 - Partial credit (decided 20 Nov 2026): the best submission per problem counts, so a worse run never lowers a score. There is no runtime or memory factor.
 - With `wrong_penalty` above 0, every judged run that is not Accepted costs it, also after a problem is solved. A team total never goes below zero.
 - A problem's runtime is the slowest test of its best accepted run, its memory that run's highest memory. The team totals are the sums over solved problems; partly solved problems add no runtime.
-- Leaderboard order: `total_points` descending, then `total_runtime_ms` ascending, then `total_memory_kb` ascending, then `last_solved_at` ascending (then team name, so the order is stable).
+- Leaderboard order (Event CP, 25 Dec 2026): `total_points` descending, then `solved` descending, then `tests_passed` descending, then `total_runtime_ms` ascending, then `total_memory_kb` ascending, then `last_solved_at` ascending (then team name, so the order is stable). `solved` and `tests_passed` come before runtime because runtime counts accepted runs only: partial points alone have runtime 0.
 - Changing `wrong_penalty` or `penalize_compile_error` does not rescore earlier submissions.
 
 ## One device per team
