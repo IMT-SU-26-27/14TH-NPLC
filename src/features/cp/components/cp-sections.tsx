@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { CodeIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
-import { getContestContext, getCpSessionStatus, getCpTeamResult, getFinalistPicks, getLeaderboard, getProblemView, getRecentSubmissions, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
+import { countTeamMembers, getContestContext, getCpSessionStatus, getCpTeamResult, getFinalistPicks, getLeaderboard, getProblemView, getRecentSubmissions, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { localePath } from "@/lib/i18n/config";
 import { resolveLang } from "@/lib/i18n/server";
@@ -21,6 +21,7 @@ import { ProblemStatement } from "@/features/cp/components/problem-statement";
 import { ProblemWorkspace } from "@/features/cp/components/problem-workspace";
 import { TeamStandingSummary } from "@/features/cp/components/team-standing-summary";
 import { WaitingRoom } from "@/features/cp/components/waiting-room";
+import { WaitingRules } from "@/features/cp/components/waiting-rules";
 import type { CpProblemPageProps } from "@/types/cp";
 import type { LangProps } from "@/types/i18n";
 
@@ -67,18 +68,28 @@ export async function ContestHome({ lang }: LangProps) {
   );
 }
 
+// Screen 4: countdown, pause and end of the contest, with the rules next to it.
 export async function ContestWaiting({ lang }: LangProps) {
   const { context, empty } = await loadContext(lang);
-  if (!context) return empty;
+  if (!context) return <ContestShell lang={lang} context={null} view="waiting">{empty}</ContestShell>;
+  const { session } = context;
+  const memberCount = context.registrationId ? await countTeamMembers(context.registrationId) : null;
   return (
-    <WaitingRoom
-      competitionId={context.competitionId}
-      status={context.session.status}
-      updatedAt={context.session.status === "live" ? undefined : context.session.updated_at}
-      scheduledStartAt={context.session.scheduled_start_at}
-      durationSeconds={context.session.duration_seconds}
-      teamName={context.teamName}
-    />
+    <ContestShell lang={lang} context={context} view="waiting">
+      <WaitingRoom
+        competitionId={context.competitionId}
+        status={session.status}
+        updatedAt={session.status === "live" ? undefined : session.updated_at}
+        round={session.round}
+        scheduledStartAt={session.scheduled_start_at}
+        endsAt={session.scheduled_end_at}
+        pausedAt={session.paused_at}
+        durationSeconds={session.duration_seconds}
+        teamName={context.teamName}
+        memberCount={memberCount}
+        aside={<WaitingRules lang={lang} round={session.round} paused={session.status === "paused"} />}
+      />
+    </ContestShell>
   );
 }
 

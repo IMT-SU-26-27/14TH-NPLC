@@ -18,6 +18,12 @@ export function formatDateTime(value: string | null, lang: Locale): string {
   return `${formatted} WIB`;
 }
 
+// "Senin, 18 Januari 2027 · 09.00 WIB"
+export function formatEventStart(value: string, lang: Locale): string {
+  const date = new Intl.DateTimeFormat(INTL_LOCALE[lang], { dateStyle: "full", timeZone: "Asia/Jakarta" }).format(new Date(value));
+  return `${date} · ${formatWibTime(value, lang)} WIB`;
+}
+
 // Date and time of an event on two lines, e.g. "10 Nov 2026" and "14.32 WIB".
 export function formatDateTimeParts(value: string, lang: Locale): { date: string; time: string } {
   const at = new Date(value);
