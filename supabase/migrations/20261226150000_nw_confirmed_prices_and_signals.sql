@@ -186,6 +186,9 @@ revoke all on function private.nw_touch_disqualified() from public;
 create trigger registrations_nw_touch_disqualified after update on public.registrations for each row
   when (old.disqualified_at is distinct from new.disqualified_at) execute function private.nw_touch_disqualified();
 
+-- An open booth shows the news price and what a sale pays, and both are settings.
+create trigger nw_game_touch_settings after update of settings on public.nw_game for each statement execute function private.nw_touch_game();
+
 -- Adds 'disqualified'.
 create or replace function public.nw_my_team()
 returns jsonb

@@ -123,8 +123,11 @@ export async function dealNwBooth(input: z.input<typeof nwDealRequestSchema>): P
   if (error) return nwFailure(error);
 
   const result = data as Record<string, unknown>;
+  const view = await openNwBooth(booth, code).catch(() => null);
+  const after = view?.ok ? view.data : null;
+  // This key's deal went through before and only its answer was lost: nothing was bought or used now.
+  if (result.replayed) return { ok: true, data: after, message: "nw.errors.already_sent" };
   // The shield's amount is points, not money.
   const params = nwParams(deal.type === "shield" ? { points: result.amount } : result);
-  const view = await openNwBooth(booth, code).catch(() => null);
-  return { ok: true, data: view?.ok ? view.data : null, message: `nw.deal.done.${doneKey(deal, result)}`, params };
+  return { ok: true, data: after, message: `nw.deal.done.${doneKey(deal, result)}`, params };
 }

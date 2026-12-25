@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { claimNwTeam, loadNwPost, releaseNwTeam, saveNwPost } from "@/lib/actions/nusantara-war";
 import { feedbackError, feedbackRead, feedbackSaved } from "@/lib/rally/feedback";
 import { useI18n } from "@/hooks/use-i18n";
@@ -49,6 +49,18 @@ export function useNwPost(initial: NwPosState) {
   const show = (next: NwPosState | null) => {
     if (next) setState(next);
   };
+
+  // Next.js keeps this page in memory after the LO leaves it: back on it, the slots are read again and nothing is chosen.
+  const left = useRef(false);
+  useEffect(() => {
+    if (left.current) void loadNwPost(postId).then(show, () => {});
+    return () => {
+      left.current = true;
+      setChosen({});
+      setSaved(null);
+      setError(null);
+    };
+  }, [postId]);
 
   return {
     state,

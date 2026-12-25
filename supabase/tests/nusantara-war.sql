@@ -411,6 +411,9 @@ update public.nw_live set version = 0, changed_in = null where true;
 select public.nw_adjust_items(null, pg_temp.reg('T01'), (select id from public.nw_items where name = 'Attack 50'), 1, 'test');
 select pg_temp.check((select version from public.nw_live where id = 'monitor') = 1, 'the big screens hear about changes while no round runs');
 update public.nw_live set version = 0, changed_in = null where true;
+select public.nw_save_settings('{"news_price": 30000}');
+select pg_temp.check((select version from public.nw_live where id = 'game') = 1, 'an open booth hears about a new news price');
+update public.nw_live set version = 0, changed_in = null where true;
 update public.registrations set disqualification_reason = 'test' where id = pg_temp.reg('T02');
 select pg_temp.check((select count(*) from public.nw_live where version = 1 and id in ('monitor', pg_temp.reg('T02')::text)) = 2,
   'a disqualification reaches the big screens and the team');

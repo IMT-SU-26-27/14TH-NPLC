@@ -29,7 +29,8 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
   async function load(code: string | null) {
     const started = visit.current;
     const result = await openNwBooth(booth, code).catch(() => ({ ok: false as const, message: "rally.lo.connectionError", params: undefined }));
-    if (result.ok && visit.current === started) setView(result.data);
+    // Without a code only the prices are new: a team scanned in the meantime stays on screen.
+    if (result.ok && visit.current === started) setView((now) => (code === null ? { ...now, catalog: result.data.catalog } : result.data));
     return result;
   }
 
@@ -81,7 +82,13 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
       setError(null);
       clear();
     },
-    refresh: () => startTransition(async () => void (await load(view.team?.code ?? null))),
+    refresh: () =>
+      startTransition(async () => {
+        const result = await load(view.team?.code ?? null);
+        if (result.ok) return;
+        feedbackError();
+        toast.error(t(result.message, result.params));
+      }),
     reload: () => void load(view.team?.code ?? null),
   };
 }
