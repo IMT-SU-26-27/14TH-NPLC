@@ -1,8 +1,7 @@
 import { z } from "zod";
 
 export const aboutContentSchema = z.object({
-  aboutTitleId: z.string().trim().max(120),
-  aboutTitleEn: z.string().trim().max(120),
+  updatedAt: z.string(),
   aboutBodyId: z.string().trim().max(5000),
   aboutBodyEn: z.string().trim().max(5000),
 });
@@ -10,6 +9,7 @@ export const aboutContentSchema = z.object({
 export const timelineEventSchema = z
   .object({
     id: z.uuid().optional(),
+    updatedAt: z.string(),
     startsOn: z.iso.date("validation.date"),
     endsOn: z.union([z.literal("").transform(() => null), z.iso.date("validation.date")]),
     titleId: z.string().trim().min(1, "validation.titleId").max(120),

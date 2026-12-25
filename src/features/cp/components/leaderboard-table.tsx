@@ -8,6 +8,7 @@ import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
 import { useLeaderboardRealtime } from "@/hooks/use-leaderboard-realtime";
 import { useRefreshAt } from "@/hooks/use-refresh-at";
+import { useSpreadRefresh } from "@/hooks/use-spread-refresh";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
@@ -27,6 +28,7 @@ export function LeaderboardTable({
   competitionId,
   highlightRegistrationId,
   viewer,
+  updatedAt,
   frozenAt,
   frozenAuto,
   autoFreezeAt,
@@ -34,6 +36,8 @@ export function LeaderboardTable({
 }: LeaderboardTableProps) {
   const { t, lang, href } = useI18n();
   const router = useRouter();
+  const spread = useSpreadRefresh();
+  const refresh = viewer === "admin" ? router.refresh : spread.refresh;
   const participantFrozen = viewer === "participant" && !!frozenAt;
   const { rows, changedId } = useLeaderboardRealtime(competitionId, initialRows, !participantFrozen);
 
@@ -45,13 +49,13 @@ export function LeaderboardTable({
 
   // Freeze, unfreeze or the end of the contest: reload the standings from the server.
   // Participants leave once the contest ends, because the final standings are not shown to them.
-  useCpSessionRealtime(competitionId, (status) => {
+  useCpSessionRealtime(competitionId, updatedAt, (status) => {
     if (viewer === "participant" && status === "ended") window.location.replace(href("/cp/waiting"));
-    else router.refresh();
+    else refresh();
   });
 
   // At the cut-off the server closes the participants' leaderboard; reload then to hide it.
-  useRefreshAt(frozenAt ? null : autoFreezeAt);
+  useRefreshAt(frozenAt ? null : autoFreezeAt, refresh);
 
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const current = Math.min(page, pageCount);

@@ -30,7 +30,7 @@ export function RegistrationsExport() {
   // drop this page's server-rendered content on a full load, leaving it blank.
   function download(action: () => Promise<ActionResult<string>>, base: string, ext: string, type: string) {
     return async () => {
-      const result = await action();
+      const result = await action().catch((): ActionResult<string> => ({ ok: false, message: "errors.generic" }));
       if (result.ok) saveBase64(result.data, `${base}-${new Date().toISOString().slice(0, 10)}.${ext}`, type);
       else toast.error(t(result.message, result.params));
     };

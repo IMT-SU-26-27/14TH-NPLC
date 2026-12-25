@@ -68,8 +68,9 @@ export async function createRegistration(_prev: FormState, formData: FormData): 
     p_payer_name: parsed.data.payerName,
   });
   if (error) {
-    // No code means the connection failed, so the team may have been saved with this proof.
-    if (error.code) await deleteAsset(publicId, "authenticated");
+    // No code means the connection failed, so the team may have been saved with this proof. The same goes for a request
+    // that arrived twice: the first one made the team.
+    if (error.code && databaseErrorMessage(error) !== "errors.alreadyOnTeam") await deleteAsset(publicId, "authenticated");
     return databaseErrorState(error, { "errors.duplicateNisn": "leaderNisn" });
   }
 
@@ -104,14 +105,6 @@ export async function joinTeam(_prev: FormState, formData: FormData): Promise<Fo
 
   after(() => notifyLeaderMemberJoined(registrationId, parsed.data.fullName));
   redirect(localePath(await getRequestLocale(), "/dashboard"));
-}
-
-// Only admins change a team's members (HOD, 10 Nov): leaders no longer remove members and members no longer leave, in
-// any status. Admins use adminRemoveMember; RLS refuses everyone else. This action stays so a page still open from
-// before the change gets a clear answer instead of a generic error.
-export async function removeMember(memberId: string): Promise<ActionResult> {
-  if (!registrationIdSchema.safeParse(memberId).success) return { ok: false, message: "errors.invalidRequest" };
-  return { ok: false, message: "errors.membersViaContact" };
 }
 
 // Signature for the payment proof uploaded with a new registration (before the team exists).

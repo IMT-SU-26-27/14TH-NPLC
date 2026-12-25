@@ -20,7 +20,7 @@ begin
   insert into public.registrations (competition_id, leader_id, team_name, status)
   values (c, u, 'Score test', 'accepted') returning id into r;
   insert into public.registration_members (registration_id, competition_id, user_id, is_leader, full_name, email, phone, nisn)
-  values (r, c, u, true, 'Score test', 'zz-score-test@example.invalid', '081200000000', '0000000000');
+  values (r, c, u, true, 'Score test', 'zz-score-test@example.invalid', '081200000000', '9900000000');
   insert into public.cp_problems (competition_id, level, title, statement, points)
   values (c, 1, 'One', 'One', 100) returning id into p1;
   insert into public.cp_problems (competition_id, level, title, statement, points)
@@ -57,6 +57,12 @@ begin
   delete from public.cp_problems where id = p2;
   if exists (select 1 from public.cp_scores where registration_id = r) then
     raise exception 'FAILED: deleting a problem must not add a team to the leaderboard';
+  end if;
+
+  -- What a submission saved while the team is being rejected does last (two connections, so not covered as such here).
+  perform private.cp_refresh_score(r);
+  if exists (select 1 from public.cp_scores where registration_id = r) then
+    raise exception 'FAILED: scoring must not add a team that is not accepted to the leaderboard';
   end if;
 end;
 $$;

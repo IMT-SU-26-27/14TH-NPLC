@@ -11,7 +11,7 @@ import type { LoTeamStepProps } from "@/types/rally";
 
 const BIG = "h-16 w-full text-lg [&_svg]:size-5";
 
-export function LoTeamStep({ post, team, saving, error, onRecord, onUndo, onNext }: LoTeamStepProps) {
+export function LoTeamStep({ post, team, saving, undoing, error, onRecord, onUndo, onNext }: LoTeamStepProps) {
   const { t } = useI18n();
   const busy = saving !== null;
 
@@ -45,7 +45,7 @@ export function LoTeamStep({ post, team, saving, error, onRecord, onUndo, onNext
               {t("rally.lo.nextTeam")}
               <ArrowRightIcon />
             </Button>
-            {team.undo_until && <LoUndoButton until={team.undo_until} pending={false} onUndo={() => onUndo(team.result_id!)} />}
+            {team.undo_until && <LoUndoButton until={team.undo_until} pending={undoing} onUndo={() => onUndo(team.result_id!)} />}
           </div>
         </>
       ) : (

@@ -2,7 +2,8 @@
 
 import { refresh } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/data/auth";
+import { isAdmin, NOT_ADMIN } from "@/lib/data/auth";
+import { countSubmissionsBeingJudged } from "@/lib/data/cp";
 import { databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
 import { inJudgeQueue } from "@/lib/cp/judge-queue";
 import { Judge0Error, runOnJudge0 } from "@/lib/judge0/server";
@@ -13,12 +14,6 @@ import { uuidSchema } from "@/lib/validations/admin";
 import type { ActionResult, FieldErrors, FormState } from "@/types";
 import type { CloudinaryUploadSignature } from "@/types/cloudinary";
 import type { CpLanguage, CpSessionStatus, ProblemInput, TestCaseInputRef, TestCaseValidationResult, ValidateTestCasesInput } from "@/types/cp";
-
-async function isAdmin() {
-  return (await getCurrentUser())?.role === "admin";
-}
-
-const NOT_ADMIN = "errors.adminOnly";
 
 // Uploaded .txt test files, read on the server so a large test case never passes through the request.
 async function readTestFiles(publicIds: string[]): Promise<{ ok: true; texts: Map<string, string> } | { ok: false; message: string }> {
@@ -37,8 +32,8 @@ async function resolveInputs(problemId: string | undefined, cases: TestCaseInput
   const kept = new Map<string, string>();
   if (keptIds.length > 0 && problemId) {
     const supabase = await createSupabaseServerClient();
-    const { data: rows } = await supabase.from("cp_test_cases").select("id, input").eq("problem_id", problemId).in("id", keptIds);
-    for (const row of rows ?? []) kept.set(row.id, row.input);
+    const { data: rows } = await supabase.from("cp_test_cases").select("id, input").eq("problem_id", problemId).in("id", keptIds).throwOnError();
+    for (const row of rows) kept.set(row.id, row.input);
   }
   return cases.map((t) => (t.inputFile ? (texts.get(t.inputFile) ?? "") : t.keepInput && t.id && kept.has(t.id) ? kept.get(t.id)! : t.input));
 }
@@ -124,14 +119,11 @@ export async function saveProblem(input: ProblemInput): Promise<ActionResult<{ i
     }
   }
 
-  if (p.id) {
-    const { data: current } = await supabase.from("cp_problems").select("updated_at").eq("id", p.id).maybeSingle();
-    if (!current || current.updated_at !== p.updatedAt) return { ok: false, message: "admin.cp.form.changedElsewhere" };
-  }
-
   const { data, error } = await supabase.rpc("admin_save_problem", {
     p_problem: {
       id: p.id,
+      // The version the form was opened with; the database refuses to overwrite a newer one.
+      updated_at: p.updatedAt,
       competition_id: p.competitionId,
       round: p.round,
       level: p.level,
@@ -192,6 +184,7 @@ export async function updateSessionSettings(_prev: FormState, formData: FormData
   if (!(await isAdmin())) return errorState(NOT_ADMIN);
   const parsed = sessionSchema.safeParse({
     competitionId: formData.get("competitionId"),
+    updatedAt: formData.get("updatedAt"),
     scheduledStartAt: formData.get("scheduledStartAt") ?? "",
     durationHours: formData.get("durationHours") || 0,
     durationMinutes: formData.get("durationMinutes") || 0,
@@ -203,7 +196,7 @@ export async function updateSessionSettings(_prev: FormState, formData: FormData
   if (!parsed.success) return fieldErrorState(parsed.error);
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("cp_sessions")
     .update({
       scheduled_start_at: parsed.data.scheduledStartAt,
@@ -214,50 +207,61 @@ export async function updateSessionSettings(_prev: FormState, formData: FormData
       wrong_penalty: parsed.data.wrongPenalty,
       penalize_compile_error: parsed.data.penalizeCompileError,
     })
-    .eq("competition_id", parsed.data.competitionId);
+    .eq("competition_id", parsed.data.competitionId)
+    // Every field is written, so saving from an older page would put back e.g. the duration another admin just changed.
+    .eq("updated_at", parsed.data.updatedAt)
+    .select("competition_id");
   if (error) return errorState(databaseErrorMessage(error));
 
   refresh();
-  return successState("admin.cp.settingsSaved");
+  return saved.length > 0 ? successState("admin.cp.settingsSaved") : errorState("errors.changedElsewhereLoaded");
 }
 
 // Start / pause / resume / end / reset the contest. Participants' pages react through Realtime on cp_sessions.
-export async function setContestStatus(competitionId: string, status: CpSessionStatus): Promise<ActionResult> {
+// `from` is the status the admin's page showed: "Resume" pressed just after another admin ended the contest would
+// otherwise start a new run and delete the finalists.
+export async function setContestStatus(competitionId: string, from: CpSessionStatus, to: CpSessionStatus): Promise<ActionResult> {
   if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
-  const parsed = contestStatusSchema.safeParse({ competitionId, status });
+  const parsed = contestStatusSchema.safeParse({ competitionId, from, to });
   if (!parsed.success) return { ok: false, message: "errors.invalidRequest" };
 
   const supabase = await createSupabaseServerClient();
   const { data: before, error: readError } = await supabase
     .from("cp_sessions")
-    .select("status, duration_seconds, round")
+    .select("duration_seconds, round")
     .eq("competition_id", competitionId)
     .maybeSingle();
   if (readError) return { ok: false, message: databaseErrorMessage(readError) };
   // A fresh start needs a duration: the timer and the automatic end are based on it.
-  if (status === "live" && before?.status !== "paused" && !before?.duration_seconds) {
+  if (to === "live" && from !== "paused" && !before?.duration_seconds) {
     return { ok: false, message: "admin.cp.durationRequired" };
   }
   // The cp_sessions_prepare trigger handles the timestamps (and pushes the scheduled end back on resume).
   // A reset or a new start after the end is a new run: the freeze and the finalists of the previous run must not carry
   // over. In the final the finalists stay, they are the teams that may enter.
-  const newRun = status === "scheduled" || (status === "live" && before?.status === "ended");
+  const newRun = to === "scheduled" || (to === "live" && from === "ended");
   const newPreliminary = newRun && before?.round === "preliminary";
-  const { error } = await supabase
+  const { data: changed, error } = await supabase
     .from("cp_sessions")
-    .update({ status, ...(newRun && { leaderboard_frozen_at: null }), ...(newPreliminary && { finalists_announced_at: null }) })
-    .eq("competition_id", competitionId);
+    .update({ status: to, ...(newRun && { leaderboard_frozen_at: null }), ...(newPreliminary && { finalists_announced_at: null }) })
+    .eq("competition_id", competitionId)
+    .eq("status", from)
+    .select("competition_id");
   if (error) return { ok: false, message: databaseErrorMessage(error) };
+  if (changed.length === 0) {
+    refresh();
+    return { ok: false, message: "admin.cp.statusChanged" };
+  }
   if (newPreliminary) {
     const { error: finalistsError } = await supabase.from("cp_finalists").delete().eq("competition_id", competitionId);
     if (finalistsError) return { ok: false, message: databaseErrorMessage(finalistsError) };
   }
 
   refresh();
-  const resumed = status === "live" && before?.status === "paused";
+  const resumed = to === "live" && from === "paused";
   const message = resumed
     ? "admin.cp.resumed"
-    : { live: "admin.cp.started", paused: "admin.cp.pausedDone", ended: "admin.cp.ended", scheduled: "admin.cp.resetDone" }[status];
+    : { live: "admin.cp.started", paused: "admin.cp.pausedDone", ended: "admin.cp.ended", scheduled: "admin.cp.resetDone" }[to];
   return { ok: true, data: undefined, message };
 }
 
@@ -269,10 +273,12 @@ export async function setLeaderboardFrozen(competitionId: string, frozen: boolea
   if (!parsed.success) return { ok: false, message: "errors.invalidRequest" };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const update = supabase
     .from("cp_sessions")
     .update({ leaderboard_frozen_at: parsed.data.frozen ? new Date().toISOString() : null })
     .eq("competition_id", parsed.data.competitionId);
+  // Freezing a frozen leaderboard again (from an older page) would replace the standings that were kept.
+  const { error } = await (parsed.data.frozen ? update.is("leaderboard_frozen_at", null) : update);
   if (error) return { ok: false, message: databaseErrorMessage(error) };
 
   refresh();
@@ -289,15 +295,8 @@ export async function saveFinalists(competitionId: string, registrationIds: stri
   const { competitionId: id, registrationIds: ids } = parsed.data;
 
   const supabase = await createSupabaseServerClient();
-  const remove = supabase.from("cp_finalists").delete().eq("competition_id", id);
-  const { error: deleteError } = await (ids.length ? remove.not("registration_id", "in", `(${ids.join(",")})`) : remove);
-  if (deleteError) return { ok: false, message: databaseErrorMessage(deleteError) };
-  if (ids.length) {
-    const { error } = await supabase
-      .from("cp_finalists")
-      .upsert(ids.map((registration_id) => ({ registration_id, competition_id: id })), { ignoreDuplicates: true });
-    if (error) return { ok: false, message: databaseErrorMessage(error) };
-  }
+  const { error } = await supabase.rpc("cp_save_finalists", { p_competition_id: id, p_registration_ids: ids });
+  if (error) return { ok: false, message: databaseErrorMessage(error) };
 
   refresh();
   return { ok: true, data: undefined, message: "admin.cp.final.saved" };
@@ -310,13 +309,16 @@ export async function setFinalistsAnnounced(competitionId: string, announced: bo
   if (!id.success) return { ok: false, message: "errors.invalidRequest" };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase
+  const update = supabase
     .from("cp_sessions")
     .update({ finalists_announced_at: announced ? new Date().toISOString() : null })
     .eq("competition_id", id.data);
+  // Announced on a contest another admin had just restarted, every team would read "not through" as soon as it ends.
+  const { data, error } = await (announced ? update.eq("round", "preliminary").eq("status", "ended") : update).select("competition_id");
   if (error) return { ok: false, message: databaseErrorMessage(error) };
 
   refresh();
+  if (data.length === 0) return { ok: false, message: "admin.cp.statusChanged" };
   return { ok: true, data: undefined, message: announced ? "admin.cp.final.announcedDone" : "admin.cp.final.hiddenDone" };
 }
 
@@ -325,6 +327,9 @@ export async function startFinalRound(competitionId: string): Promise<ActionResu
   if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
   const id = uuidSchema.safeParse(competitionId);
   if (!id.success) return { ok: false, message: "errors.invalidRequest" };
+
+  // The final clears the scores and refuses preliminary submissions, so one still being judged would be lost.
+  if ((await countSubmissionsBeingJudged(id.data)) > 0) return { ok: false, message: "admin.cp.final.stillJudging" };
 
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.rpc("cp_start_final", { p_competition_id: id.data });

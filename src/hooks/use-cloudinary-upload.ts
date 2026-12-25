@@ -49,8 +49,14 @@ export function useCloudinaryUpload({ getSignature, maxBytes, accept }: UseCloud
           if (e.lengthComputable) setProgress(Math.round((e.loaded / e.total) * 100));
         };
         xhr.onload = () => {
-          const res = JSON.parse(xhr.responseText || "{}");
-          if (xhr.status >= 200 && xhr.status < 300) {
+          let res;
+          try {
+            res = JSON.parse(xhr.responseText || "{}");
+          } catch {
+            // A gateway's HTML error page. Thrown here, it would leave the upload spinning for good.
+            res = {};
+          }
+          if (xhr.status >= 200 && xhr.status < 300 && res.public_id) {
             resolve({ publicId: res.public_id, format: res.format, bytes: res.bytes });
           } else {
             setError(res.error?.message ?? "errors.uploadFailed");
@@ -63,6 +69,9 @@ export function useCloudinaryUpload({ getSignature, maxBytes, accept }: UseCloud
         };
         xhr.send(body);
       });
+    } catch {
+      setError("errors.uploadConnection");
+      return null;
     } finally {
       setUploading(false);
     }

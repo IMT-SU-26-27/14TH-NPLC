@@ -1,10 +1,10 @@
 "use client";
 
-import { startTransition, useActionState, useState } from "react";
+import { startTransition, useState } from "react";
 import { ArrowRightIcon, IdCardIcon, ImageIcon, MailIcon, MessageCircleIcon, OctagonXIcon, UserIcon } from "lucide-react";
 import { joinTeam } from "@/lib/actions/registration";
-import { initialFormState } from "@/lib/form";
 import { cn } from "@/lib/utils";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -28,7 +28,7 @@ const requiredMark = (
 
 export function JoinTeamForm({ referralCode, preview, user }: JoinTeamFormProps) {
   const { formRef, restored: draftRestored, savedAt: draftSavedAt, discardDraft, clearOnSuccess } = useFormDraft({ formId: "join-team", userId: user.id });
-  const [state, action, pending] = useActionState(clearOnSuccess(joinTeam), initialFormState);
+  const [state, action, pending] = useFormAction(clearOnSuccess(joinTeam));
   const { t, fieldErrors } = useI18n();
   const [missingTwibbon, setMissingTwibbon] = useState(false);
   const errors = state.fieldErrors ?? {};

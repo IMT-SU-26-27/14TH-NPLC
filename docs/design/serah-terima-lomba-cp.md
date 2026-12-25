@@ -117,7 +117,7 @@ Bar atas di semua layar lomba (1, 3, 4, 5), mengganti header situs supaya editor
   | Didiskualifikasi | destructive tint |
   | Belum dimulai / Belum dijadwalkan | outline |
 
-- **Papan ditutup:** di jam terakhir, link Papan peringkat diberi Badge secondary "Ditutup" + ikon gembok.
+- **Papan ditutup:** 15 menit terakhir, link Papan peringkat diberi Badge secondary "Ditutup" + ikon gembok.
 - **Label waktu:**
 
   | Kondisi | Label |
@@ -257,7 +257,7 @@ Di daftar soal, status tim per soal memakai Badge yang sama:
 - Legenda tampil di bawah tabel.
 
 **Papan peringkat (layar 5):**
-- **Kolom:** # · Tim · Sekolah · Skor (bisa negatif, merah) · Total runtime (dtk) · Total memori (MB) · A…H (penyisihan) atau A…J (final).
+- **Kolom:** # · Tim · Sekolah · Skor · Total runtime (dtk) · Total memori (MB) · A…H (penyisihan) atau A…J (final).
 - **"Tim kamu":** baris `accent` + garis kiri primary + Badge primary "Tim kamu". Di HP, bar "Posisi tim kamu" sticky di bawah.
 - **Ditutup:** Alert dengan gembok, lalu tabel contoh yang di-blur. Server tidak mengirim peringkat atau skor tim lain.
 - **Hasil akhir penyisihan:** garis batas hijau setelah peringkat 15 ("Batas lolos final: 15 tim teratas").

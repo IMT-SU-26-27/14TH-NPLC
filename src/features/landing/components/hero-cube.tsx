@@ -1,6 +1,6 @@
 import type { HeroArtProps } from "@/types/hero";
 
-// The hero cube from the design handoff (public/shared/cube-isometric.svg), inline so each layer can animate:
+// The hero cube from the design handoff, inline so each layer can animate:
 // the back half of the orbit ring, 19 pieces in paint order, then the front half. Gradient ids carry an "hc-"
 // prefix so they never collide with the fragments' copies. At rest it is identical to the original file.
 // Each ring half sits in a tilt group (the seesaw) holding the ring line plus a hidden sheen and orbit dots. Both

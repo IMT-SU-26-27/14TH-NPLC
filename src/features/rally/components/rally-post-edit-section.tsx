@@ -35,7 +35,8 @@ export async function RallyPostEditSection({ params }: RallyPostEditSectionProps
           <CardDescription>{t("rally.admin.postLead")}</CardDescription>
         </CardHeader>
         <CardContent>
-          <RallyPostForm post={post ?? undefined} loAccounts={loAccounts} />
+          {/* The router keeps this page after a save, so a new key makes the form start from the saved values. */}
+          <RallyPostForm key={JSON.stringify(post)} post={post ?? undefined} loAccounts={loAccounts} />
         </CardContent>
       </Card>
       {post && (

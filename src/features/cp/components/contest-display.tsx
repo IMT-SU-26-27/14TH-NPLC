@@ -29,8 +29,8 @@ export function ContestDisplay({ context, rows: initialRows, problems }: Contest
   const { rows, changedId } = useLeaderboardRealtime(competitionId, initialRows, !closed);
 
   // Any session change (start, pause, close, reopen, end) reloads the standings and the timer from the server.
-  useCpSessionRealtime(competitionId, () => router.refresh());
-  useRefreshAt(closed ? null : autoFreezeAt);
+  useCpSessionRealtime(competitionId, session.updated_at, router.refresh);
+  useRefreshAt(closed ? null : autoFreezeAt, router.refresh);
 
   return (
     <div className="bg-background fixed inset-0 z-50 flex flex-col overflow-auto">
