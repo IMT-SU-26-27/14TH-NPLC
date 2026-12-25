@@ -2331,7 +2331,7 @@ export const en: Dictionary = {
       region_lost: "Oops, another team has taken your region",
       item_inactive: "This item is not for sale right now",
       inventory_full: "Your inventory is full. Free slots: {free}",
-      price_changed: "The price just changed to {price}. Confirm again",
+      price_changed: "The price just changed. Check the new price on the screen, then confirm again",
       news_unavailable: "This round's news is not available yet",
       news_bought: "This team already bought this round's news",
       self_attack: "A team cannot attack itself or its own region",

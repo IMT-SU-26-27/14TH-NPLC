@@ -2333,7 +2333,7 @@ export const id = {
       region_lost: "Oops, wilayah kamu sudah diambil tim lain",
       item_inactive: "Item ini sedang tidak dijual",
       inventory_full: "Inventory kamu sudah penuh. Sisa slot: {free}",
-      price_changed: "Harga baru saja berubah ke {price}. Konfirmasi ulang",
+      price_changed: "Harga baru saja berubah. Lihat harga barunya di layar, lalu konfirmasi lagi",
       news_unavailable: "Berita ronde ini belum tersedia",
       news_bought: "Tim ini sudah membeli berita ronde ini",
       self_attack: "Tidak bisa menyerang tim atau wilayah sendiri",

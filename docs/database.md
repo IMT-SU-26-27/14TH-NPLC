@@ -83,6 +83,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261226100000_nusantara_war.sql` | Nusantara War: Economic Conquest, the economy game of Rally Games (rules v3, 17 Dec 2026). Drops the unused `rally_eco_*` draft of `20261120110000`. Tables `nw_*`, columns `rally_posts.nw_win_reward`, `nw_lose_reward`, `nw_drop_chance`, `nw_explanation`, and the `nw_*` functions. See "Nusantara War" |
 | `20261226110000_nw_announcements_in_game_order.sql` | `nw_monitor`: announcements in the order of the game, without events that failed; the time of the next price change |
 | `20261226120000_nw_events_fail_repeat_late.sql` | Nusantara War events: "all teams" leaves out disqualified teams, a cut that one team cannot pay names that team, a scheduled event sent twice is stored once (`p_key`), a minute already played is refused; a price is never Rp0 |
+| `20261226130000_nw_posts_and_booth_signals.sql` | A post that is switched off can still save or release the team at it, booth screens hear that a booth opened or closed, a pause doesn't count for the slot time out, `rally_posts` is read only by its own LOs and admins |
 
 Where migrations are applied, and how each database keeps track:
 

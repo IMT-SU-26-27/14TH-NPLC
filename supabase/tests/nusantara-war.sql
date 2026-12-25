@@ -379,6 +379,25 @@ select public.nw_run_event(gen_random_uuid(), 'cash_adjust', '{"target": "all", 
 select pg_temp.check(pg_temp.cash('T02') = 50000 and pg_temp.cash('T03') = 200000, 'all teams: without the disqualified ones');
 update public.registrations set disqualified_at = null, disqualification_reason = null where id = pg_temp.reg('T02');
 
+-- ----- A post switched off, a booth closed, a pause -----
+
+select public.nw_pos_claim('00000000-0000-4000-8000-0000000000f1', 'T02');
+update public.rally_posts set is_active = false where id = '00000000-0000-4000-8000-0000000000f1';
+select pg_temp.fails($$select public.nw_pos_claim('00000000-0000-4000-8000-0000000000f1', 'T03')$$, 'post_inactive');
+select pg_temp.check(jsonb_array_length(public.nw_pos_state('00000000-0000-4000-8000-0000000000f1') -> 'slots') = 1, 'the post still shows its team');
+select public.nw_pos_release('00000000-0000-4000-8000-0000000000f1', pg_temp.reg('T02'));
+select pg_temp.check(not exists (select 1 from public.nw_pos_slots), 'a team can leave a post that was switched off');
+update public.rally_posts set is_active = true where id = '00000000-0000-4000-8000-0000000000f1';
+update public.nw_live set version = 0, changed_in = null where true;
+select public.nw_set_booth('item', 1::smallint, false);
+select pg_temp.check((select version from public.nw_live where id = 'game') = 1, 'booth screens hear that a booth closed');
+select public.nw_set_booth('item', 1::smallint, true);
+select public.nw_pos_claim('00000000-0000-4000-8000-0000000000f1', 'T02');
+select public.nw_pause_round();
+update public.nw_pos_slots set claimed_at = now() - interval '20 minutes' where true;
+select public.nw_resume_round();
+select pg_temp.check(jsonb_array_length(public.nw_pos_state('00000000-0000-4000-8000-0000000000f1') -> 'slots') = 1, 'a pause doesn''t cost a team its slot');
+
 -- ----- What a participant may see -----
 
 select pg_temp.act_as('00000000-0000-4000-8000-0000000000c2');
@@ -399,6 +418,7 @@ exception when insufficient_privilege then null;
 end $$;
 set local role authenticated;
 select pg_temp.check((select count(*) from public.nw_live) = 3, 'a participant gets the shared signals and its own team''s');
+select pg_temp.check(not exists (select 1 from public.rally_posts), 'a participant doesn''t read the posts');
 reset role;
 select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1');
 
