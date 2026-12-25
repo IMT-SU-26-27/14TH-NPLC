@@ -173,8 +173,12 @@ security definer
 set search_path = ''
 as $$
 begin
-  perform private.nw_touch(new.id::text);
-  perform private.nw_touch('monitor');
+  if exists (select 1 from public.nw_teams where registration_id = new.id) then
+    -- The game lock first, like every action in the game, so the two signals can't deadlock with one.
+    perform 1 from public.nw_game where id = 1 for update;
+    perform private.nw_touch(new.id::text);
+    perform private.nw_touch('monitor');
+  end if;
   return null;
 end;
 $$;

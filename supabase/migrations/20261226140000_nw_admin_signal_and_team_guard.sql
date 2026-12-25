@@ -32,7 +32,8 @@ create trigger nw_teams_touch after insert on public.nw_teams for each statement
 -- ----- A team in a started game -----
 
 -- Rejected, it would keep playing and stay in the ranking; deleted, its money and history would be gone. Disqualifying it
--- does work. Resetting the game lifts this.
+-- does work. Resetting the game lifts this. Before the game starts, a rejected team leaves it; accepted again, it comes
+-- back with the next team setup.
 create function private.nw_keep_team()
 returns trigger
 language plpgsql
@@ -40,8 +41,14 @@ security definer
 set search_path = ''
 as $$
 begin
-  if exists (select 1 from public.nw_teams where registration_id = old.id) and exists (select 1 from public.nw_rounds where status <> 'pending') then
-    raise exception 'This team is playing Nusantara War' using errcode = '23503';
+  if exists (select 1 from public.nw_teams where registration_id = old.id) then
+    -- The game lock first, like every action in the game: a round can't start in between, and nothing deadlocks.
+    perform 1 from public.nw_game where id = 1 for update;
+    if exists (select 1 from public.nw_rounds where status <> 'pending') then
+      raise exception 'This team is playing Nusantara War' using errcode = '23503';
+    end if;
+    delete from public.nw_teams where registration_id = old.id;
+    perform private.nw_touch('admin');
   end if;
   return case when tg_op = 'DELETE' then old else new end;
 end;

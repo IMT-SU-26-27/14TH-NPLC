@@ -477,5 +477,12 @@ select pg_temp.check(not exists (
 select pg_temp.check(has_function_privilege('authenticated', 'private.assert_team_quota(uuid, uuid)', 'execute'),
   'accepting a rejected team still works: the quota check runs as the signed-in user');
 
+-- ----- Before the game starts, a rejected team leaves it -----
+
+select public.nw_reset_game('RESET');
+update public.registrations set status = 'rejected', rejection_reason = 'test' where id = '00000000-0000-4000-8000-0000000000e2';
+select pg_temp.check(not exists (select 1 from public.nw_teams where registration_id = '00000000-0000-4000-8000-0000000000e2'),
+  'a team rejected before the game starts is not in the game');
+
 select 'nusantara-war: all checks passed' as result;
 rollback;
