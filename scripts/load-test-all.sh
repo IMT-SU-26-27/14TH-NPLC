@@ -9,7 +9,10 @@
 #
 # --env FILE      Env of the TEST stack: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and
 #                 SUPABASE_SERVICE_ROLE_KEY of the test Supabase. Never the production one: the script refuses it.
-# --base URL      The test site. Default: the nplc-contest container's own address (bypasses the NPM access list).
+# --base URL      The test site for CP. Default: the nplc-contest container's own address (bypasses the NPM access list).
+# --rally-base URL The test site for Rally / Nusantara War. Must run WITHOUT SITE_MODE=contest (the contest site sends
+#                 every Rally page to /cp), on the same test database, from an image that has Nusantara War. Default:
+#                 the nplc-test-full container, else --base (which then must be a full site).
 # --yes           Required. Confirms this is the test stack and that nobody else is sending Judge0 jobs.
 # --rally-teams N Default 50 (x --phones 3 = 150 bots).     --phones N     Default 3.
 # --cp-stages L   Default 10,20,30.                          --seconds N    Rally/NW play time, default 300.
@@ -21,11 +24,12 @@
 
 set -euo pipefail
 
-ENV_FILE="" BASE="" YES=0 RALLY_TEAMS=50 PHONES=3 STATIONS=25 CP_STAGES="10,20,30" SECONDS_PLAY=300 INTERVAL=2 KEEP=0 PR=0
+ENV_FILE="" BASE="" RALLY_BASE="" YES=0 RALLY_TEAMS=50 PHONES=3 STATIONS=25 CP_STAGES="10,20,30" SECONDS_PLAY=300 INTERVAL=2 KEEP=0 PR=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --env) ENV_FILE="$2"; shift 2 ;;
     --base) BASE="${2%/}"; shift 2 ;;
+    --rally-base) RALLY_BASE="${2%/}"; shift 2 ;;
     --yes) YES=1; shift ;;
     --rally-teams) RALLY_TEAMS="$2"; shift 2 ;;
     --phones) PHONES="$2"; shift 2 ;;
@@ -68,6 +72,18 @@ case "$BASE_HOST" in
   nplc.ciputra.ac.id|nplc.simawa-imtuc.com|nplc14.vercel.app) die "Refusing: $BASE_HOST is not the test site." ;;
 esac
 curl -s -o /dev/null -m 10 "$BASE/id/login" || die "The test site $BASE does not answer."
+if [[ -z "$RALLY_BASE" ]]; then
+  IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' nplc-test-full 2>/dev/null | awk '{print $1}')
+  RALLY_BASE=${IP:+http://$IP:3000}
+  RALLY_BASE=${RALLY_BASE:-$BASE}
+fi
+case "$(node -e 'console.log(new URL(process.argv[1]).hostname)' "$RALLY_BASE")" in
+  nplc.ciputra.ac.id|nplc.simawa-imtuc.com|nplc14.vercel.app) die "Refusing: --rally-base is not a test site." ;;
+esac
+# A contest-mode site answers every Rally page with a redirect to /cp, so the 150 phones would measure nothing.
+if curl -s -o /dev/null -m 10 -w '%{redirect_url}' "$RALLY_BASE/id/rally/leaderboard" | grep -q '/id/cp$'; then
+  die "$RALLY_BASE runs SITE_MODE=contest. Start a full-mode container of the same image on the test database (e.g. nplc-test-full) and pass --rally-base."
+fi
 
 [[ -d node_modules/@supabase/supabase-js ]] || { log "Installing dependencies"; pnpm install --frozen-lockfile; }
 
@@ -82,7 +98,7 @@ mkdir -p "$RUN"
 REPORT="docs/load-test/$DATE.md"
 CORES=$(nproc)
 MEM_TOTAL=$(free -m | awk '/^Mem:/{print $2}')
-log "Run folder: $RUN  | site: $BASE  | database: $SUPABASE_HOST  | $CORES vCPU, $MEM_TOTAL MiB"
+log "Run folder: $RUN  | CP site: $BASE  | Rally site: $RALLY_BASE  | database: $SUPABASE_HOST  | $CORES vCPU, $MEM_TOTAL MiB"
 
 # ----- Monitor: docker stats + host CPU/RAM, every $INTERVAL s -----
 monitor_docker() {
@@ -100,7 +116,9 @@ monitor_host() {
     read -r _ a b c d e f g h _ < /proc/stat; idle=$((d + e)); total=$((a + b + c + d + e + f + g + h))
     busy=$(( (100 * ((total - prev_total) - (idle - prev_idle))) / ((total - prev_total) > 0 ? (total - prev_total) : 1) ))
     prev_idle=$idle; prev_total=$total
-    echo "$(date +%s),$(cut -d' ' -f1 /proc/loadavg),$busy,$(free -m | awk '/^Mem:/{print $3","$2}')" >> "$RUN/host.csv"
+    # The bots run on this host too: their own CPU (sum of %CPU over cores) is recorded so the report can tell it apart.
+    local bots; bots=$(ps -eo pcpu,args | awk '/scripts\/(nw|cp)-load-test\.mjs/ && !/awk/ {s += $1} END {printf "%.0f", s}')
+    echo "$(date +%s),$(cut -d' ' -f1 /proc/loadavg),$busy,$(free -m | awk '/^Mem:/{print $3","$2}'),$bots" >> "$RUN/host.csv"
   done
 }
 monitor_docker & MON1=$!
@@ -135,7 +153,7 @@ node --env-file="$ENV_FILE" scripts/seed-cp-contest.mjs --confirm "$SUPABASE_URL
 node --env-file="$ENV_FILE" scripts/seed-load-test.mjs --confirm "$SUPABASE_URL" --teams "$RALLY_TEAMS"
 
 phase "Rally / Nusantara War ($((RALLY_TEAMS * PHONES)) bots)" \
-  node --env-file="$ENV_FILE" scripts/nw-load-test.mjs --base "$BASE" --confirm "$BASE" --email-domain nplc.test \
+  node --env-file="$ENV_FILE" scripts/nw-load-test.mjs --base "$RALLY_BASE" --confirm "$RALLY_BASE" --email-domain nplc.test \
   --teams "$RALLY_TEAMS" --phones "$PHONES" --stations "$STATIONS" --every 8 --seconds "$SECONDS_PLAY" --out "$RUN/nw.json"
 
 phase "cooldown" sleep 30
@@ -159,7 +177,7 @@ phase "cooldown (end)" sleep 30
 kill "$MON1" "$MON2" 2>/dev/null || true
 
 cat > "$RUN/meta.json" <<EOF
-{"date":"$DATE","hostname":"$(hostname)","cores":$CORES,"memTotalMiB":$MEM_TOTAL,"base":"$BASE","supabaseHost":"$SUPABASE_HOST",
+{"date":"$DATE","cores":$CORES,"memTotalMiB":$MEM_TOTAL,
  "rallyTeams":$RALLY_TEAMS,"phones":$PHONES,"rallyBots":$((RALLY_TEAMS * PHONES)),"stations":$STATIONS,"cpBots":$CP_MAX,"cpStages":"$CP_STAGES","interval":$INTERVAL}
 EOF
 node scripts/load-test-report.mjs --dir "$RUN" --out "$REPORT"

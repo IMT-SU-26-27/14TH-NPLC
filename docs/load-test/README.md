@@ -21,7 +21,8 @@ scripts/load-test-all.sh --env /path/ke/env-test --yes          # + --pr untuk l
 ```
 
 - `--env` berisi `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, dan `SUPABASE_SERVICE_ROLE_KEY` dari Supabase **test**. Script menolak Supabase production dan DEV.
-- `--base` bawaannya alamat internal container `nplc-contest`, jadi access list NPM di `cp.simawa-imtuc.com` tidak menghalangi.
+- `--base` (CP) bawaannya alamat internal container `nplc-contest`, jadi access list NPM di `cp.simawa-imtuc.com` tidak menghalangi.
+- `--rally-base` (Rally / Nusantara War) harus situs **tanpa** `SITE_MODE=contest`, karena mode contest mengarahkan semua halaman Rally ke `/cp`. Jalankan container kedua dari image yang sama (dari `staging` yang sudah berisi Nusantara War), dengan env test yang sama tanpa `SITE_MODE`, misalnya bernama `nplc-test-full`. Script memakainya otomatis dan berhenti dengan pesan jelas kalau yang ada hanya situs mode contest.
 - Pilihan lain: `--rally-teams 50 --phones 3 --cp-stages 10,20,30 --seconds 300 --interval 2 --keep --pr`.
 - Butuh node 20+, pnpm, docker, dan `openssl`. Database test harus sudah punya semua migration, termasuk `20261226100000` (Nusantara War).
 
@@ -29,4 +30,6 @@ scripts/load-test-all.sh --env /path/ke/env-test --yes          # + --pr untuk l
 
 - Judge0 dipakai bersama production. Tahap CP mengirim sekitar 60 job sungguhan, jadi jalankan saat sepi dan jangan ada tes submission lain.
 - Tim `e2e-cp-20` sengaja didiskualifikasi oleh seed CP, jadi satu submit-nya ditolak. Itu normal.
-- Data mentah (CSV/JSON) tetap di `load-test-runs/` di server dan tidak di-commit.
+- Data mentah (CSV/JSON) tetap di `load-test-runs/` di server dan tidak di-commit. Repo ini publik, jadi laporan tidak memuat IP, nama host, path, atau kredensial.
+- Bot berjalan di VPS yang sama dengan yang diukur. CPU bot dicatat terpisah di laporan, dan kesimpulan juga menyebut beban tanpa bot. Untuk angka paling bersih, bot bisa dijalankan dari mesin lain, tapi itu tidak lagi satu perintah.
+- Aksi booth dikirim langsung ke fungsi database dengan login LO, bukan lewat Server Action. Hampir semua beban ada di database dan di halaman HP, yang memang dimuat lewat situs asli.

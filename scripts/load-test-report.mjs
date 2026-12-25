@@ -54,7 +54,7 @@ const memTotalMiB = Number(meta.memTotalMiB) || 7900;
 // docker-stats.csv: epoch,name,cpu%,memUsage,mem%
 const stats = rows("docker-stats.csv").map(([t, name, cpu, mem]) => ({ t: Number(t), name, cpu: Number(String(cpu).replace("%", "")) || 0, mem: toMiB(String(mem).split("/")[0]) }));
 // host.csv: epoch,load1,cpuBusy%,memUsedMiB,memTotalMiB
-const host = rows("host.csv").map(([t, load1, busy, used, total]) => ({ t: Number(t), load1: Number(load1), busy: Number(busy), used: Number(used), total: Number(total) }));
+const host = rows("host.csv").map(([t, load1, busy, used, total, bots]) => ({ t: Number(t), load1: Number(load1), busy: Number(busy), used: Number(used), total: Number(total), bots: Number(bots) || 0 }));
 // phases.csv: name,startEpoch,endEpoch
 const phases = rows("phases.csv").map(([name, start, end]) => ({ name, start: Number(start), end: Number(end) || Infinity }));
 if (!phases.length && host.length) phases.push({ name: "whole run", start: host[0].t, end: host.at(-1).t });
@@ -68,16 +68,24 @@ const push = (...l) => lines.push(...l);
 const verdicts = [];
 
 push(`# Load test VPS NPLC, ${meta.date ?? new Date().toISOString().slice(0, 10)}`, "");
+// The repository is public: no IP address, host name, path or credential goes into the report.
 push(
-  `- **Server:** ${meta.hostname ?? "?"}, ${cores} vCPU, ${round(memTotalMiB / 1024, 1)} GiB RAM`,
-  `- **Target:** ${meta.base ?? "?"} (database: ${meta.supabaseHost ?? "?"})`,
+  `- **Server:** ${cores} vCPU, ${round(memTotalMiB / 1024, 1)} GiB RAM`,
+  "- **Target:** the test containers and the test database on the same server, never production",
   `- **Bots:** Rally / Nusantara War ${meta.rallyBots ?? "?"} phones (${meta.rallyTeams ?? "?"} teams × ${meta.phones ?? "?"}), ${meta.stations ?? "?"} booths; CP ${meta.cpBots ?? "?"} teams in stages ${meta.cpStages ?? "?"}`,
   `- **Sampling:** every ${meta.interval ?? 2} s with \`docker stats\` and \`/proc\`. Container CPU is per core, so ${cores * 100}% = every core busy.`,
   "",
 );
 
 // ----- Host per phase -----
-push("## Server (host) per phase", "", "| Phase | Duration | CPU avg | CPU peak | Load avg peak | RAM peak | RAM peak % |", "|---|---|---|---|---|---|---|");
+push(
+  "## Server (host) per phase",
+  "",
+  "CPU is the whole server (100% = every core busy). The bots run on the same server, so their own share is listed separately; the sites and databases had the rest.",
+  "",
+  "| Phase | Duration | CPU avg | CPU peak | Bots' CPU avg | Load avg peak | RAM peak | RAM peak % |",
+  "|---|---|---|---|---|---|---|---|",
+);
 const phaseSummary = [];
 for (const phase of phases) {
   const h = host.filter((s) => s.t >= phase.start && s.t <= phase.end);
@@ -85,9 +93,12 @@ for (const phase of phases) {
   const cpuPeak = max(h.map((s) => s.busy));
   const ramPeak = max(h.map((s) => s.used));
   const loadPeak = max(h.map((s) => s.load1));
-  phaseSummary.push({ phase, cpuPeak, cpuAvg: avg(h.map((s) => s.busy)), ramPeak, loadPeak });
+  // Bots' %CPU is summed over cores (200% = 2 cores); as a share of the whole server it is divided by the core count.
+  const botsAvg = avg(h.map((s) => s.bots)) / cores;
+  const cpuAvg = avg(h.map((s) => s.busy));
+  phaseSummary.push({ phase, cpuPeak, cpuAvg, cpuAvgWithoutBots: Math.max(0, cpuAvg - botsAvg), ramPeak, loadPeak });
   const seconds = Number.isFinite(phase.end) ? round(phase.end - phase.start) : "?";
-  push(`| ${phase.name} | ${seconds} s | ${round(avg(h.map((s) => s.busy)))}% | ${round(cpuPeak)}% | ${round(loadPeak, 2)} | ${round(ramPeak)} MiB | ${round((ramPeak / memTotalMiB) * 100)}% |`);
+  push(`| ${phase.name} | ${seconds} s | ${round(cpuAvg)}% | ${round(cpuPeak)}% | ${round(botsAvg)}% | ${round(loadPeak, 2)} | ${round(ramPeak)} MiB | ${round((ramPeak / memTotalMiB) * 100)}% |`);
 }
 push("");
 
@@ -150,6 +161,7 @@ if (worst) {
   if (sustained.cpuAvg >= 85) verdicts.unshift(`❌ CPU is saturated: average ${round(sustained.cpuAvg)}% during "${sustained.phase.name}". 2 vCPU is not enough for this load without changes.`);
   else if (worst.cpuPeak >= 95) verdicts.unshift(`⚠ CPU hits ${round(worst.cpuPeak)}% in short peaks ("${worst.phase.name}") but averages ${round(sustained.cpuAvg)}%. It holds, with little headroom.`);
   else verdicts.unshift(`✅ CPU holds: peak ${round(worst.cpuPeak)}%, highest average ${round(sustained.cpuAvg)}% ("${sustained.phase.name}").`);
+  verdicts.push(`Without the bots' own CPU, the highest phase average is about ${round(sustained.cpuAvgWithoutBots)}%. On contest day the bots are real phones, so this is closer to the real load.`);
   const ramWorst = max(phaseSummary.map((p) => p.ramPeak));
   verdicts.push(ramWorst / memTotalMiB >= 0.9 ? `❌ RAM nearly full: ${round(ramWorst)} MiB of ${round(memTotalMiB)} MiB.` : `✅ RAM holds: peak ${round(ramWorst)} MiB of ${round(memTotalMiB)} MiB (${round((ramWorst / memTotalMiB) * 100)}%).`);
 }
