@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PrinterIcon, UsersIcon } from "lucide-react";
+import { setupNwTeams } from "@/lib/actions/admin-nusantara-war";
 import { localePath } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 import { getT } from "@/lib/i18n/get-dictionary";
@@ -8,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { NwSetupTeamsButton } from "@/features/nusantara-war/components/nw-setup-teams-button";
+import { NwConfirmButton } from "@/features/nusantara-war/components/nw-confirm-button";
 import type { NwTeamsCardProps } from "@/types/nusantara-war";
 
 export function NwTeamsCard({ teams, started, maxHp, lang }: NwTeamsCardProps) {
@@ -26,7 +27,7 @@ export function NwTeamsCard({ teams, started, maxHp, lang }: NwTeamsCardProps) {
               {t("nw.admin.teams.cards")}
             </Link>
           )}
-          {!started && <NwSetupTeamsButton />}
+          {!started && <NwConfirmButton texts="nw.admin.teams.setup" action={setupNwTeams} variant="default" size="default" />}
         </CardAction>
       </CardHeader>
       <CardContent>

@@ -253,7 +253,7 @@ select public.nw_save_settings('{"income_interval_sec": 600, "news_price": 30000
 select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 10, '{"target": "random", "count": -1, "damage": 5}', false, '')$$, 'invalid_event');
 select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 10, '{"target": "random", "damage": 5}', false, '')$$, 'invalid_event');
 select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 10, '{"target": "teams", "damage": 5}', false, '')$$, 'invalid_event');
-select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 1200, '{"damage": 5}', false, '')$$, 'invalid_event');
+select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 1200, '{"damage": 5}', false, '')$$, 'event_after_end');
 select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', -1, '{"damage": 5}', false, '')$$, 'invalid_event');
 select pg_temp.fails(format($$select public.nw_adjust_items(null, %L, 1::smallint, null, 'test')$$, pg_temp.reg('T01')), 'invalid_input');
 select public.nw_schedule_event(1::smallint, 'cash_adjust', 10, '{"target": "teams", "registration_ids": ["not-an-id"], "amount": 5, "reason": "test"}', false, '');
@@ -374,6 +374,17 @@ select pg_temp.check((select result ->> 'error' = 'nw:event_team_short' and (res
   'the list says which team was short');
 select pg_temp.check(pg_temp.cash('T02') = 50000 and pg_temp.cash('T03') = 300000, 'a cut that failed charges nobody');
 select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 30, '{"damage": 5}', false, '')$$, 'event_in_past');
+select pg_temp.check((select version from public.nw_live where id = 'admin') > 0, 'open admin pages hear about events');
+do $$ begin
+  update public.registrations set status = 'rejected' where id = pg_temp.reg('T01');
+  raise exception 'FAILED: a team in a started game was rejected';
+exception when foreign_key_violation then null;
+end $$;
+do $$ begin
+  delete from public.registrations where id = pg_temp.reg('T01');
+  raise exception 'FAILED: a team in a started game was deleted';
+exception when foreign_key_violation then null;
+end $$;
 update public.registrations set disqualified_at = now(), disqualification_reason = 'test' where id = pg_temp.reg('T02');
 select public.nw_run_event(gen_random_uuid(), 'cash_adjust', '{"target": "all", "amount": -100000, "reason": "Tax"}', false, '');
 select pg_temp.check(pg_temp.cash('T02') = 50000 and pg_temp.cash('T03') = 200000, 'all teams: without the disqualified ones');

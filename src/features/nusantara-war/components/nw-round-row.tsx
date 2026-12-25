@@ -1,10 +1,10 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useEffect } from "react";
 import { toast } from "sonner";
 import { updateNwRound } from "@/lib/actions/admin-nusantara-war";
-import { initialFormState } from "@/lib/form";
 import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import type { NwRoundRowProps } from "@/types/nusantara-war";
 
 // Only rounds that have not started can change. The inputs sit in other cells and join the form by its id.
 export function NwRoundRow({ round }: NwRoundRowProps) {
-  const [state, action, pending] = useActionState(updateNwRound, initialFormState);
+  const [state, action, pending] = useFormAction(updateNwRound.bind(null, round));
   const { t } = useI18n();
   const formId = `nw-round-${round.number}`;
   const editable = round.status === "pending";

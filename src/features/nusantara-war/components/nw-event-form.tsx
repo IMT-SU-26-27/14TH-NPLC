@@ -23,6 +23,7 @@ export function NwEventForm({ options, currentRound }: NwEventFormProps) {
   const [state, action, pending] = useKeyedFormAction(saveNwEvent);
   const [type, setType] = useState<NwEventType>("investment");
   const [when, setWhen] = useState("scheduled");
+  const [announce, setAnnounce] = useState(true);
   const errors = state.fieldErrors ?? {};
   useActionToast(state, { successOnly: true });
 
@@ -44,7 +45,7 @@ export function NwEventForm({ options, currentRound }: NwEventFormProps) {
               <NwSelectField name="when" label={t("nw.admin.events.whenLabel")} items={times} value={when} onValueChange={setWhen} />
               {when === "scheduled" && (
                 <>
-                  <NwSelectField name="round" label={t("nw.admin.rounds.round")} items={options.rounds} defaultValue={round?.value} />
+                  <NwSelectField key={round?.value} name="round" label={t("nw.admin.rounds.round")} items={options.rounds} defaultValue={round?.value} />
                   <NwInputField name="minute" type="number" min={0} max={240} step="any" label={t("nw.admin.events.minute")} errors={errors} required />
                 </>
               )}
@@ -53,7 +54,9 @@ export function NwEventForm({ options, currentRound }: NwEventFormProps) {
               <NwEventFields key={type} type={type} options={options} errors={errors} />
             </div>
             <Field orientation="horizontal">
-              <Switch id="nw-announce" name="announce" defaultChecked />
+              {/* Sent by hand: after a save the browser turns the switch's own hidden checkbox back on while it still shows off. */}
+              <input type="hidden" name="announce" value={announce ? "on" : ""} />
+              <Switch id="nw-announce" checked={announce} onCheckedChange={setAnnounce} />
               <FieldContent>
                 <FieldLabel htmlFor="nw-announce">{t("nw.admin.events.announce")}</FieldLabel>
                 <FieldDescription>{t("nw.admin.events.announceHint")}</FieldDescription>

@@ -154,8 +154,11 @@ begin
     perform private.nw_fail('round_not_open');
   end if;
   -- An event after time up would never run.
-  if not coalesce(p_start_sec >= 0 and p_start_sec < (select duration_sec from public.nw_rounds where number = p_round), false) then
+  if coalesce(p_start_sec, -1) < 0 then
     perform private.nw_fail('invalid_event');
+  end if;
+  if p_start_sec >= (select duration_sec from public.nw_rounds where number = p_round) then
+    perform private.nw_fail('event_after_end', (select jsonb_build_object('minute', duration_sec / 60) from public.nw_rounds where number = p_round));
   end if;
   -- A minute already played would run at once, and a price change could end before it began.
   if p_start_sec < private.nw_t() and (private.nw_current_round()).number = p_round then

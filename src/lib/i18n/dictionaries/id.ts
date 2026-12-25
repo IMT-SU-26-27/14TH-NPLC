@@ -488,6 +488,7 @@ export const id = {
       sameOutcome: "Hasil baru sama dengan hasil lama",
       postHasResults: "Pos ini sudah punya riwayat hasil, jadi tidak bisa dihapus. Nonaktifkan saja",
       loHasResults: "LO ini sudah punya riwayat input, jadi tidak bisa dihapus. Lepaskan saja dari posnya",
+      teamInGame: "Tim ini sedang bermain Nusantara War, jadi statusnya tidak bisa diubah. Diskualifikasi tim kalau harus berhenti",
       teamHasResults: "Tim ini sudah punya riwayat Rally Games, jadi tidak bisa dihapus",
     },
     kind: {
@@ -1988,21 +1989,26 @@ export const id = {
           time_up: "Waktu habis",
           converted: "Selesai",
         },
-        action: {
-          start: "Mulai ronde {round}",
-          pause: "Jeda",
-          resume: "Lanjutkan",
-          convert: "Tutup ronde {round}",
-        },
-        confirm: {
-          start: "Semua wilayah dikosongkan dan jam ronde {round} langsung berjalan. Pastikan semua tim dan panitia sudah siap.",
-          convert: "Wilayah, investasi, dan item setiap tim diuangkan, shield hilang, dan HP penuh lagi. Ini tidak bisa dibatalkan.",
-        },
-        done: {
-          start: "Ronde dimulai",
-          pause: "Ronde dijeda",
-          resume: "Ronde dilanjutkan",
-          convert: "Ronde ditutup dan aset sudah diuangkan",
+        // Pause and resume act without asking.
+        step: {
+          start: {
+            label: "Mulai ronde {round}",
+            confirm: "Semua wilayah dikosongkan dan jam ronde {round} langsung berjalan. Pastikan semua tim dan panitia sudah siap.",
+            done: "Ronde dimulai",
+          },
+          pause: {
+            label: "Jeda",
+            done: "Ronde dijeda",
+          },
+          resume: {
+            label: "Lanjutkan",
+            done: "Ronde dilanjutkan",
+          },
+          convert: {
+            label: "Tutup ronde {round}",
+            confirm: "Wilayah, investasi, dan item setiap tim diuangkan, shield hilang, dan HP penuh lagi. Ini tidak bisa dibatalkan.",
+            done: "Ronde ditutup dan aset sudah diuangkan",
+          },
         },
       },
       rounds: {
@@ -2021,10 +2027,11 @@ export const id = {
         lead: "Tim yang diterima di Rally masuk dengan kode T01, T02, dan seterusnya, HP penuh, dan uang awal.",
         leadStarted: "Permainan sudah dimulai, jadi tim baru tidak bisa ditambahkan lagi.",
         cards: "Kartu tim",
-        setup: "Masukkan tim",
-        setupTitle: "Masukkan tim ke permainan?",
-        setupDescription: "Semua tim Rally yang diterima dan belum ada di sini dapat kode tim dan uang awal. Tim yang sudah ada tidak berubah.",
-        added: "{count} tim ditambahkan",
+        setup: {
+          label: "Masukkan tim",
+          confirm: "Semua tim Rally yang diterima dan belum ada di sini dapat kode tim dan uang awal. Tim yang sudah ada tidak berubah.",
+          done: "{count} tim ditambahkan",
+        },
         emptyTitle: "Belum ada tim",
         emptyDescription: "Tekan Masukkan tim untuk menambahkan semua tim Rally yang diterima.",
         code: "Kode",
@@ -2142,6 +2149,8 @@ export const id = {
         },
       },
       events: {
+        failedTitle: "{count} event ronde ini gagal dan tidak dijalankan",
+        failedOpen: "Lihat alasannya di halaman event",
         newTitle: "Buat event",
         newLead: "Jadwalkan di ronde yang belum selesai, atau jalankan sekarang juga.",
         typeLabel: "Jenis",
@@ -2314,6 +2323,7 @@ export const id = {
       round_not_time_up: "Konversi hanya bisa setelah waktu ronde habis",
       confirm_reset: "Ketik RESET untuk mengonfirmasi",
       invalid_event: "Data event belum lengkap atau tidak valid",
+      event_after_end: "Menit itu sudah di luar ronde. Ronde ini {minute} menit, jadi isi menit sebelum itu",
       event_in_past: "Menit itu sudah lewat. Isi menit {minute} atau lebih, atau pilih Sekarang",
       round_not_open: "Event hanya bisa dijadwalkan di ronde yang belum selesai",
       event_not_cancellable: "Hanya event yang belum mulai yang bisa dibatalkan",

@@ -35,7 +35,7 @@ export function NwCorrectionsCard({ corrections, lang }: NwCorrectionsCardProps)
               <TableRow>
                 <TableHead>{t("nw.admin.teams.team")}</TableHead>
                 <TableHead>{t("nw.admin.corrections.change")}</TableHead>
-                <TableHead>{t("nw.post.reason")}</TableHead>
+                <TableHead className="max-sm:hidden">{t("nw.post.reason")}</TableHead>
                 <TableHead />
               </TableRow>
             </TableHeader>
@@ -48,13 +48,14 @@ export function NwCorrectionsCard({ corrections, lang }: NwCorrectionsCardProps)
                       {row.post} · {formatTimestamp(row.created_at, lang)}
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="whitespace-normal">
                     {/* Once applied, the result already holds the new outcome. */}
                     {row.status === "applied" ? t(`nw.outcome.${row.outcome}`) : `${t(`nw.outcome.${row.from}`)} → ${t(`nw.outcome.${row.outcome}`)}`}
+                    <div className="text-muted-foreground text-xs sm:hidden">{row.reason}</div>
                   </TableCell>
-                  <TableCell className="min-w-48 whitespace-normal">{row.reason}</TableCell>
+                  <TableCell className="min-w-48 whitespace-normal max-sm:hidden">{row.reason}</TableCell>
                   <TableCell>
-                    <div className="flex justify-end gap-2">
+                    <div className="flex justify-end gap-2 max-sm:flex-col">
                       {row.status === "pending" ? (
                         <>
                           <NwConfirmButton texts="nw.admin.corrections.apply" action={resolveNwCorrection.bind(null, row.id, true)} variant="default" />

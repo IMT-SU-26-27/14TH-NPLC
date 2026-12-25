@@ -17,24 +17,25 @@ import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import type { NwConfirmButtonProps } from "@/types/nusantara-war";
 
-// texts: a dictionary object with label, confirm and done.
-export function NwConfirmButton({ texts, action, variant = "outline" }: NwConfirmButtonProps) {
+// texts: a dictionary object with label, confirm and done. params fill in the first two.
+export function NwConfirmButton({ texts, params, action, variant = "outline", size = "sm" }: NwConfirmButtonProps) {
   const { t } = useI18n();
   const { open, setOpen, pending, run } = useConfirmAction();
+  const label = t(`${texts}.label`, params);
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button size="sm" variant={variant} />}>{t(`${texts}.label`)}</AlertDialogTrigger>
+      <AlertDialogTrigger render={<Button size={size} variant={variant} />}>{label}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t(`${texts}.label`)}?</AlertDialogTitle>
-          <AlertDialogDescription>{t(`${texts}.confirm`)}</AlertDialogDescription>
+          <AlertDialogTitle>{label}?</AlertDialogTitle>
+          <AlertDialogDescription>{t(`${texts}.confirm`, params)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction disabled={pending} onClick={() => run(action, `${texts}.done`)}>
             {pending && <Spinner />}
-            {t(`${texts}.label`)}
+            {label}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

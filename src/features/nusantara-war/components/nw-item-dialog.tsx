@@ -19,13 +19,19 @@ import type { NwItemDialogProps } from "@/types/nusantara-war";
 
 export function NwItemDialog({ item }: NwItemDialogProps) {
   const { t } = useI18n();
-  const { open, setOpen, state, action, pending } = useDialogFormAction(saveNwItem);
+  const { open, setOpen, state, action, pending } = useDialogFormAction(saveNwItem.bind(null, item));
   const [kind, setKind] = useState<string>(item?.kind ?? "attack");
   const errors = state.fieldErrors ?? {};
   const kinds = NW_ITEM_KINDS.map((value) => ({ value, label: t(`nw.item.kind.${value}`) }));
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setKind(item?.kind ?? "attack");
+      }}
+    >
       <DialogTrigger render={<Button variant="outline" size="sm" aria-label={item ? t("nw.admin.items.editOf", { name: item.name }) : undefined} />}>
         {item ? <PencilIcon /> : <PlusIcon />}
         {t(item ? "nw.admin.items.edit" : "nw.admin.items.add")}

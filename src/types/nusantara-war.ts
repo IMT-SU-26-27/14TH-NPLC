@@ -33,6 +33,8 @@ export type NwAdminState = {
   // Booths closed for a round. A booth without a row is open.
   closedBooths: { booth: NwBooth; round: number }[];
   pendingCorrections: number;
+  // Events of the current round that could not run.
+  failedEvents: number;
 };
 
 export type NwRoundControlProps = { rounds: NwRound[]; currentRound: number | null };
@@ -177,7 +179,7 @@ export type NwMonitorState = {
 
 export type NwAdminItem = Pick<Tables<"nw_items">, "id" | "name" | "kind" | "amount" | "is_percent" | "price" | "drop_weight" | "is_active">;
 export type NwAdminAsset = Pick<Tables<"nw_assets">, "id" | "name" | "base_price" | "sigma" | "current_price">;
-export type NwAdminNews = Pick<Tables<"nw_news">, "round" | "title" | "body">;
+export type NwAdminNews = Pick<Tables<"nw_news">, "round" | "title" | "body" | "updated_at">;
 export type NwAdminContent = { items: NwAdminItem[]; assets: NwAdminAsset[]; news: NwAdminNews[]; rounds: NwRound[] };
 export type NwAdminEvent = Pick<
   Tables<"nw_events">,
@@ -259,6 +261,7 @@ export type NwRegionFilterProps = {
   onIsland: (island: string) => void;
   onQuery: (query: string) => void;
 };
+export type NwAdminLiveProps = { seen: number };
 export type NwTeamLiveProps = { registrationId: string; seen: number };
 export type NwNotificationsProps = { notifications: NwNotification[] };
 export type NwTeamTabsProps = { registrationId: string; notifications: NwNotification[]; assets: ReactNode; news: ReactNode };
@@ -274,7 +277,13 @@ export type NwEventFieldsProps = { type: NwEventType; options: NwEventOptions; e
 export type NwInputFieldProps = Omit<ComponentProps<typeof Input>, "name"> & { name: string; label: string; hint?: string; errors: FieldErrors };
 export type NwEventFormProps = { options: NwEventOptions; currentRound: number | null };
 export type NwEventsTableProps = { events: NwAdminEvent[]; options: NwEventOptions; lang: Locale };
-export type NwConfirmButtonProps = { texts: string; action: () => Promise<ActionResult>; variant?: "default" | "outline" };
+export type NwConfirmButtonProps = {
+  texts: string;
+  params?: Record<string, string | number>;
+  action: () => Promise<ActionResult>;
+  variant?: "default" | "outline";
+  size?: "default" | "sm";
+};
 export type NwSelectFieldProps = { name: string; label: string; items: NwOption[]; defaultValue?: string; value?: string; onValueChange?: (value: string) => void };
 export type NwItemsCardProps = { items: NwAdminItem[]; lang: Locale };
 export type NwItemDialogProps = { item?: NwAdminItem };

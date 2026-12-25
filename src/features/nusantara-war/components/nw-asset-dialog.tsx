@@ -15,7 +15,7 @@ import type { NwAssetDialogProps } from "@/types/nusantara-war";
 
 export function NwAssetDialog({ asset }: NwAssetDialogProps) {
   const { t } = useI18n();
-  const { open, setOpen, state, action, pending } = useDialogFormAction(saveNwAsset);
+  const { open, setOpen, state, action, pending } = useDialogFormAction(saveNwAsset.bind(null, asset));
   const errors = state.fieldErrors ?? {};
 
   return (

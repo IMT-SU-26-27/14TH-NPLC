@@ -20,41 +20,57 @@ const ROUND_SELECT = "number, duration_sec, value_multiplier, status, clock_offs
 // Everything the admin control page shows. Admin only (RLS): returns null for anyone else or before the migration.
 export async function getNwAdminState(): Promise<NwAdminState | null> {
   const supabase = await createSupabaseServerClient();
-  const [game, rounds, teams, booths, corrections] = await Promise.all([
-    supabase.from("nw_game").select("settings, current_round, leaderboard_mode").eq("id", 1).maybeSingle(),
+  const game = await supabase.from("nw_game").select("settings, current_round, leaderboard_mode").eq("id", 1).maybeSingle();
+  // PGRST205: the table is not there yet. Any other error must not look like an empty or finished game.
+  if (game.error?.code === "PGRST205") return null;
+  if (game.error) throw new Error(`Could not load the game: ${game.error.message}`);
+  if (!game.data) return null;
+
+  const [rounds, teams, booths, corrections, failed] = await Promise.all([
     supabase
       .from("nw_rounds")
       .select(ROUND_SELECT)
-      .order("number"),
+      .order("number")
+      .throwOnError(),
     supabase
       .from("nw_teams")
       .select("registration_id, code, cash, hp, shield, registration:registrations ( team_name, school, rally_qr_token )")
-      .order("code"),
-    supabase.from("nw_booth_rounds").select("booth, round").eq("is_open", false),
-    supabase.from("nw_corrections").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      .order("code")
+      .throwOnError(),
+    supabase.from("nw_booth_rounds").select("booth, round").eq("is_open", false).throwOnError(),
+    supabase.from("nw_corrections").select("id", { count: "exact", head: true }).eq("status", "pending").throwOnError(),
+    // Only this round's: an older one no longer needs anything.
+    supabase
+      .from("nw_events")
+      .select("id", { count: "exact", head: true })
+      .eq("round", game.data.current_round ?? 0)
+      .not("result->error", "is", null)
+      .throwOnError(),
   ]);
-  if (!game.data) return null;
 
   return {
     settings: nwSettingsSchema.parse(game.data.settings),
     leaderboardMode: nwLeaderboardModeSchema.parse(game.data.leaderboard_mode),
     currentRound: game.data.current_round,
-    rounds: rounds.data ?? [],
-    teams: (teams.data ?? []).map(({ registration, ...team }) => ({
+    rounds: rounds.data,
+    teams: teams.data.map(({ registration, ...team }) => ({
       ...team,
       team_name: registration?.team_name ?? "",
       school: registration?.school ?? null,
       qr_token: registration?.rally_qr_token ?? "",
     })),
-    closedBooths: booths.data ?? [],
+    closedBooths: booths.data,
     pendingCorrections: corrections.count ?? 0,
+    failedEvents: failed.count ?? 0,
   };
 }
 
-// Before the migration, or when the database does not answer, the game's links simply do not show.
+// Before the migration (PGRST202: no such function) the game's links do not show. Any other error is thrown: taken for
+// "no game", it would send LOs to the points screens in the middle of Nusantara War.
 export async function getNwStatus(): Promise<NwStatus> {
   const supabase = await createSupabaseServerClient();
-  const { data } = await supabase.rpc("nw_status");
+  const { data, error } = await supabase.rpc("nw_status");
+  if (error && error.code !== "PGRST202") throw new Error(`Could not load the game status: ${error.message}`);
   return (data as NwStatus | null) ?? { ready: false, playing: false };
 }
 
@@ -112,7 +128,7 @@ export async function getNwAdminContent(): Promise<NwAdminContent> {
   const [items, assets, news, rounds] = await Promise.all([
     supabase.from("nw_items").select("id, name, kind, amount, is_percent, price, drop_weight, is_active").order("sort").order("id").throwOnError(),
     supabase.from("nw_assets").select("id, name, base_price, sigma, current_price").order("sort").order("id").throwOnError(),
-    supabase.from("nw_news").select("round, title, body").order("round").throwOnError(),
+    supabase.from("nw_news").select("round, title, body, updated_at").order("round").throwOnError(),
     supabase.from("nw_rounds").select(ROUND_SELECT).order("number").throwOnError(),
   ]);
   return { items: items.data, assets: assets.data, news: news.data, rounds: rounds.data };

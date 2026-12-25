@@ -487,6 +487,7 @@ export const en: Dictionary = {
       sameOutcome: "The new result is the same as the old one",
       postHasResults: "This post has result history, so it can't be deleted. Deactivate it instead",
       loHasResults: "This LO has recorded results, so the account can't be deleted. Remove them from their posts instead",
+      teamInGame: "This team is playing Nusantara War, so its status can't change. Disqualify the team if it has to stop",
       teamHasResults: "This team has Rally Games history, so it can't be deleted",
     },
     kind: {
@@ -1986,21 +1987,26 @@ export const en: Dictionary = {
           time_up: "Time up",
           converted: "Finished",
         },
-        action: {
-          start: "Start round {round}",
-          pause: "Pause",
-          resume: "Resume",
-          convert: "Close round {round}",
-        },
-        confirm: {
-          start: "Every region is emptied and the clock of round {round} starts at once. Make sure every team and the committee are ready.",
-          convert: "Every team's regions, investments and items turn into money, shields are lost and HP refills. This cannot be undone.",
-        },
-        done: {
-          start: "Round started",
-          pause: "Round paused",
-          resume: "Round resumed",
-          convert: "Round closed and assets paid out",
+        // Pause and resume act without asking.
+        step: {
+          start: {
+            label: "Start round {round}",
+            confirm: "Every region is emptied and the clock of round {round} starts at once. Make sure every team and the committee are ready.",
+            done: "Round started",
+          },
+          pause: {
+            label: "Pause",
+            done: "Round paused",
+          },
+          resume: {
+            label: "Resume",
+            done: "Round resumed",
+          },
+          convert: {
+            label: "Close round {round}",
+            confirm: "Every team's regions, investments and items turn into money, shields are lost and HP refills. This cannot be undone.",
+            done: "Round closed and assets paid out",
+          },
         },
       },
       rounds: {
@@ -2019,10 +2025,11 @@ export const en: Dictionary = {
         lead: "Accepted Rally teams join with codes T01, T02 and so on, full HP and the starting money.",
         leadStarted: "The game has started, so no new teams can join.",
         cards: "Team cards",
-        setup: "Add teams",
-        setupTitle: "Add teams to the game?",
-        setupDescription: "Every accepted Rally team not here yet gets a team code and the starting money. Teams already here do not change.",
-        added: "{count} teams added",
+        setup: {
+          label: "Add teams",
+          confirm: "Every accepted Rally team not here yet gets a team code and the starting money. Teams already here do not change.",
+          done: "{count} teams added",
+        },
         emptyTitle: "No teams yet",
         emptyDescription: "Press Add teams to add every accepted Rally team.",
         code: "Code",
@@ -2140,6 +2147,8 @@ export const en: Dictionary = {
         },
       },
       events: {
+        failedTitle: "{count} events of this round failed and did not run",
+        failedOpen: "See the reason on the events page",
         newTitle: "New event",
         newLead: "Schedule it in a round that has not finished, or run it now.",
         typeLabel: "Type",
@@ -2312,6 +2321,7 @@ export const en: Dictionary = {
       round_not_time_up: "Conversion is only possible after the round's time is up",
       confirm_reset: "Type RESET to confirm",
       invalid_event: "The event data is incomplete or not valid",
+      event_after_end: "That minute is after the end of the round. The round is {minute} minutes long, so use an earlier minute",
       event_in_past: "That minute has passed. Use minute {minute} or later, or choose Now",
       round_not_open: "Events can only be scheduled in a round that has not finished",
       event_not_cancellable: "Only an event that has not started can be cancelled",

@@ -59,6 +59,7 @@ const RAISED: [string, string][] = [
   ["This team is not in this competition", "rally.errors.wrongCompetition"],
   ["This team has not been accepted", "rally.errors.notAccepted"],
   ["This post does not allow a draw", "rally.errors.noDraw"],
+  ["This team is playing Nusantara War", "rally.errors.teamInGame"],
   ["This team already has a result at this post", "rally.errors.duplicate"],
   ["Only the LO who recorded a result can undo it", "rally.errors.notOwner"],
   ["This result was already cancelled", "rally.errors.alreadyCancelled"],

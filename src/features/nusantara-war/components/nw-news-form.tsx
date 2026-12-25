@@ -17,7 +17,7 @@ import type { NwNewsFormProps } from "@/types/nusantara-war";
 
 export function NwNewsForm({ round, news }: NwNewsFormProps) {
   const { t, fieldErrors } = useI18n();
-  const [state, action, pending] = useFormAction(saveNwNews);
+  const [state, action, pending] = useFormAction(saveNwNews.bind(null, news?.updated_at ?? null));
   const body = useRef<HTMLTextAreaElement>(null);
   const errors = state.fieldErrors ?? {};
   useActionToast(state, { successOnly: true });
