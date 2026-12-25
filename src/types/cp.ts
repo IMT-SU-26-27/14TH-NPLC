@@ -443,6 +443,7 @@ export type ContestDisplayProps = {
   context: ContestContext;
   rows: LeaderboardRow[];
   problems: LeaderboardProblem[];
+  disqualifiedIds: string[];
 };
 
 export type LeaderboardFreezeButtonProps = {

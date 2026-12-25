@@ -1,13 +1,13 @@
 import { CodeIcon } from "lucide-react";
 import { requireAdmin } from "@/lib/data/auth";
-import { getContestContext, getLeaderboard, listLeaderboardProblems } from "@/lib/data/cp";
+import { getContestContext, getFinalistPicks, getLeaderboard, listLeaderboardProblems } from "@/lib/data/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { ContestDisplay } from "@/features/cp/components/contest-display";
 import type { LangProps } from "@/types/i18n";
 
 // The hall sees this screen, so it follows the participants' rule: no standings are read while the leaderboard is
-// closed, even though an admin opened it.
+// closed, even though an admin opened it, and disqualified teams are left out (RLS only hides those from participants).
 export async function ContestDisplaySection({ lang }: LangProps) {
   await requireAdmin();
   const context = await getContestContext(true);
@@ -24,9 +24,10 @@ export async function ContestDisplaySection({ lang }: LangProps) {
     );
   }
   const frozenAt = context.session.leaderboard_frozen_at;
-  const [rows, problems] = await Promise.all([
+  const [rows, problems, { disqualifiedIds }] = await Promise.all([
     frozenAt ? [] : getLeaderboard(context.competitionId),
     listLeaderboardProblems(context.competitionId, context.session.round),
+    getFinalistPicks(context.competitionId),
   ]);
-  return <ContestDisplay key={frozenAt ?? "live"} context={context} rows={rows} problems={problems} />;
+  return <ContestDisplay key={frozenAt ?? "live"} context={context} rows={rows} problems={problems} disqualifiedIds={disqualifiedIds} />;
 }

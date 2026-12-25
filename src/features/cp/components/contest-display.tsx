@@ -8,6 +8,7 @@ import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
 import { useLeaderboardRealtime } from "@/hooks/use-leaderboard-realtime";
 import { useRefreshAt } from "@/hooks/use-refresh-at";
+import { useRotatingPage } from "@/hooks/use-rotating-page";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
@@ -17,20 +18,26 @@ import { LeaderboardGrid } from "@/features/cp/components/leaderboard-grid";
 import { LeaderboardLegend } from "@/features/cp/components/leaderboard-legend";
 import type { ContestDisplayProps } from "@/types/cp";
 
-// As many 52px rows as fit under the header at 1920x1080; the final has 15 teams.
+// As many 52px rows as fit under the header at 1920x1080. The final has 15 teams; the preliminary has more, so the
+// screen takes turns showing 15 at a time.
 const TEAMS_SHOWN = 15;
 
 // The standings on the hall's 1920x1080 screen. Covers the admin pages (header and navigation) completely.
-export function ContestDisplay({ context, rows: initialRows, problems }: ContestDisplayProps) {
+export function ContestDisplay({ context, rows: initialRows, problems, disqualifiedIds }: ContestDisplayProps) {
   const { t } = useI18n();
   const router = useRouter();
   const { competitionId, session, autoFreezeAt } = context;
   const closed = session.leaderboard_frozen_at !== null;
-  const { rows, changedId } = useLeaderboardRealtime(competitionId, initialRows, !closed);
+  const { rows: allRows, changedId } = useLeaderboardRealtime(competitionId, initialRows, !closed);
+  const rows = allRows.filter((row) => !disqualifiedIds.includes(row.registration_id));
 
   // Any session change (start, pause, close, reopen, end) reloads the standings and the timer from the server.
   useCpSessionRealtime(competitionId, session.updated_at, router.refresh);
   useRefreshAt(closed ? null : autoFreezeAt, router.refresh);
+
+  const pageCount = Math.ceil(rows.length / TEAMS_SHOWN);
+  const page = useRotatingPage(pageCount);
+  const start = (page - 1) * TEAMS_SHOWN;
 
   return (
     <div className="bg-background fixed inset-0 z-50 flex flex-col overflow-auto">
@@ -91,15 +98,22 @@ export function ContestDisplay({ context, rows: initialRows, problems }: Contest
         ) : (
           <>
             <LeaderboardGrid
-              rows={rows.slice(0, TEAMS_SHOWN)}
-              start={0}
+              rows={rows.slice(start, start + TEAMS_SHOWN)}
+              start={start}
               problems={problems}
               highlightRegistrationId={null}
               changedId={changedId}
               size="lg"
               className="shrink-0"
             />
-            <LeaderboardLegend size="lg" />
+            <div className="flex items-center justify-between gap-8">
+              <LeaderboardLegend size="lg" />
+              {pageCount > 1 && (
+                <p className="text-lg font-medium tabular-nums">
+                  {t("cp.leaderboardSummary", { count: rows.length, page, pages: pageCount })}
+                </p>
+              )}
+            </div>
           </>
         )}
       </main>
