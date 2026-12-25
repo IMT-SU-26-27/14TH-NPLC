@@ -258,10 +258,15 @@ select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_atta
 select pg_temp.fails(format($$select public.nw_adjust_items(null, %L, 1::smallint, null, 'test')$$, pg_temp.reg('T01')), 'invalid_input');
 select public.nw_schedule_event(1::smallint, 'cash_adjust', 10, '{"target": "teams", "registration_ids": ["not-an-id"], "amount": 5, "reason": "test"}', false, '');
 select public.nw_schedule_event(1::smallint, 'system_attack', 11, '{"target": "random", "count": 2, "damage": 5}', false, '');
+select public.nw_schedule_event(1::smallint, 'system_attack', 15, '{"damage": 1}', true, 'Scheduled');
+select pg_temp.at_second(12);
+select public.nw_run_event(gen_random_uuid(), 'system_attack', '{"damage": 1}', true, 'Manual');
+select pg_temp.check(public.nw_monitor() -> 'ticker' -> 0 ->> 'text' = 'Manual', 'the big screen shows the announcement');
 select pg_temp.at_second(20);
 select public.nw_pause_round();
 select pg_temp.check((select result ? 'error' from public.nw_events where start_sec = 10), 'the broken event is closed with its error');
 select pg_temp.check((select jsonb_array_length(result -> 'teams') from public.nw_events where start_sec = 11) = 2, 'the next event still hits two teams');
+select pg_temp.check(public.nw_monitor() -> 'ticker' -> 0 ->> 'text' = 'Scheduled', 'the last event to happen is shown, not the last one created');
 
 -- ----- Disqualified team -----
 
@@ -334,7 +339,13 @@ select pg_temp.check(not (public.nw_monitor() ->> 'leaderboard_closed')::boolean
 select pg_temp.at_second(2400);
 select public.nw_monitor();
 select public.nw_convert_round();
+select public.nw_run_event(gen_random_uuid(), 'cash_adjust', '{"target": "all", "amount": 1000, "reason": "test"}', true, 'Break');
+select pg_temp.check(public.nw_monitor() -> 'ticker' -> 0 ->> 'text' = 'Break', 'an announcement between rounds is shown');
 select public.nw_start_round(2::smallint);
+-- now() is fixed inside one transaction, so move the start of round 2 past the event above.
+update public.nw_rounds set started_at = now() + interval '1 second' where number = 2;
+select public.nw_run_event(gen_random_uuid(), 'system_attack', '{"damage": 1}', true, 'Round 2');
+select pg_temp.check(public.nw_monitor() -> 'ticker' -> 0 ->> 'text' = 'Round 2', 'the next round''s announcement replaces it');
 select pg_temp.at_second(1499);
 select pg_temp.check(jsonb_array_length(public.nw_monitor() -> 'leaderboard') > 0, 'open until 15 minutes before the end');
 select pg_temp.at_second(1500);
