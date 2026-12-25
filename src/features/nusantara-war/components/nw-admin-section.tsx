@@ -61,7 +61,7 @@ export async function NwAdminSection({ lang }: LangProps) {
         </Alert>
       )}
       <div className="grid gap-6 lg:grid-cols-2">
-        <NwRoundControl rounds={state.rounds} currentRound={state.currentRound} />
+        <NwRoundControl rounds={state.rounds} currentRound={state.currentRound} serverNow={state.serverNow} />
         <NwRoundsTable rounds={state.rounds} />
       </div>
       <NwLeaderboardCard mode={state.leaderboardMode} freezeMin={state.settings.freeze_min} />

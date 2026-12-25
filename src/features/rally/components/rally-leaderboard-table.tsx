@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ClockIcon, SnowflakeIcon, TrophyIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
@@ -28,8 +27,7 @@ export function RallyLeaderboardTable({
   ...page
 }: RallyLeaderboardTableProps) {
   const { t, lang } = useI18n();
-  const router = useRouter();
-  const { refresh, cancel } = useSpreadRefresh();
+  const { refresh, cancel } = useSpreadRefresh(viewer === "admin" ? 0 : undefined);
   // The last freeze or unfreeze this phone heard about. A page from the server can be older than that (it was being made
   // when the admin froze again), so it never opens a board that was heard closed; only the next message does.
   const [heard, setHeard] = useState<{ frozenAt: string | null; frozenAuto: boolean } | null>(null);
@@ -44,7 +42,7 @@ export function RallyLeaderboardTable({
   useRallySessionRealtime(competitionId, (session) => {
     const now = session.leaderboard_frozen_at;
     if (viewer === "admin") {
-      if (now !== frozenAt) router.refresh();
+      if (now !== frozenAt) refresh();
       return;
     }
     setHeard({ frozenAt: now, frozenAuto: session.leaderboard_frozen_auto });
@@ -53,7 +51,7 @@ export function RallyLeaderboardTable({
   });
 
   // At the cut-off the server closes the participants' leaderboard; reload then to hide it.
-  useRefreshAt(frozenAt ? null : autoFreezeAt, viewer === "admin" ? router.refresh : refresh);
+  useRefreshAt(frozenAt ? null : autoFreezeAt, refresh);
 
   const notice = frozenAt ? (
     <Alert>

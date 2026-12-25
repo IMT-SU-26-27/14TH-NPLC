@@ -211,6 +211,12 @@ Bagian ini kebalikannya: sistem **sudah** mengikuti keputusan baru, tapi guidebo
 - **Kenapa tidak sekarang:** Hasilnya masih cepat dan tanpa error. Mengganti cara cek login menyentuh seluruh situs dan butuh kunci JWT asimetris di Supabase production.
 - **Tahun depan:** Pakai kunci JWT asimetris lalu `getClaims()`, supaya login dicek di server web tanpa memanggil Auth.
 
+### C16. Ketikan admin hilang kalau database gagal
+
+- **Cerita:** Simulasi 25 Desember 2026: database gagal selama 20 detik saat seorang admin sedang mengisi form Nusantara War, lalu admin lain menyimpan sesuatu. Halaman error menggantikan form, dan setelah pulih isinya kosong.
+- **Kenapa tidak sekarang:** Butuh dua kejadian bersamaan, dan data yang sudah disimpan aman. Memperbaikinya berarti menyimpan draft di setiap form admin.
+- **Tahun depan:** Pakai penyimpanan draft yang sudah ada di form daftar akun untuk form admin yang panjang.
+
 ## Checklist sebelum guidebook tahun depan dipublish
 
 - [ ] Versi compiler, standar C++, dan perintah compile sudah dites di server lomba

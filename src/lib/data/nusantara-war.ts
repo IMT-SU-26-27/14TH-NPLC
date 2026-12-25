@@ -49,6 +49,7 @@ export async function getNwAdminState(): Promise<NwAdminState | null> {
   ]);
 
   return {
+    serverNow: new Date().toISOString(),
     settings: nwSettingsSchema.parse(game.data.settings),
     leaderboardMode: nwLeaderboardModeSchema.parse(game.data.leaderboard_mode),
     currentRound: game.data.current_round,

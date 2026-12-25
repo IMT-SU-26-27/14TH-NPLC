@@ -25,6 +25,7 @@ export type NwAdminTeam = Pick<Tables<"nw_teams">, "registration_id" | "code" | 
 export type NwLeaderboardMode = "auto" | "open" | "closed";
 
 export type NwAdminState = {
+  serverNow: string;
   settings: NwSettings;
   leaderboardMode: NwLeaderboardMode;
   currentRound: number | null;
@@ -37,8 +38,8 @@ export type NwAdminState = {
   failedEvents: number;
 };
 
-export type NwRoundControlProps = { rounds: NwRound[]; currentRound: number | null };
-export type NwRoundClockProps = { round: NwRound };
+export type NwRoundControlProps = { rounds: NwRound[]; currentRound: number | null; serverNow: string };
+export type NwRoundClockProps = { round: NwRound; serverNow: string };
 export type NwRoundsTableProps = { rounds: NwRound[] };
 export type NwRoundRowProps = { round: NwRound };
 export type NwTeamsCardProps = { teams: NwAdminTeam[]; started: boolean; maxHp: number; lang: Locale };

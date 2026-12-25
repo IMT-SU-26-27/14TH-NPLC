@@ -10,7 +10,7 @@ import type { MarkdownProps } from "@/types/content";
 // formula in red instead of breaking the page.
 export function Markdown({ children }: MarkdownProps) {
   return (
-    <div className="text-foreground space-y-3 text-sm leading-relaxed [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1">
+    <div className="text-foreground space-y-3 text-sm leading-relaxed wrap-break-word [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}

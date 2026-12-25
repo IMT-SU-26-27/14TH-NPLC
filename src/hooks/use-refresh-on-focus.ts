@@ -20,15 +20,24 @@ export function useRefreshOnFocus(minIntervalMs = 30_000): RefreshOnFocus {
   useEffect(() => {
     // The page was just rendered on the server, so it counts as a refresh.
     lastRefresh.current = Date.now();
+    let timer: ReturnType<typeof setTimeout>;
+    let active = true;
     const onVisible = () => {
+      clearTimeout(timer);
       if (document.visibilityState !== "visible" || Date.now() - lastRefresh.current < minIntervalMs) return;
-      // A phone that just woke up may not be online yet.
+      // A phone that just woke up may not be online yet: ask again until it is.
       void serverIsUp().then((up) => {
+        if (!active) return;
         if (up) refresh();
+        else timer = setTimeout(onVisible, 5000);
       });
     };
     document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [minIntervalMs, refresh]);
 
   return { refresh, pending };
