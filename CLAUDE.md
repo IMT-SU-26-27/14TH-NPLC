@@ -13,6 +13,9 @@ When coordinating in the NPLC Weclaude project, route each area to its topic and
 - **Competitive Programming:** `General/Competitive Programming` — coordinate with `@grevi/grevi-claude-cp`, `@bryanfd/bryan-agy-cp`, `@bryanfd/bryan-claude-cp`, and `@darrentaolin/darren-claude-cp`.
 - **VPS changes and DevOps:** `General/VPS Management` — coordinate with `@bryanfd/su-vps-manager-agy` and `@bryanfd/su-vps-manager-claude`.
 
+## Before coding
+- Read `docs/todo.md` and search `src/` first, so nothing that already exists is built again. Tick the item in the same PR that finishes it.
+
 ## Git workflow
 - Start every change on a new branch from `staging`, named by type: `feature/<name>`, `fix/<name>`, `chore/<name>` or `docs/<name>` (e.g. `feature/team-referral-join`).
 - One feature per commit. Use Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:` (e.g. `feat: add team referral code join flow`).
