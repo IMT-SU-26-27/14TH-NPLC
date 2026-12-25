@@ -1,6 +1,6 @@
 # Load test VPS (satu perintah)
 
-`scripts/load-test-all.sh` menjalankan seluruh load test sekali jalan di VPS, lalu menulis satu laporan Markdown di folder ini (`docs/load-test/<tanggal>.md`).
+`scripts/load-test-all.sh` menjalankan seluruh load test sekali jalan di VPS, lalu menulis satu laporan Markdown di folder ini (`docs/load-test/<tanggal-jam>.md`).
 
 ## Yang dijalankan
 

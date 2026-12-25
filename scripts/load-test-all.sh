@@ -66,16 +66,19 @@ monitor_docker() {
   done
 }
 monitor_host() {
-  local prev_idle prev_total idle total busy
-  read -r _ a b c d e f g h _ < /proc/stat; prev_idle=$((d + e)); prev_total=$((a + b + c + d + e + f + g + h))
+  local prev_idle prev_total prev_wait prev_steal idle total busy span
+  read -r _ a b c d e f g h _ < /proc/stat; prev_idle=$((d + e)); prev_total=$((a + b + c + d + e + f + g + h)); prev_wait=$e; prev_steal=$h
   while :; do
     sleep "$INTERVAL"
     read -r _ a b c d e f g h _ < /proc/stat; idle=$((d + e)); total=$((a + b + c + d + e + f + g + h))
-    busy=$(( (100 * ((total - prev_total) - (idle - prev_idle))) / ((total - prev_total) > 0 ? (total - prev_total) : 1) ))
-    prev_idle=$idle; prev_total=$total
+    span=$(( (total - prev_total) > 0 ? (total - prev_total) : 1 ))
+    busy=$(( (100 * ((total - prev_total) - (idle - prev_idle))) / span ))
+    # iowait = waiting for disk; steal = CPU taken by other VMs on the same physical host.
+    local iowait=$(( (100 * (e - prev_wait)) / span )) steal=$(( (100 * (h - prev_steal)) / span ))
+    prev_idle=$idle; prev_total=$total; prev_wait=$e; prev_steal=$h
     # The bots run on this host too: their own CPU (sum of %CPU over cores) is recorded so the report can tell it apart.
     local bots; bots=$(ps -eo pcpu,args | awk '/scripts\/(nw|cp)-load-test\.mjs/ && !/awk/ {s += $1} END {printf "%.0f", s}')
-    echo "$(date +%s),$(cut -d' ' -f1 /proc/loadavg),$busy,$(free -m | awk '/^Mem:/{print $3","$2}'),$bots" >> "$RUN/host.csv"
+    echo "$(date +%s),$(cut -d' ' -f1 /proc/loadavg),$busy,$(free -m | awk '/^Mem:/{print $3","$2}'),$bots,$iowait,$steal" >> "$RUN/host.csv"
   done
 }
 
@@ -127,7 +130,7 @@ fi
 
 if [[ -n "$REPORT_DIR" ]]; then
   [[ -d "$REPORT_DIR" ]] || die "--report must be a run folder."
-  REPORT="docs/load-test/$DATE.md"
+  REPORT="docs/load-test/$(basename "$REPORT_DIR").md"
   run_node scripts/load-test-report.mjs --dir "$REPORT_DIR" --out "$REPORT"
   if [[ $PR -eq 1 ]]; then open_report_pr "$REPORT"; fi
   log "Done. Report: $REPORT"
@@ -200,7 +203,7 @@ export LOAD_TEST_PASSWORD E2E_CP_PASSWORD NW_LOAD_PASSWORD="$LOAD_TEST_PASSWORD"
 
 RUN="load-test-runs/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$RUN"
-REPORT="docs/load-test/$DATE.md"
+REPORT="docs/load-test/$(basename "$RUN").md"
 log "Run folder: $RUN  | CP site: $BASE  | Rally site: $RALLY_BASE  | database: $SUPABASE_HOST  | $CORES vCPU, $MEM_TOTAL MiB"
 
 monitor_docker & MON1=$!
