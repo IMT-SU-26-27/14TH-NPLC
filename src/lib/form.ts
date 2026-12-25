@@ -33,25 +33,6 @@ export function authErrorKey(error: { code?: string; status?: number }): string 
 
 // Messages raised by the schema's RAISE EXCEPTION statements, matched by prefix.
 const RAISED: [string, string][] = [
-  ["The economy game has not started", "rally.eco.notStarted"],
-  ["The economy game has ended", "rally.eco.ended"],
-  ["The economy game is not running", "rally.eco.notRunning"],
-  ["Not enough money", "rally.eco.notEnoughMoney"],
-  ["Out of stock", "rally.eco.outOfStock"],
-  ["This item is not for sale", "rally.eco.notForSale"],
-  ["This asset is not for sale", "rally.eco.notForSale"],
-  ["This land already has an owner", "rally.eco.landOwned"],
-  ["This land does not exist", "rally.eco.landMissing"],
-  ["The team does not own this land", "rally.eco.notOwner"],
-  ["The target team does not own this land", "rally.eco.notOwner"],
-  ["The team does not have this item", "rally.eco.noItem"],
-  ["Not enough shares", "rally.eco.notEnoughShares"],
-  ["Not enough defense items", "rally.eco.notEnoughDefense"],
-  ["Use an attack item", "rally.eco.useAttack"],
-  ["Use a defense item", "rally.eco.useDefense"],
-  ["A team cannot attack itself", "rally.eco.selfAttack"],
-  ["Attacks are closed", "rally.eco.attacksClosed"],
-  ["This event does not exist or is off", "rally.eco.eventMissing"],
   ["You are already on a team", "errors.alreadyOnTeam"],
   ["End the preliminary round before starting the final", "admin.cp.final.endFirst"],
   ["Choose the finalists before starting the final", "admin.cp.final.chooseFirst"],
@@ -105,6 +86,8 @@ export function databaseErrorState(error: { code?: string; message: string }, fi
 // Maps Postgres errors (RAISE EXCEPTION, constraints) to a dictionary key.
 // Unknown messages pass through unchanged and are shown as-is.
 export function databaseErrorMessage(error: { code?: string; message: string }): string {
+  // Nusantara War rules raise "nw:<code>"; the message is nw.errors.<code>.
+  if (error.message.startsWith("nw:")) return `nw.errors.${error.message.slice(3)}`;
   const raised = RAISED.find(([prefix]) => error.message.startsWith(prefix));
   if (raised) return raised[1];
   if (error.code === "23505") {

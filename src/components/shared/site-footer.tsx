@@ -20,7 +20,7 @@ export async function SiteFooter({ lang }: LangProps) {
   const t = getT(lang);
 
   return (
-    <footer className="bg-background mt-auto border-t">
+    <footer className="bg-background mt-auto border-t print:hidden">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-[minmax(0,21rem)_auto_auto] md:justify-between md:gap-12">
         <div className="space-y-3">
           <Link href={localePath(lang, "/")} className="inline-flex items-center gap-2">

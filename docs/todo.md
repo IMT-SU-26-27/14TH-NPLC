@@ -6,12 +6,12 @@
 - `[ ]` = belum ada, atau baru sebagian. Bagian yang sudah ada disebut di kalimatnya.
 - Setiap PR yang menyelesaikan sebuah item ikut mencentangnya di sini.
 
-Terakhir dicocokkan dengan kode: 25 Desember 2026, `staging` `0c33c19` dan branch Nusantara War `2c852cd`.
+Terakhir dicocokkan dengan kode: 25 Desember 2026, `staging` setelah PR #155.
 Perbaikan yang sengaja ditunda ke tahun depan ada di [catatan-perbaikan.md](catatan-perbaikan.md), bukan di sini.
 
 ## 1. Nusantara War (Rally, Kategori 2)
 
-Target: siap 8 Januari 2027, stress test 12 Januari 2027. Kodenya ada di draft PR #155 (branch `feature/nusantara-war`), **belum di `staging`**. Tanda `[x]` di bagian 1.1, 1.2, dan 1.4 berarti sudah ada di branch itu.
+Target: siap 8 Januari 2027, stress test 12 Januari 2027. Kodenya masuk lewat PR #155.
 
 ### 1.1 Mesin game (di database)
 
@@ -68,7 +68,8 @@ Catatan: QR tim di dasbor hanya tampil saat sesi Rally lama dibuka ([session-vis
 - [x] Migration ke DEV (25 Desember 2026)
 - [x] Uji beban 50 tim × 3 HP, 25 booth, dan 2 layar besar di laptop: tanpa error (`pnpm load:nw`)
 - [ ] Uji beban yang sama di server yang dipakai saat lomba
-- [ ] Screenshot tiap layar di PR #155, lalu merge ke `staging`
+- [ ] Coba satu ronde penuh di nplc14
+- [ ] Screenshot tiap layar di PR #155
 - [ ] Satu device per tim untuk halaman Rally. Untuk CP sudah ada, lihat 3.2
 - [ ] Scan QR di iPhone Safari dan di ruangan redup
 

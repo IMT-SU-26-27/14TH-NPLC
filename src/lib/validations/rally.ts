@@ -3,6 +3,14 @@ import { wibDateTime } from "@/lib/validations/admin";
 
 const points = z.coerce.number().int("validation.rallyPoints").min(0, "validation.rallyPoints").max(100000, "validation.rallyPoints");
 
+// Nusantara War money for one post. Empty: the game's general setting.
+const optionalNumber = (max: number) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : Number(v)))
+    .pipe(z.number("validation.nwNumber").min(0, "validation.nwNumber").max(max, "validation.nwNumber").nullable());
+
 export const rallyPostSchema = z.object({
   id: z.uuid().optional(),
   updatedAt: z.string(),
@@ -19,6 +27,10 @@ export const rallyPostSchema = z.object({
   allowDraw: z.boolean(),
   isActive: z.boolean(),
   loIds: z.array(z.uuid()),
+  nwWinReward: optionalNumber(10_000_000).pipe(z.number().int("validation.nwNumber").nullable()),
+  nwLoseReward: optionalNumber(10_000_000).pipe(z.number().int("validation.nwNumber").nullable()),
+  nwDropChance: optionalNumber(100),
+  nwExplanation: z.string().trim().max(2000),
 });
 
 export const loAccountSchema = z.object({

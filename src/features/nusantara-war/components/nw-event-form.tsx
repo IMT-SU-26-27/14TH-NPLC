@@ -1,0 +1,79 @@
+"use client";
+
+import { useState } from "react";
+import { saveNwEvent } from "@/lib/actions/admin-nusantara-war";
+import { keepInputOnError } from "@/lib/keep-input";
+import { NW_EVENT_TYPES } from "@/lib/validations/nusantara-war";
+import { useActionToast } from "@/hooks/use-action-toast";
+import { useI18n } from "@/hooks/use-i18n";
+import { useKeyedFormAction } from "@/hooks/use-keyed-form-action";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, FieldContent, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { NwEventFields } from "@/features/nusantara-war/components/nw-event-fields";
+import { NwInputField } from "@/features/nusantara-war/components/nw-input-field";
+import { NwSelectField } from "@/features/nusantara-war/components/nw-select-field";
+import type { NwEventFormProps, NwEventType } from "@/types/nusantara-war";
+
+export function NwEventForm({ options, currentRound }: NwEventFormProps) {
+  const { t } = useI18n();
+  const [state, action, pending] = useKeyedFormAction(saveNwEvent);
+  const [type, setType] = useState<NwEventType>("investment");
+  const [when, setWhen] = useState("scheduled");
+  const errors = state.fieldErrors ?? {};
+  useActionToast(state, { successOnly: true });
+
+  const types = NW_EVENT_TYPES.map((value) => ({ value, label: t(`nw.admin.events.type.${value}`) }));
+  const times = (["scheduled", "now"] as const).map((value) => ({ value, label: t(`nw.admin.events.when.${value}`) }));
+  const round = options.rounds.find((r) => r.value === String(currentRound)) ?? options.rounds[0];
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("nw.admin.events.newTitle")}</CardTitle>
+        <CardDescription>{t("nw.admin.events.newLead")}</CardDescription>
+      </CardHeader>
+      <form action={action} onReset={keepInputOnError(state)}>
+        <CardContent>
+          <FieldGroup>
+            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <NwSelectField name="type" label={t("nw.admin.events.typeLabel")} items={types} value={type} onValueChange={(value) => setType(value as NwEventType)} />
+              <NwSelectField name="when" label={t("nw.admin.events.whenLabel")} items={times} value={when} onValueChange={setWhen} />
+              {when === "scheduled" && (
+                <>
+                  <NwSelectField name="round" label={t("nw.admin.rounds.round")} items={options.rounds} defaultValue={round?.value} />
+                  <NwInputField name="minute" type="number" min={0} max={240} step="any" label={t("nw.admin.events.minute")} errors={errors} required />
+                </>
+              )}
+            </div>
+            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <NwEventFields key={type} type={type} options={options} errors={errors} />
+            </div>
+            <Field orientation="horizontal">
+              <Switch id="nw-announce" name="announce" defaultChecked />
+              <FieldContent>
+                <FieldLabel htmlFor="nw-announce">{t("nw.admin.events.announce")}</FieldLabel>
+                <FieldDescription>{t("nw.admin.events.announceHint")}</FieldDescription>
+              </FieldContent>
+            </Field>
+            <NwInputField name="announcement" maxLength={200} label={t("nw.admin.events.announcement")} errors={errors} />
+            {state.status === "error" && state.message && (
+              <Alert variant="destructive">
+                <AlertDescription>{t(state.message, state.params)}</AlertDescription>
+              </Alert>
+            )}
+          </FieldGroup>
+        </CardContent>
+        <CardFooter className="mt-6 justify-end">
+          <Button type="submit" variant={when === "now" ? "destructive" : "default"} disabled={pending || (when === "scheduled" && !round)}>
+            {pending && <Spinner />}
+            {t(when === "now" ? "nw.admin.events.runNow" : "nw.admin.events.schedule")}
+          </Button>
+        </CardFooter>
+      </form>
+    </Card>
+  );
+}

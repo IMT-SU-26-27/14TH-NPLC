@@ -22,7 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Markdown } from "@/components/shared/markdown";
 import { TestCaseValueField } from "@/features/cp/components/test-case-value-field";
 import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
-import { ProblemImageButton } from "@/features/cp/components/problem-image-button";
+import { ProblemImageButton } from "@/components/shared/problem-image-button";
 import { CP_DIFFICULTIES, CP_LANGUAGES, CP_ROUNDS } from "@/lib/validations/cp";
 import type { FieldErrors } from "@/types";
 import type { CpDifficulty, CpLanguage, CpRound, ProblemFormProps, TestCaseValidationResult } from "@/types/cp";

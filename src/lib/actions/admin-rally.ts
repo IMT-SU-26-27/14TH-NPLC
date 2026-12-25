@@ -35,6 +35,10 @@ export async function saveRallyPost(_prev: FormState, formData: FormData): Promi
     allowDraw: formData.get("allowDraw") === "on",
     isActive: formData.get("isActive") === "on",
     loIds: formData.getAll("loIds"),
+    nwWinReward: formData.get("nwWinReward") ?? "",
+    nwLoseReward: formData.get("nwLoseReward") ?? "",
+    nwDropChance: formData.get("nwDropChance") ?? "",
+    nwExplanation: formData.get("nwExplanation") ?? "",
   });
   if (!parsed.success) return fieldErrorState(parsed.error);
   const p = parsed.data;
@@ -48,6 +52,10 @@ export async function saveRallyPost(_prev: FormState, formData: FormData): Promi
     points_draw: p.pointsDraw,
     allow_draw: p.allowDraw,
     is_active: p.isActive,
+    nw_win_reward: p.nwWinReward,
+    nw_lose_reward: p.nwLoseReward,
+    nw_drop_chance: p.nwDropChance,
+    nw_explanation: p.nwExplanation,
   };
 
   const supabase = await createSupabaseServerClient();

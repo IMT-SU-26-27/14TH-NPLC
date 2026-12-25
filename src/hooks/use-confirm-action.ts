@@ -21,10 +21,10 @@ export function useConfirmAction() {
         return { ok: false, message: "errors.generic" };
       });
       if (result.ok) {
-        toast.success(t(result.message ?? successKey));
+        toast.success(t(result.message ?? successKey, result.params));
         setOpen(false);
       } else {
-        toast.error(t(result.message));
+        toast.error(t(result.message, result.params));
       }
     });
   }

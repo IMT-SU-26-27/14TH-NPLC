@@ -4,9 +4,9 @@ import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { rallyLeaderboardOpen } from "@/lib/rally/session-visibility";
 import { CONTEST_SITE_PATHS, isContestSite } from "@/lib/site-mode";
 
-const SIGNED_IN_ONLY = ["/dashboard", "/register", "/join", "/admin", "/cp", "/lo", "/rally", "/reset-password", "/profile"];
+const SIGNED_IN_ONLY = ["/dashboard", "/register", "/join", "/admin", "/cp", "/lo", "/rally", "/nusantara-war", "/reset-password", "/profile"];
 // LO accounts run posts only: they never register, compete or administer.
-const NOT_FOR_LO = ["/dashboard", "/register", "/join", "/admin", "/cp", "/rally"];
+const NOT_FOR_LO = ["/dashboard", "/register", "/join", "/admin", "/cp", "/rally", "/nusantara-war"];
 // /forgot-password stays open when signed in: the profile links to it for someone who forgot their current password.
 const SIGNED_OUT_ONLY = ["/login", "/signup"];
 

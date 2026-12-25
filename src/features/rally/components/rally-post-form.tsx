@@ -14,6 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import { NwInputField } from "@/features/nusantara-war/components/nw-input-field";
 import type { RallyPostFormProps } from "@/types/rally";
 
 export function RallyPostForm({ post, loAccounts }: RallyPostFormProps) {
@@ -87,6 +89,22 @@ export function RallyPostForm({ post, loAccounts }: RallyPostFormProps) {
             <FieldDescription>{t("rally.admin.allowDrawHint")}</FieldDescription>
           </FieldContent>
         </Field>
+
+        <FieldSet>
+          <FieldLegend>{t("nw.admin.posts.title")}</FieldLegend>
+          <FieldDescription>{t("nw.admin.posts.lead")}</FieldDescription>
+          <div className="grid items-start gap-6 sm:grid-cols-3">
+            <NwInputField name="nwWinReward" type="number" min={0} defaultValue={post?.nw_win_reward ?? ""} label={t("nw.admin.posts.win")} errors={errors} />
+            <NwInputField name="nwLoseReward" type="number" min={0} defaultValue={post?.nw_lose_reward ?? ""} label={t("nw.admin.posts.lose")} errors={errors} />
+            <NwInputField name="nwDropChance" type="number" min={0} max={100} step="any" defaultValue={post?.nw_drop_chance ?? ""} label={t("nw.admin.posts.drop")} errors={errors} />
+          </div>
+          <Field data-invalid={!!errors.nwExplanation}>
+            <FieldLabel htmlFor="nwExplanation">{t("nw.admin.posts.explanation")}</FieldLabel>
+            <Textarea id="nwExplanation" name="nwExplanation" rows={4} maxLength={2000} defaultValue={post?.nw_explanation} aria-invalid={!!errors.nwExplanation} />
+            <FieldDescription>{t("nw.admin.posts.explanationHint")}</FieldDescription>
+            <FieldError errors={fieldErrors(errors.nwExplanation)} />
+          </Field>
+        </FieldSet>
 
         <FieldSet>
           <FieldLegend>{t("rally.admin.los")}</FieldLegend>

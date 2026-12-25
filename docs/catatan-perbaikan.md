@@ -38,6 +38,7 @@ Isi file ini adalah perbaikan yang sudah ketahuan berguna, tapi **tidak dikerjak
 | C11 | Mengubah soal dan daftar tim saat kontes berjalan | Dicegah lewat aturan kerja |
 | C12 | Lebih dari satu lomba Rally | Tahun ini hanya ada satu |
 | C13 | Kerapian kecil di halaman admin | Tidak memengaruhi data |
+| C15 | Login dicek dua kali per halaman | Hasil uji beban masih cepat, dan perubahannya menyentuh seluruh situs |
 
 ## A. Terbentur guidebook
 
@@ -197,6 +198,18 @@ Bagian ini kebalikannya: sistem **sudah** mengikuti keputusan baru, tapi guidebo
   - Beberapa halaman form admin belum punya judul utama (h1).
 - **Kenapa tidak sekarang:** Waktu lebih dibutuhkan untuk alur lomba.
 - **Tahun depan:** Bereskan bersamaan dengan perubahan lain di halaman admin.
+
+### C14. Bagian Nusantara War yang ditunda
+
+- **Cerita:** Per 25 Desember 2026 semua layar Nusantara War sudah dibuat mengikuti aturan v3. Tiga hal ditunda karena menunggu Divisi Event: item 3 level, pos wajib, dan gambar peta Indonesia. Layar wilayah memakai daftar 150 wilayah per pulau.
+- **Kenapa tidak sekarang:** Kapasitas pos wajib bisa mengubah cara kerja pos, jadi lebih aman menunggu keputusan daripada membuatnya dua kali.
+- **Tahun depan:** Putuskan ketiganya bersamaan dengan aturan, dan siapkan gambar peta dengan kode wilayah yang sama dengan database.
+
+### C15. Login dicek dua kali per halaman
+
+- **Cerita:** Uji beban Nusantara War 25 Desember 2026 (50 tim, 150 HP) menunjukkan setiap halaman memanggil server Auth dua kali: sekali di `src/proxy.ts`, sekali di halamannya. Saat semua HP memuat ulang bersamaan, Auth memakai sekitar 1,2 core. Semua halaman lain yang butuh login memakai pola yang sama.
+- **Kenapa tidak sekarang:** Hasilnya masih cepat dan tanpa error. Mengganti cara cek login menyentuh seluruh situs dan butuh kunci JWT asimetris di Supabase production.
+- **Tahun depan:** Pakai kunci JWT asimetris lalu `getClaims()`, supaya login dicek di server web tanpa memanggil Auth.
 
 ## Checklist sebelum guidebook tahun depan dipublish
 

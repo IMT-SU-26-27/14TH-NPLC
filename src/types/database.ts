@@ -913,6 +913,916 @@ export type Database = {
           },
         ]
       }
+      nw_actions: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          id: number
+          key: string | null
+          registration_id: string | null
+          request: Json
+          response: Json | null
+          round: number | null
+          t_sec: number | null
+          type: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          key?: string | null
+          registration_id?: string | null
+          request?: Json
+          response?: Json | null
+          round?: number | null
+          t_sec?: number | null
+          type: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          id?: never
+          key?: string | null
+          registration_id?: string | null
+          request?: Json
+          response?: Json | null
+          round?: number | null
+          t_sec?: number | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_actions_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_actions_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_assets: {
+        Row: {
+          base_price: number
+          current_price: number
+          id: number
+          name: string
+          sigma: number
+          sort: number
+        }
+        Insert: {
+          base_price: number
+          current_price: number
+          id?: number
+          name: string
+          sigma: number
+          sort?: number
+        }
+        Update: {
+          base_price?: number
+          current_price?: number
+          id?: number
+          name?: string
+          sigma?: number
+          sort?: number
+        }
+        Relationships: []
+      }
+      nw_booth_rounds: {
+        Row: {
+          booth: Database["public"]["Enums"]["nw_booth"]
+          is_open: boolean
+          round: number
+        }
+        Insert: {
+          booth: Database["public"]["Enums"]["nw_booth"]
+          is_open: boolean
+          round: number
+        }
+        Update: {
+          booth?: Database["public"]["Enums"]["nw_booth"]
+          is_open?: boolean
+          round?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_booth_rounds_round_fkey"
+            columns: ["round"]
+            isOneToOne: false
+            referencedRelation: "nw_rounds"
+            referencedColumns: ["number"]
+          },
+        ]
+      }
+      nw_corrections: {
+        Row: {
+          created_at: string
+          id: number
+          outcome: Database["public"]["Enums"]["nw_pos_outcome"]
+          reason: string
+          requested_by: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          resolved_note: string
+          result_id: number
+          status: Database["public"]["Enums"]["nw_correction_status"]
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          outcome: Database["public"]["Enums"]["nw_pos_outcome"]
+          reason: string
+          requested_by?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_note?: string
+          result_id: number
+          status?: Database["public"]["Enums"]["nw_correction_status"]
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          outcome?: Database["public"]["Enums"]["nw_pos_outcome"]
+          reason?: string
+          requested_by?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          resolved_note?: string
+          result_id?: number
+          status?: Database["public"]["Enums"]["nw_correction_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_corrections_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_corrections_resolved_by_fkey"
+            columns: ["resolved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_corrections_result_id_fkey"
+            columns: ["result_id"]
+            isOneToOne: false
+            referencedRelation: "nw_pos_results"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nw_events: {
+        Row: {
+          announce: boolean
+          announcement: string
+          created_at: string
+          created_by: string | null
+          duration_sec: number | null
+          id: number
+          payload: Json
+          result: Json | null
+          round: number | null
+          source: string
+          start_sec: number
+          status: Database["public"]["Enums"]["nw_event_status"]
+          stopped_at_sec: number | null
+          type: Database["public"]["Enums"]["nw_event_type"]
+        }
+        Insert: {
+          announce?: boolean
+          announcement?: string
+          created_at?: string
+          created_by?: string | null
+          duration_sec?: number | null
+          id?: never
+          payload: Json
+          result?: Json | null
+          round?: number | null
+          source: string
+          start_sec?: number
+          status?: Database["public"]["Enums"]["nw_event_status"]
+          stopped_at_sec?: number | null
+          type: Database["public"]["Enums"]["nw_event_type"]
+        }
+        Update: {
+          announce?: boolean
+          announcement?: string
+          created_at?: string
+          created_by?: string | null
+          duration_sec?: number | null
+          id?: never
+          payload?: Json
+          result?: Json | null
+          round?: number | null
+          source?: string
+          start_sec?: number
+          status?: Database["public"]["Enums"]["nw_event_status"]
+          stopped_at_sec?: number | null
+          type?: Database["public"]["Enums"]["nw_event_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_events_round_fkey"
+            columns: ["round"]
+            isOneToOne: false
+            referencedRelation: "nw_rounds"
+            referencedColumns: ["number"]
+          },
+        ]
+      }
+      nw_game: {
+        Row: {
+          competition_id: string | null
+          current_round: number | null
+          id: number
+          leaderboard_mode: string
+          settings: Json
+          settled_at: string | null
+          updated_at: string
+          version: number
+        }
+        Insert: {
+          competition_id?: string | null
+          current_round?: number | null
+          id?: number
+          leaderboard_mode?: string
+          settings: Json
+          settled_at?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          competition_id?: string | null
+          current_round?: number | null
+          id?: number
+          leaderboard_mode?: string
+          settings?: Json
+          settled_at?: string | null
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_game_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competition_stats"
+            referencedColumns: ["competition_id"]
+          },
+          {
+            foreignKeyName: "nw_game_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      nw_holdings: {
+        Row: {
+          asset_id: number
+          registration_id: string
+          units: number
+        }
+        Insert: {
+          asset_id: number
+          registration_id: string
+          units: number
+        }
+        Update: {
+          asset_id?: number
+          registration_id?: string
+          units?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_holdings_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "nw_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_holdings_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_inventory: {
+        Row: {
+          item_id: number
+          qty: number
+          registration_id: string
+        }
+        Insert: {
+          item_id: number
+          qty: number
+          registration_id: string
+        }
+        Update: {
+          item_id?: number
+          qty?: number
+          registration_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_inventory_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "nw_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_inventory_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_items: {
+        Row: {
+          amount: number
+          drop_weight: number
+          id: number
+          is_active: boolean
+          is_percent: boolean
+          kind: Database["public"]["Enums"]["nw_item_kind"]
+          name: string
+          price: number
+          sort: number
+        }
+        Insert: {
+          amount: number
+          drop_weight?: number
+          id?: number
+          is_active?: boolean
+          is_percent?: boolean
+          kind: Database["public"]["Enums"]["nw_item_kind"]
+          name: string
+          price: number
+          sort?: number
+        }
+        Update: {
+          amount?: number
+          drop_weight?: number
+          id?: number
+          is_active?: boolean
+          is_percent?: boolean
+          kind?: Database["public"]["Enums"]["nw_item_kind"]
+          name?: string
+          price?: number
+          sort?: number
+        }
+        Relationships: []
+      }
+      nw_ledger: {
+        Row: {
+          action_id: number | null
+          actor_id: string | null
+          asset_id: number | null
+          cash_after: number
+          cash_delta: number
+          created_at: string
+          detail: Json
+          id: number
+          item_id: number | null
+          item_qty_delta: number | null
+          kind: Database["public"]["Enums"]["nw_ledger_kind"]
+          region_id: number | null
+          registration_id: string
+          round: number | null
+          t_sec: number | null
+          units_delta: number | null
+        }
+        Insert: {
+          action_id?: number | null
+          actor_id?: string | null
+          asset_id?: number | null
+          cash_after: number
+          cash_delta?: number
+          created_at?: string
+          detail?: Json
+          id?: never
+          item_id?: number | null
+          item_qty_delta?: number | null
+          kind: Database["public"]["Enums"]["nw_ledger_kind"]
+          region_id?: number | null
+          registration_id: string
+          round?: number | null
+          t_sec?: number | null
+          units_delta?: number | null
+        }
+        Update: {
+          action_id?: number | null
+          actor_id?: string | null
+          asset_id?: number | null
+          cash_after?: number
+          cash_delta?: number
+          created_at?: string
+          detail?: Json
+          id?: never
+          item_id?: number | null
+          item_qty_delta?: number | null
+          kind?: Database["public"]["Enums"]["nw_ledger_kind"]
+          region_id?: number | null
+          registration_id?: string
+          round?: number | null
+          t_sec?: number | null
+          units_delta?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_ledger_action_id_fkey"
+            columns: ["action_id"]
+            isOneToOne: false
+            referencedRelation: "nw_actions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_ledger_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_ledger_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "nw_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_ledger_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "nw_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_ledger_region_id_fkey"
+            columns: ["region_id"]
+            isOneToOne: false
+            referencedRelation: "nw_regions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_ledger_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_live: {
+        Row: {
+          changed_in: unknown
+          id: string
+          registration_id: string | null
+          version: number
+        }
+        Insert: {
+          changed_in?: unknown
+          id: string
+          registration_id?: string | null
+          version?: number
+        }
+        Update: {
+          changed_in?: unknown
+          id?: string
+          registration_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_live_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_news: {
+        Row: {
+          body: string
+          page_ids: string[]
+          round: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          body?: string
+          page_ids?: string[]
+          round: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          page_ids?: string[]
+          round?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_news_round_fkey"
+            columns: ["round"]
+            isOneToOne: true
+            referencedRelation: "nw_rounds"
+            referencedColumns: ["number"]
+          },
+        ]
+      }
+      nw_news_purchases: {
+        Row: {
+          created_at: string
+          price: number
+          registration_id: string
+          round: number
+        }
+        Insert: {
+          created_at?: string
+          price: number
+          registration_id: string
+          round: number
+        }
+        Update: {
+          created_at?: string
+          price?: number
+          registration_id?: string
+          round?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_news_purchases_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+          {
+            foreignKeyName: "nw_news_purchases_round_fkey"
+            columns: ["round"]
+            isOneToOne: false
+            referencedRelation: "nw_rounds"
+            referencedColumns: ["number"]
+          },
+        ]
+      }
+      nw_notifications: {
+        Row: {
+          created_at: string
+          data: Json
+          id: number
+          kind: string
+          registration_id: string
+        }
+        Insert: {
+          created_at?: string
+          data?: Json
+          id?: never
+          kind: string
+          registration_id: string
+        }
+        Update: {
+          created_at?: string
+          data?: Json
+          id?: never
+          kind?: string
+          registration_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_notifications_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_pos_results: {
+        Row: {
+          created_at: string
+          drop_item_id: number | null
+          drop_status: Database["public"]["Enums"]["nw_drop_status"]
+          id: number
+          outcome: Database["public"]["Enums"]["nw_pos_outcome"]
+          post_id: string
+          recorded_by: string | null
+          registration_id: string
+          reward: number
+          round: number
+          t_sec: number
+        }
+        Insert: {
+          created_at?: string
+          drop_item_id?: number | null
+          drop_status?: Database["public"]["Enums"]["nw_drop_status"]
+          id?: never
+          outcome: Database["public"]["Enums"]["nw_pos_outcome"]
+          post_id: string
+          recorded_by?: string | null
+          registration_id: string
+          reward: number
+          round: number
+          t_sec: number
+        }
+        Update: {
+          created_at?: string
+          drop_item_id?: number | null
+          drop_status?: Database["public"]["Enums"]["nw_drop_status"]
+          id?: never
+          outcome?: Database["public"]["Enums"]["nw_pos_outcome"]
+          post_id?: string
+          recorded_by?: string | null
+          registration_id?: string
+          reward?: number
+          round?: number
+          t_sec?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_pos_results_drop_item_id_fkey"
+            columns: ["drop_item_id"]
+            isOneToOne: false
+            referencedRelation: "nw_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_pos_results_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "rally_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_pos_results_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_pos_results_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+          {
+            foreignKeyName: "nw_pos_results_round_fkey"
+            columns: ["round"]
+            isOneToOne: false
+            referencedRelation: "nw_rounds"
+            referencedColumns: ["number"]
+          },
+        ]
+      }
+      nw_pos_slots: {
+        Row: {
+          claimed_at: string
+          claimed_by: string | null
+          post_id: string
+          registration_id: string
+        }
+        Insert: {
+          claimed_at?: string
+          claimed_by?: string | null
+          post_id: string
+          registration_id: string
+        }
+        Update: {
+          claimed_at?: string
+          claimed_by?: string | null
+          post_id?: string
+          registration_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_pos_slots_claimed_by_fkey"
+            columns: ["claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_pos_slots_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "rally_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_pos_slots_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: true
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_price_ticks: {
+        Row: {
+          asset_id: number
+          price: number
+          round: number
+          t_sec: number
+          tick: number
+        }
+        Insert: {
+          asset_id: number
+          price: number
+          round: number
+          t_sec: number
+          tick: number
+        }
+        Update: {
+          asset_id?: number
+          price?: number
+          round?: number
+          t_sec?: number
+          tick?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_price_ticks_asset_id_fkey"
+            columns: ["asset_id"]
+            isOneToOne: false
+            referencedRelation: "nw_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_price_ticks_round_fkey"
+            columns: ["round"]
+            isOneToOne: false
+            referencedRelation: "nw_rounds"
+            referencedColumns: ["number"]
+          },
+        ]
+      }
+      nw_regions: {
+        Row: {
+          area_km2: number
+          districts: string
+          hp: number
+          id: number
+          island: string
+          name: string
+          owned_at: string | null
+          owner_id: string | null
+          province: string
+          shield: number
+          size: Database["public"]["Enums"]["nw_region_size"]
+          value: number
+        }
+        Insert: {
+          area_km2: number
+          districts?: string
+          hp?: number
+          id: number
+          island: string
+          name: string
+          owned_at?: string | null
+          owner_id?: string | null
+          province: string
+          shield?: number
+          size: Database["public"]["Enums"]["nw_region_size"]
+          value?: number
+        }
+        Update: {
+          area_km2?: number
+          districts?: string
+          hp?: number
+          id?: number
+          island?: string
+          name?: string
+          owned_at?: string | null
+          owner_id?: string | null
+          province?: string
+          shield?: number
+          size?: Database["public"]["Enums"]["nw_region_size"]
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_regions_owner_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_rounds: {
+        Row: {
+          clock_anchor: string | null
+          clock_offset_sec: number
+          converted_at: string | null
+          duration_sec: number
+          income_paid: number
+          last_tick: number
+          number: number
+          started_at: string | null
+          status: Database["public"]["Enums"]["nw_round_status"]
+          time_up_at: string | null
+          value_multiplier: number
+        }
+        Insert: {
+          clock_anchor?: string | null
+          clock_offset_sec?: number
+          converted_at?: string | null
+          duration_sec: number
+          income_paid?: number
+          last_tick?: number
+          number: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["nw_round_status"]
+          time_up_at?: string | null
+          value_multiplier?: number
+        }
+        Update: {
+          clock_anchor?: string | null
+          clock_offset_sec?: number
+          converted_at?: string | null
+          duration_sec?: number
+          income_paid?: number
+          last_tick?: number
+          number?: number
+          started_at?: string | null
+          status?: Database["public"]["Enums"]["nw_round_status"]
+          time_up_at?: string | null
+          value_multiplier?: number
+        }
+        Relationships: []
+      }
+      nw_teams: {
+        Row: {
+          cash: number
+          code: string
+          created_at: string
+          hp: number
+          registration_id: string
+          shield: number
+        }
+        Insert: {
+          cash?: number
+          code: string
+          created_at?: string
+          hp: number
+          registration_id: string
+          shield?: number
+        }
+        Update: {
+          cash?: number
+          code?: string
+          created_at?: string
+          hp?: number
+          registration_id?: string
+          shield?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_teams_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: true
+            referencedRelation: "registration_overview"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "nw_teams_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: true
+            referencedRelation: "registrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1115,300 +2025,6 @@ export type Database = {
           },
         ]
       }
-      rally_eco_assets: {
-        Row: {
-          competition_id: string
-          created_at: string
-          id: string
-          is_active: boolean
-          name: string
-          price: number
-        }
-        Insert: {
-          competition_id: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name: string
-          price: number
-        }
-        Update: {
-          competition_id?: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          name?: string
-          price?: number
-        }
-        Relationships: []
-      }
-      rally_eco_event_runs: {
-        Row: {
-          actor_id: string
-          affected: number
-          competition_id: string
-          created_at: string
-          event_id: string
-          id: string
-          round: number
-        }
-        Insert: {
-          actor_id: string
-          affected?: number
-          competition_id: string
-          created_at?: string
-          event_id: string
-          id?: string
-          round: number
-        }
-        Update: {
-          actor_id?: string
-          affected?: number
-          competition_id?: string
-          created_at?: string
-          event_id?: string
-          id?: string
-          round?: number
-        }
-        Relationships: []
-      }
-      rally_eco_events: {
-        Row: {
-          amount: number
-          asset_id: string | null
-          competition_id: string
-          created_at: string
-          defense_item_id: string | null
-          defense_needed: number
-          description: string
-          effect: Database["public"]["Enums"]["rally_eco_effect"]
-          id: string
-          is_active: boolean
-          name: string
-          region: string | null
-        }
-        Insert: {
-          amount: number
-          asset_id?: string | null
-          competition_id: string
-          created_at?: string
-          defense_item_id?: string | null
-          defense_needed?: number
-          description?: string
-          effect: Database["public"]["Enums"]["rally_eco_effect"]
-          id?: string
-          is_active?: boolean
-          name: string
-          region?: string | null
-        }
-        Update: {
-          amount?: number
-          asset_id?: string | null
-          competition_id?: string
-          created_at?: string
-          defense_item_id?: string | null
-          defense_needed?: number
-          description?: string
-          effect?: Database["public"]["Enums"]["rally_eco_effect"]
-          id?: string
-          is_active?: boolean
-          name?: string
-          region?: string | null
-        }
-        Relationships: []
-      }
-      rally_eco_holdings: {
-        Row: {
-          asset_id: string
-          registration_id: string
-          units: number
-        }
-        Insert: {
-          asset_id: string
-          registration_id: string
-          units?: number
-        }
-        Update: {
-          asset_id?: string
-          registration_id?: string
-          units?: number
-        }
-        Relationships: []
-      }
-      rally_eco_inventory: {
-        Row: {
-          item_id: string
-          quantity: number
-          registration_id: string
-        }
-        Insert: {
-          item_id: string
-          quantity?: number
-          registration_id: string
-        }
-        Update: {
-          item_id?: string
-          quantity?: number
-          registration_id?: string
-        }
-        Relationships: []
-      }
-      rally_eco_items: {
-        Row: {
-          competition_id: string
-          created_at: string
-          id: string
-          is_active: boolean
-          kind: Database["public"]["Enums"]["rally_eco_item_kind"]
-          name: string
-          power: number
-          price: number
-          stock: number | null
-        }
-        Insert: {
-          competition_id: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          kind: Database["public"]["Enums"]["rally_eco_item_kind"]
-          name: string
-          power?: number
-          price: number
-          stock?: number | null
-        }
-        Update: {
-          competition_id?: string
-          created_at?: string
-          id?: string
-          is_active?: boolean
-          kind?: Database["public"]["Enums"]["rally_eco_item_kind"]
-          name?: string
-          power?: number
-          price?: number
-          stock?: number | null
-        }
-        Relationships: []
-      }
-      rally_eco_lands: {
-        Row: {
-          competition_id: string
-          created_at: string
-          id: string
-          map_x: number | null
-          map_y: number | null
-          name: string
-          owner_registration_id: string | null
-          price: number
-          region: string
-          shield: number
-        }
-        Insert: {
-          competition_id: string
-          created_at?: string
-          id?: string
-          map_x?: number | null
-          map_y?: number | null
-          name: string
-          owner_registration_id?: string | null
-          price: number
-          region?: string
-          shield?: number
-        }
-        Update: {
-          competition_id?: string
-          created_at?: string
-          id?: string
-          map_x?: number | null
-          map_y?: number | null
-          name?: string
-          owner_registration_id?: string | null
-          price?: number
-          region?: string
-          shield?: number
-        }
-        Relationships: []
-      }
-      rally_eco_ledger: {
-        Row: {
-          actor_id: string
-          amount: number
-          asset_id: string | null
-          competition_id: string
-          created_at: string
-          event_run_id: string | null
-          id: number
-          item_id: string | null
-          kind: Database["public"]["Enums"]["rally_eco_entry_kind"]
-          land_id: string | null
-          note: string
-          registration_id: string
-        }
-        Insert: {
-          actor_id: string
-          amount: number
-          asset_id?: string | null
-          competition_id: string
-          created_at?: string
-          event_run_id?: string | null
-          id?: number
-          item_id?: string | null
-          kind: Database["public"]["Enums"]["rally_eco_entry_kind"]
-          land_id?: string | null
-          note?: string
-          registration_id: string
-        }
-        Update: {
-          actor_id?: string
-          amount?: number
-          asset_id?: string | null
-          competition_id?: string
-          created_at?: string
-          event_run_id?: string | null
-          id?: number
-          item_id?: string | null
-          kind?: Database["public"]["Enums"]["rally_eco_entry_kind"]
-          land_id?: string | null
-          note?: string
-          registration_id?: string
-        }
-        Relationships: []
-      }
-      rally_eco_settings: {
-        Row: {
-          competition_id: string
-          attacks_open: boolean
-          finalized_at: string | null
-          promo_percent: number
-          round: number
-          round_price_step: number
-          started_at: string | null
-          starting_cash: number
-          updated_at: string
-        }
-        Insert: {
-          competition_id: string
-          attacks_open?: boolean
-          finalized_at?: string | null
-          promo_percent?: number
-          round?: number
-          round_price_step?: number
-          started_at?: string | null
-          starting_cash?: number
-          updated_at?: string
-        }
-        Update: {
-          competition_id?: string
-          attacks_open?: boolean
-          finalized_at?: string | null
-          promo_percent?: number
-          round?: number
-          round_price_step?: number
-          started_at?: string | null
-          starting_cash?: number
-          updated_at?: string
-        }
-        Relationships: []
-      }
       rally_post_assignments: {
         Row: {
           created_at: string
@@ -1452,6 +2068,10 @@ export type Database = {
           kind: Database["public"]["Enums"]["rally_post_kind"]
           location: string | null
           name: string
+          nw_drop_chance: number | null
+          nw_explanation: string
+          nw_lose_reward: number | null
+          nw_win_reward: number | null
           points_draw: number
           points_lose: number
           points_win: number
@@ -1466,6 +2086,10 @@ export type Database = {
           kind?: Database["public"]["Enums"]["rally_post_kind"]
           location?: string | null
           name: string
+          nw_drop_chance?: number | null
+          nw_explanation?: string
+          nw_lose_reward?: number | null
+          nw_win_reward?: number | null
           points_draw?: number
           points_lose?: number
           points_win?: number
@@ -1480,12 +2104,23 @@ export type Database = {
           kind?: Database["public"]["Enums"]["rally_post_kind"]
           location?: string | null
           name?: string
+          nw_drop_chance?: number | null
+          nw_explanation?: string
+          nw_lose_reward?: number | null
+          nw_win_reward?: number | null
           points_draw?: number
           points_lose?: number
           points_win?: number
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "rally_posts_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competition_stats"
+            referencedColumns: ["competition_id"]
+          },
           {
             foreignKeyName: "rally_posts_competition_id_fkey"
             columns: ["competition_id"]
@@ -2207,6 +2842,169 @@ export type Database = {
         Args: { p_competition_id: string }
         Returns: string
       }
+      nw_adjust_items: {
+        Args: {
+          p_item_id: number
+          p_key: string
+          p_qty: number
+          p_reason: string
+          p_registration_id: string
+        }
+        Returns: Json
+      }
+      nw_asset_trade: {
+        Args: {
+          p_asset_id: number
+          p_expected_price: number
+          p_key: string
+          p_registration_id: string
+          p_units: number
+        }
+        Returns: Json
+      }
+      nw_attack_region: {
+        Args: {
+          p_expected_owner_id: string
+          p_items: Json
+          p_key: string
+          p_region_id: number
+          p_registration_id: string
+        }
+        Returns: Json
+      }
+      nw_attack_team: {
+        Args: {
+          p_items: Json
+          p_key: string
+          p_registration_id: string
+          p_target_id: string
+        }
+        Returns: Json
+      }
+      nw_booth_catalog: {
+        Args: { p_booth: Database["public"]["Enums"]["nw_booth"] }
+        Returns: Json
+      }
+      nw_booth_team: {
+        Args: {
+          p_booth: Database["public"]["Enums"]["nw_booth"]
+          p_code: string
+        }
+        Returns: Json
+      }
+      nw_cancel_event: { Args: { p_event_id: number }; Returns: Json }
+      nw_convert_round: { Args: never; Returns: Json }
+      nw_heal: {
+        Args: {
+          p_item_id: number
+          p_key: string
+          p_region_id?: number
+          p_registration_id: string
+        }
+        Returns: Json
+      }
+      nw_item_trade: {
+        Args: {
+          p_item_id: number
+          p_key: string
+          p_qty: number
+          p_registration_id: string
+        }
+        Returns: Json
+      }
+      nw_monitor: { Args: never; Returns: Json }
+      nw_my_team: { Args: never; Returns: Json }
+      nw_news_buy: {
+        Args: { p_key: string; p_registration_id: string }
+        Returns: Json
+      }
+      nw_pause_round: { Args: never; Returns: Json }
+      nw_pos_claim: {
+        Args: { p_code: string; p_post_id: string }
+        Returns: Json
+      }
+      nw_pos_release: {
+        Args: { p_post_id: string; p_registration_id: string }
+        Returns: Json
+      }
+      nw_pos_request_correction: {
+        Args: {
+          p_outcome: Database["public"]["Enums"]["nw_pos_outcome"]
+          p_reason: string
+          p_result_id: number
+        }
+        Returns: Json
+      }
+      nw_pos_save: {
+        Args: { p_key: string; p_outcomes: Json; p_post_id: string }
+        Returns: Json
+      }
+      nw_pos_state: { Args: { p_post_id: string }; Returns: Json }
+      nw_region_buy: {
+        Args: { p_key: string; p_region_id: number; p_registration_id: string }
+        Returns: Json
+      }
+      nw_region_sell: {
+        Args: { p_key: string; p_region_id: number; p_registration_id: string }
+        Returns: Json
+      }
+      nw_reset_game: { Args: { p_confirm: string }; Returns: Json }
+      nw_resolve_correction: {
+        Args: { p_apply: boolean; p_correction_id: number; p_note: string }
+        Returns: Json
+      }
+      nw_resume_round: { Args: never; Returns: Json }
+      nw_run_event: {
+        Args: {
+          p_announce: boolean
+          p_announcement: string
+          p_duration_sec?: number
+          p_key: string
+          p_payload: Json
+          p_type: Database["public"]["Enums"]["nw_event_type"]
+        }
+        Returns: Json
+      }
+      nw_save_settings: { Args: { p_settings: Json }; Returns: Json }
+      nw_schedule_event: {
+        Args: {
+          p_announce: boolean
+          p_announcement: string
+          p_duration_sec?: number
+          p_payload: Json
+          p_round: number
+          p_start_sec: number
+          p_type: Database["public"]["Enums"]["nw_event_type"]
+        }
+        Returns: Json
+      }
+      nw_set_booth: {
+        Args: {
+          p_booth: Database["public"]["Enums"]["nw_booth"]
+          p_open: boolean
+          p_round: number
+        }
+        Returns: Json
+      }
+      nw_setup_teams: { Args: never; Returns: Json }
+      nw_set_leaderboard: { Args: { p_mode: string }; Returns: Json }
+      nw_shield: {
+        Args: {
+          p_items: Json
+          p_key: string
+          p_region_id?: number
+          p_registration_id: string
+        }
+        Returns: Json
+      }
+      nw_start_round: { Args: { p_number: number }; Returns: Json }
+      nw_status: { Args: never; Returns: Json }
+      nw_stop_event: { Args: { p_event_id: number }; Returns: Json }
+      nw_update_round: {
+        Args: { p_duration_min: number; p_multiplier: number; p_number: number }
+        Returns: Json
+      }
+      nw_world: { Args: never; Returns: Json }
       rally_leaderboard_freeze_check: {
         Args: { p_competition_id: string }
         Returns: string
@@ -2237,64 +3035,6 @@ export type Database = {
           school: string | null
           team_name: string
           undo_until: string | null
-        }[]
-      }
-      rally_eco_attack: {
-        Args: { p_attacker_id: string; p_item_id: string; p_land_id?: string | null; p_target_id: string }
-        Returns: string
-      }
-      rally_eco_buy_item: {
-        Args: { p_item_id: string; p_quantity?: number; p_registration_id: string }
-        Returns: number
-      }
-      rally_eco_buy_land: {
-        Args: { p_land_id: string; p_registration_id: string }
-        Returns: number
-      }
-      rally_eco_finalize: { Args: { p_competition_id: string }; Returns: undefined }
-      rally_eco_grant: {
-        Args: { p_amount: number; p_note?: string; p_registration_id: string }
-        Returns: number
-      }
-      rally_eco_leaderboard: {
-        Args: { p_competition_id: string }
-        Returns: { cash: number; rank: number; team_name: string }[]
-      }
-      rally_eco_map: {
-        Args: { p_competition_id: string }
-        Returns: {
-          land_id: string
-          map_x: number | null
-          map_y: number | null
-          name: string
-          owner_team: string | null
-          region: string
-        }[]
-      }
-      rally_eco_prices: {
-        Args: { p_competition_id: string }
-        Returns: { id: string; kind: string; name: string; price: number; stock: number | null }[]
-      }
-      rally_eco_shield_land: {
-        Args: { p_item_id: string; p_land_id: string; p_registration_id: string }
-        Returns: number
-      }
-      rally_eco_start: { Args: { p_competition_id: string }; Returns: number }
-      rally_eco_trade_asset: {
-        Args: { p_asset_id: string; p_registration_id: string; p_units: number }
-        Returns: number
-      }
-      rally_eco_trigger_event: { Args: { p_event_id: string }; Returns: number }
-      rally_eco_wealth: {
-        Args: { p_competition_id: string }
-        Returns: {
-          asset_value: number
-          cash: number
-          item_value: number
-          land_value: number
-          registration_id: string
-          team_name: string
-          total: number
         }[]
       }
       rally_recent_results: {
@@ -2385,10 +3125,56 @@ export type Database = {
         | "runtime_error_other"
         | "internal_error"
         | "exec_format_error"
+      nw_booth: "region" | "item" | "investment" | "news" | "attack" | "defense"
+      nw_correction_status: "pending" | "applied" | "rejected"
+      nw_drop_status: "none" | "received" | "forfeited"
+      nw_event_status:
+        | "scheduled"
+        | "running"
+        | "done"
+        | "stopped"
+        | "cancelled"
+      nw_event_type:
+        | "investment"
+        | "region_value"
+        | "system_attack"
+        | "cash_adjust"
+      nw_item_kind: "attack" | "shield" | "heal"
+      nw_ledger_kind:
+        | "start_cash"
+        | "pos_reward"
+        | "item_drop"
+        | "item_drop_forfeited"
+        | "item_buy"
+        | "item_sell"
+        | "item_use"
+        | "item_adjust"
+        | "region_buy"
+        | "region_sell"
+        | "region_income"
+        | "region_captured"
+        | "region_lost"
+        | "region_attacked"
+        | "team_attacked"
+        | "ko_loss"
+        | "shield_added"
+        | "healed"
+        | "asset_buy"
+        | "asset_sell"
+        | "news_buy"
+        | "adjustment"
+        | "convert_region"
+        | "convert_asset"
+        | "convert_item"
+      nw_pos_outcome: "win" | "lose" | "surrender"
+      nw_region_size: "small" | "medium" | "large"
+      nw_round_status:
+        | "pending"
+        | "running"
+        | "paused"
+        | "time_up"
+        | "converted"
       payment_method: "qris" | "bank_transfer"
-      rally_eco_effect: "cash" | "cash_percent" | "land_price" | "asset_price"
-      rally_eco_entry_kind: "start" | "reward" | "purchase" | "sale" | "attack" | "event" | "adjust" | "final"
-      rally_eco_item_kind: "attack" | "defense"
       rally_log_action: "recorded" | "undone" | "corrected" | "deleted"
       rally_outcome: "win" | "lose" | "draw"
       rally_post_kind: "physical" | "digital"
@@ -3101,10 +3887,48 @@ export const Constants = {
         "internal_error",
         "exec_format_error",
       ],
+      nw_booth: ["region", "item", "investment", "news", "attack", "defense"],
+      nw_correction_status: ["pending", "applied", "rejected"],
+      nw_drop_status: ["none", "received", "forfeited"],
+      nw_event_status: ["scheduled", "running", "done", "stopped", "cancelled"],
+      nw_event_type: [
+        "investment",
+        "region_value",
+        "system_attack",
+        "cash_adjust",
+      ],
+      nw_item_kind: ["attack", "shield", "heal"],
+      nw_ledger_kind: [
+        "start_cash",
+        "pos_reward",
+        "item_drop",
+        "item_drop_forfeited",
+        "item_buy",
+        "item_sell",
+        "item_use",
+        "item_adjust",
+        "region_buy",
+        "region_sell",
+        "region_income",
+        "region_captured",
+        "region_lost",
+        "region_attacked",
+        "team_attacked",
+        "ko_loss",
+        "shield_added",
+        "healed",
+        "asset_buy",
+        "asset_sell",
+        "news_buy",
+        "adjustment",
+        "convert_region",
+        "convert_asset",
+        "convert_item",
+      ],
+      nw_pos_outcome: ["win", "lose", "surrender"],
+      nw_region_size: ["small", "medium", "large"],
+      nw_round_status: ["pending", "running", "paused", "time_up", "converted"],
       payment_method: ["qris", "bank_transfer"],
-      rally_eco_effect: ["cash", "cash_percent", "land_price", "asset_price"],
-      rally_eco_entry_kind: ["start", "reward", "purchase", "sale", "attack", "event", "adjust", "final"],
-      rally_eco_item_kind: ["attack", "defense"],
       rally_log_action: ["recorded", "undone", "corrected", "deleted"],
       rally_outcome: ["win", "lose", "draw"],
       rally_post_kind: ["physical", "digital"],
