@@ -93,17 +93,18 @@ async function removeSeed() {
     const ids = (await must("list team ids", db.from("registrations").select("id").eq("competition_id", competition.id))).map((r) => r.id);
     const game = await must("read game", db.from("nw_game").select("competition_id").eq("id", 1).maybeSingle());
     if (game?.competition_id === competition.id) {
-      // Stop the round first, or pg_cron keeps ticking it every 5 seconds. nw_reset_game needs the admin's login;
-      // without this run's password, the rounds are set back to pending directly.
-      let stopped = false;
-      if (password) {
-        const client = createClient(url, anonKey, options);
-        const { error } = await client.auth.signInWithPassword({ email: `nw-admin@${DOMAIN}`, password });
-        if (!error) stopped = !(await client.rpc("nw_reset_game", { p_confirm: "RESET" })).error;
-      }
-      if (!stopped) {
-        await must("stop rounds", db.from("nw_rounds").update({ status: "pending", started_at: null, clock_anchor: null, clock_offset_sec: 0, time_up_at: null }).neq("status", "pending"));
-      }
+      // Stop the round first, or the pg_cron ticker keeps running every 5 seconds: nw_reset_game stops it, and it needs
+      // the admin's login. The service role gives nw-admin a fresh random password first, so this also works for a reset
+      // run later without the original run's password.
+      const adminUser = (await allUsers()).find((u) => u.email === `nw-admin@${DOMAIN}`);
+      if (!adminUser) fail("nw-admin is gone, so nw_reset_game cannot run: reset the game from Admin → Nusantara War, then rerun --reset.");
+      const resetPassword = `Rs-${crypto.randomUUID()}`;
+      await must("set admin password", db.auth.admin.updateUserById(adminUser.id, { password: resetPassword }));
+      const client = createClient(url, anonKey, options);
+      const { error: signInError } = await client.auth.signInWithPassword({ email: `nw-admin@${DOMAIN}`, password: resetPassword });
+      if (signInError) fail(`nw-admin sign-in for the reset: ${signInError.message}`);
+      const { error: resetError } = await client.rpc("nw_reset_game", { p_confirm: "RESET" });
+      if (resetError) fail(`reset game: ${resetError.message}`);
       if (ids.length) await must("delete game teams", db.from("nw_teams").delete().in("registration_id", ids));
       await must("release game", db.from("nw_game").update({ competition_id: null }).eq("id", 1));
     }
