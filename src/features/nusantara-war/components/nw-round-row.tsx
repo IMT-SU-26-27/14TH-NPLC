@@ -33,6 +33,7 @@ export function NwRoundRow({ round }: NwRoundRowProps) {
       <TableCell>
         {editable ? (
           <Input
+            key={round.duration_sec}
             form={formId}
             name="durationMin"
             type="number"
@@ -51,6 +52,7 @@ export function NwRoundRow({ round }: NwRoundRowProps) {
       <TableCell>
         {editable ? (
           <Input
+            key={round.value_multiplier}
             form={formId}
             name="multiplier"
             type="number"

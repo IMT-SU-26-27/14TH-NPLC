@@ -47,7 +47,7 @@ export function RallyResultActions({ result }: RallyResultActionsProps) {
               <Field>
                 <FieldLabel>{t("rally.results.newResult")}</FieldLabel>
                 <Select name="outcome" items={items} defaultValue={outcomes[0]}>
-                  <SelectTrigger className="w-full">
+                  <SelectTrigger className="w-full" aria-label={t("rally.results.newResult")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

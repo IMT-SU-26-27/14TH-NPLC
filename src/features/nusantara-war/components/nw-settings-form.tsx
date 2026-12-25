@@ -62,7 +62,7 @@ export function NwSettingsForm({ settings }: NwSettingsFormProps) {
                     <Field>
                       <FieldLabel>{t("nw.admin.settings.field.leaderboard_metric")}</FieldLabel>
                       <Select key={settings.leaderboard_metric} name="leaderboard_metric" items={metrics} defaultValue={settings.leaderboard_metric}>
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className="w-full" aria-label={t("nw.admin.settings.field.leaderboard_metric")}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>

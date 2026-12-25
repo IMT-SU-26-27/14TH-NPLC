@@ -40,7 +40,7 @@ export function RallyPostForm({ post, loAccounts }: RallyPostFormProps) {
           <Field>
             <FieldLabel>{t("rally.admin.kind")}</FieldLabel>
             <Select name="kind" items={kinds} defaultValue={post?.kind ?? "physical"}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full" aria-label={t("rally.admin.kind")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

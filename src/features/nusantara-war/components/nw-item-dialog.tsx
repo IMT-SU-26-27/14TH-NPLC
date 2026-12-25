@@ -19,7 +19,9 @@ import type { NwItemDialogProps } from "@/types/nusantara-war";
 
 export function NwItemDialog({ item }: NwItemDialogProps) {
   const { t } = useI18n();
-  const { open, setOpen, state, action, pending } = useDialogFormAction(saveNwItem.bind(null, item));
+  // The item as it was when the dialog opened: another admin's change while it is open must not mix with what is typed.
+  const [loaded, setLoaded] = useState(item);
+  const { open, setOpen, state, action, pending } = useDialogFormAction(saveNwItem.bind(null, loaded));
   const [kind, setKind] = useState<string>(item?.kind ?? "attack");
   const errors = state.fieldErrors ?? {};
   const kinds = NW_ITEM_KINDS.map((value) => ({ value, label: t(`nw.item.kind.${value}`) }));
@@ -29,7 +31,10 @@ export function NwItemDialog({ item }: NwItemDialogProps) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        if (next) setKind(item?.kind ?? "attack");
+        if (next) {
+          setLoaded(item);
+          setKind(item?.kind ?? "attack");
+        }
       }}
     >
       <DialogTrigger render={<Button variant="outline" size="sm" aria-label={item ? t("nw.admin.items.editOf", { name: item.name }) : undefined} />}>
@@ -44,17 +49,17 @@ export function NwItemDialog({ item }: NwItemDialogProps) {
           </DialogHeader>
           {item && <input type="hidden" name="id" value={item.id} />}
           <FieldGroup>
-            <NwInputField name="name" maxLength={60} defaultValue={item?.name} label={t("nw.admin.items.name")} errors={errors} required />
+            <NwInputField name="name" maxLength={60} defaultValue={loaded?.name} label={t("nw.admin.items.name")} errors={errors} required />
             <div className="grid items-start gap-4 sm:grid-cols-2">
               <NwSelectField name="kind" label={t("nw.admin.items.kind")} items={kinds} value={kind} onValueChange={setKind} />
-              <NwInputField name="amount" type="number" min={1} max={10000} defaultValue={item?.amount} label={t("nw.admin.items.amount")} errors={errors} required />
-              <NwInputField name="price" type="number" min={0} defaultValue={item?.price} label={t("nw.admin.items.price")} errors={errors} required />
+              <NwInputField name="amount" type="number" min={1} max={10000} defaultValue={loaded?.amount} label={t("nw.admin.items.amount")} errors={errors} required />
+              <NwInputField name="price" type="number" min={0} defaultValue={loaded?.price} label={t("nw.admin.items.price")} errors={errors} required />
               <NwInputField
                 name="dropWeight"
                 type="number"
                 min={0}
                 max={1000}
-                defaultValue={item?.drop_weight ?? 0}
+                defaultValue={loaded?.drop_weight ?? 0}
                 label={t("nw.admin.items.dropWeight")}
                 hint={t("nw.admin.items.dropWeightHint")}
                 errors={errors}
@@ -63,12 +68,12 @@ export function NwItemDialog({ item }: NwItemDialogProps) {
             </div>
             {kind === "heal" && (
               <Field orientation="horizontal">
-                <Switch id={`percent-${item?.id}`} name="isPercent" defaultChecked={item?.is_percent} />
+                <Switch id={`percent-${item?.id}`} name="isPercent" defaultChecked={loaded?.is_percent} />
                 <FieldLabel htmlFor={`percent-${item?.id}`}>{t("nw.admin.items.percent")}</FieldLabel>
               </Field>
             )}
             <Field orientation="horizontal">
-              <Switch id={`active-${item?.id}`} name="isActive" defaultChecked={item?.is_active ?? true} />
+              <Switch id={`active-${item?.id}`} name="isActive" defaultChecked={loaded?.is_active ?? true} />
               <FieldLabel htmlFor={`active-${item?.id}`}>{t("nw.admin.items.onSale")}</FieldLabel>
             </Field>
             {state.status === "error" && state.message && !state.fieldErrors && (

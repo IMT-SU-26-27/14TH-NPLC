@@ -23,7 +23,7 @@ export function RallyFiltersForm({ filters, posts, resetHref }: RallyFiltersForm
       <Field>
         <FieldLabel>{t("rally.results.post")}</FieldLabel>
         <Select name="post" items={items} defaultValue={filters.post ?? "all"}>
-          <SelectTrigger className="bg-card w-full">
+          <SelectTrigger className="bg-card w-full" aria-label={t("rally.results.post")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

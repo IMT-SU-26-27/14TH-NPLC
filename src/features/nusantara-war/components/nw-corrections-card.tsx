@@ -42,7 +42,7 @@ export function NwCorrectionsCard({ corrections, lang }: NwCorrectionsCardProps)
             <TableBody>
               {corrections.map((row) => (
                 <TableRow key={row.id}>
-                  <TableCell>
+                  <TableCell className="max-sm:whitespace-normal">
                     <div className="font-mono font-medium">{row.code}</div>
                     <div className="text-muted-foreground text-xs">
                       {row.post} · {formatTimestamp(row.created_at, lang)}

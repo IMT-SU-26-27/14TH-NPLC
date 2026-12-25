@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { saveNwNews } from "@/lib/actions/admin-nusantara-war";
 import { keepInputOnError } from "@/lib/keep-input";
 import { useActionToast } from "@/hooks/use-action-toast";
@@ -13,18 +13,22 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { ProblemImageButton } from "@/components/shared/problem-image-button";
 import { NwInputField } from "@/features/nusantara-war/components/nw-input-field";
+import type { FormState } from "@/types";
 import type { NwNewsFormProps } from "@/types/nusantara-war";
 
 export function NwNewsForm({ round, news }: NwNewsFormProps) {
   const { t, fieldErrors } = useI18n();
-  const [state, action, pending] = useFormAction(saveNwNews.bind(null, news?.updated_at ?? null));
+  const [loaded, setLoaded] = useState({ news, savedBy: null as FormState | null });
+  const [state, action, pending] = useFormAction(saveNwNews.bind(null, loaded.news?.updated_at ?? null));
   const body = useRef<HTMLTextAreaElement>(null);
   const errors = state.fieldErrors ?? {};
   useActionToast(state, { successOnly: true });
 
+  // Only this form's own save loads the news again: another admin's save must not wipe what is being typed here.
+  if (state.status === "success" && state !== loaded.savedBy && news?.updated_at !== loaded.news?.updated_at) setLoaded({ news, savedBy: state });
+
   return (
-    // The key shows the saved news after a save instead of what the page first loaded.
-    <form key={JSON.stringify(news)} action={action} onReset={keepInputOnError(state)}>
+    <form key={loaded.news?.updated_at ?? ""} action={action} onReset={keepInputOnError(state)}>
       <input type="hidden" name="round" value={round} />
       <FieldSet>
         <FieldLegend>{t("nw.news.ofRound", { round })}</FieldLegend>
@@ -33,7 +37,7 @@ export function NwNewsForm({ round, news }: NwNewsFormProps) {
             name="title"
             id={`news-title-${round}`}
             maxLength={120}
-            defaultValue={news?.title}
+            defaultValue={loaded.news?.title}
             label={t("nw.admin.news.titleLabel")}
             hint={t("nw.admin.news.titleHint")}
             errors={errors}
@@ -48,7 +52,7 @@ export function NwNewsForm({ round, news }: NwNewsFormProps) {
                 }}
               />
             </div>
-            <Textarea ref={body} id={`news-body-${round}`} name="body" rows={6} maxLength={4000} defaultValue={news?.body} aria-invalid={!!errors.body} />
+            <Textarea ref={body} id={`news-body-${round}`} name="body" rows={6} maxLength={4000} defaultValue={loaded.news?.body} aria-invalid={!!errors.body} />
             <FieldDescription>{t("nw.admin.news.bodyHint")}</FieldDescription>
             <FieldError errors={fieldErrors(errors.body)} />
           </Field>

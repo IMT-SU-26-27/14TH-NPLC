@@ -237,7 +237,7 @@ export async function saveNwAsset(loaded: NwAdminAsset, _prev: FormState, formDa
   const start = count === 0 && basePrice !== loaded.base_price ? { current_price: basePrice } : {};
   const { data, error } = await supabase
     .from("nw_assets")
-    .update({ id, ...changedFields({ name, base_price: basePrice, sigma: sigmaPct / 100 }, loaded), ...start })
+    .update({ id, ...changedFields({ name, base_price: basePrice, sigma: Number((sigmaPct / 100).toFixed(4)) }, loaded), ...start })
     .eq("id", id)
     .select("id");
   if (error) return nwFailureState(error);

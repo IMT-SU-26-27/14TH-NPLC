@@ -23,13 +23,16 @@ export function NwEventForm({ options, currentRound }: NwEventFormProps) {
   const [state, action, pending] = useKeyedFormAction(saveNwEvent);
   const [type, setType] = useState<NwEventType>("investment");
   const [when, setWhen] = useState("scheduled");
+  const [picked, setPicked] = useState("");
   const [announce, setAnnounce] = useState(true);
   const errors = state.fieldErrors ?? {};
   useActionToast(state, { successOnly: true });
 
   const types = NW_EVENT_TYPES.map((value) => ({ value, label: t(`nw.admin.events.type.${value}`) }));
   const times = (["scheduled", "now"] as const).map((value) => ({ value, label: t(`nw.admin.events.when.${value}`) }));
-  const round = options.rounds.find((r) => r.value === String(currentRound)) ?? options.rounds[0];
+  // The admin's own choice stays when the current round changes.
+  const round =
+    options.rounds.find((r) => r.value === picked) ?? options.rounds.find((r) => r.value === String(currentRound)) ?? options.rounds[0];
 
   return (
     <Card>
@@ -37,7 +40,13 @@ export function NwEventForm({ options, currentRound }: NwEventFormProps) {
         <CardTitle>{t("nw.admin.events.newTitle")}</CardTitle>
         <CardDescription>{t("nw.admin.events.newLead")}</CardDescription>
       </CardHeader>
-      <form action={action} onReset={keepInputOnError(state)}>
+      <form
+        action={action}
+        onReset={(event) => {
+          keepInputOnError(state)(event);
+          if (!event.defaultPrevented) setAnnounce(true);
+        }}
+      >
         <CardContent>
           <FieldGroup>
             <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -45,7 +54,7 @@ export function NwEventForm({ options, currentRound }: NwEventFormProps) {
               <NwSelectField name="when" label={t("nw.admin.events.whenLabel")} items={times} value={when} onValueChange={setWhen} />
               {when === "scheduled" && (
                 <>
-                  <NwSelectField key={round?.value} name="round" label={t("nw.admin.rounds.round")} items={options.rounds} defaultValue={round?.value} />
+                  <NwSelectField name="round" label={t("nw.admin.rounds.round")} items={options.rounds} value={round?.value ?? ""} onValueChange={setPicked} />
                   <NwInputField name="minute" type="number" min={0} max={240} step="any" label={t("nw.admin.events.minute")} errors={errors} required />
                 </>
               )}
