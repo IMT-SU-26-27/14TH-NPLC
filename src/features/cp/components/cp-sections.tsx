@@ -1,11 +1,12 @@
 import { notFound, redirect } from "next/navigation";
 import { CodeIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
-import { getContestContext, getCpSessionStatus, getCpTeamResult, getLeaderboard, getProblemView, getRecentSubmissions, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
+import { getContestContext, getCpSessionStatus, getCpTeamResult, getFinalistPicks, getLeaderboard, getProblemView, getRecentSubmissions, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { localePath } from "@/lib/i18n/config";
 import { resolveLang } from "@/lib/i18n/server";
 import { uuidSchema } from "@/lib/validations/admin";
+import { finalistCutoff } from "@/lib/cp/finalist-cutoff";
 import { CP_FINALIST_COUNT } from "@/lib/validations/cp";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { CpContestRefresh } from "@/components/shared/cp-contest-refresh";
@@ -109,12 +110,13 @@ export async function ContestLeaderboard({ lang }: LangProps) {
   const frozenAt = session.leaderboard_frozen_at;
   // Participants get no standings while frozen (the table shows a blurred placeholder); admins always see live scores.
   const closed = viewer === "participant" && frozenAt !== null;
-  const [rows, problems] = await Promise.all([
+  const finalStandings = session.status === "ended" && session.round === "preliminary";
+  const [rows, problems, picks] = await Promise.all([
     closed ? [] : getLeaderboard(context.competitionId),
     listLeaderboardProblems(context.competitionId, session.round),
+    finalStandings ? getFinalistPicks(context.competitionId) : null,
   ]);
   const t = getT(lang);
-  const finalStandings = session.status === "ended" && session.round === "preliminary";
 
   return (
     <ContestShell lang={lang} context={context} view="leaderboard">
@@ -138,7 +140,7 @@ export async function ContestLeaderboard({ lang }: LangProps) {
         frozenAt={frozenAt}
         frozenAuto={session.leaderboard_frozen_auto}
         autoFreezeAt={context.autoFreezeAt}
-        cutoffAfter={finalStandings ? CP_FINALIST_COUNT : null}
+        cutoffAfter={picks && finalistCutoff(rows, picks.disqualifiedIds, CP_FINALIST_COUNT)}
       />
     </ContestShell>
   );

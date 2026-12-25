@@ -106,7 +106,7 @@ export function LeaderboardGrid({
                 {rank === cutoffAfter && (
                   <TableRow className="hover:bg-transparent">
                     <TableCell colSpan={6 + problems.length} className="px-4">
-                      <LeaderboardCutoff count={cutoffAfter} />
+                      <LeaderboardCutoff />
                     </TableCell>
                   </TableRow>
                 )}

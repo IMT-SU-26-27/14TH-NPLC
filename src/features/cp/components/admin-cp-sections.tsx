@@ -4,6 +4,7 @@ import { ArrowLeftIcon, EyeIcon, EyeOffIcon, FileCodeIcon, ListChecksIcon, Monit
 import { requireAdmin } from "@/lib/data/auth";
 import { countSubmissionsBeingJudged, getAdminContest, getAdminProblem, getFinalistPicks, getLeaderboard, listCpCompetitions } from "@/lib/data/cp";
 import { localePath } from "@/lib/i18n/config";
+import { finalistCutoff } from "@/lib/cp/finalist-cutoff";
 import { CP_FINALIST_COUNT } from "@/lib/validations/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { resolveLang } from "@/lib/i18n/server";
@@ -97,7 +98,7 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
             frozenAt={contest.session.leaderboard_frozen_at}
             frozenAuto={contest.session.leaderboard_frozen_auto}
             autoFreezeAt={contest.autoFreezeAt}
-            cutoffAfter={contest.session.status === "ended" && contest.session.round === "preliminary" ? CP_FINALIST_COUNT : null}
+            cutoffAfter={contest.session.status === "ended" && contest.session.round === "preliminary" ? finalistCutoff(leaderboard, picks.disqualifiedIds, CP_FINALIST_COUNT) : null}
           />
         </CardContent>
       </Card>

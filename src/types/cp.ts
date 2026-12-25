@@ -431,10 +431,6 @@ export type LeaderboardGridProps = {
 
 export type LeaderboardListProps = Omit<LeaderboardGridProps, "changedId" | "size">;
 
-export type LeaderboardCutoffProps = {
-  count: number;
-};
-
 export type LeaderboardOwnPositionProps = {
   rank: number;
   teamName: string;

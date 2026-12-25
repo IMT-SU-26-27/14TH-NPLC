@@ -57,7 +57,7 @@ export function LeaderboardList({ rows, start, problems, highlightRegistrationId
             </li>
             {rank === cutoffAfter && (
               <li>
-                <LeaderboardCutoff count={cutoffAfter} />
+                <LeaderboardCutoff />
               </li>
             )}
           </Fragment>
