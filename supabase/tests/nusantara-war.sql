@@ -301,6 +301,64 @@ exception when insufficient_privilege then
 end;
 $$;
 
+-- ----- Live signals: one per transaction, only for the team concerned -----
+
+-- This whole file is one transaction, so forget which transaction signalled last.
+update public.nw_live set version = 0, changed_in = null;
+select private.nw_notify(pg_temp.reg('T02'), 'event', '{"text": "a"}'), private.nw_notify(pg_temp.reg('T02'), 'event', '{"text": "b"}');
+select pg_temp.check((select version from public.nw_live where id = pg_temp.reg('T02')::text) = 1, 'two changes in one transaction are one signal');
+select pg_temp.check((select sum(version) from public.nw_live) = 1, 'other teams get no signal');
+select private.nw_tick();
+select pg_temp.check((select version from public.nw_live where id = 'monitor') = 1, 'the ticker signals the monitor');
+select pg_temp.check((select count(*) from cron.job where jobname = 'nusantara-war') = 1, 'the ticker is on during a round');
+
+-- ----- The ranking closes for the last 15 minutes of the last round, and opens again only by hand -----
+
+select public.nw_reset_game('RESET');
+select pg_temp.check((select count(*) from cron.job where jobname = 'nusantara-war') = 0, 'a reset stops the ticker');
+select public.nw_save_settings('{"round_count": 2, "round_duration_min": 40}');
+select public.nw_start_round(1::smallint);
+select pg_temp.at_second(2399);
+select pg_temp.check(not (public.nw_monitor() ->> 'leaderboard_closed')::boolean, 'round 1 of 2 stays open to its end');
+select pg_temp.at_second(2400);
+select public.nw_monitor();
+select public.nw_convert_round();
+select public.nw_start_round(2::smallint);
+select pg_temp.at_second(1499);
+select pg_temp.check(jsonb_array_length(public.nw_monitor() -> 'leaderboard') > 0, 'open until 15 minutes before the end');
+select pg_temp.at_second(1500);
+select pg_temp.check((public.nw_monitor() ->> 'leaderboard_closed')::boolean and public.nw_monitor() -> 'leaderboard' = '[]', 'closed for the last 15 minutes, with no scores sent');
+select pg_temp.at_second(2400);
+select public.nw_monitor();
+select public.nw_convert_round();
+select pg_temp.check((public.nw_monitor() ->> 'leaderboard_closed')::boolean, 'still closed after the game');
+select public.nw_set_leaderboard('open');
+select pg_temp.check(jsonb_array_length(public.nw_monitor() -> 'leaderboard') > 0, 'an admin opens it for the announcement');
+select pg_temp.fails($$select public.nw_set_leaderboard('x')$$, 'invalid_input');
+
+-- ----- What a participant may see -----
+
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000c2');
+select pg_temp.check((public.nw_status() ->> 'playing')::boolean, 'a member plays');
+select pg_temp.check(jsonb_array_length(public.nw_world() -> 'regions') = 150 and not (public.nw_world() -> 'regions' -> 0) ?| array['hp', 'shield'],
+  'teams see 150 regions without HP or shield');
+select pg_temp.check((select count(*) from jsonb_array_elements(public.nw_my_team() -> 'notifications') n where n ->> 'kind' = 'round_started') > 0,
+  'teams are told that a round started');
+do $$ begin
+  perform public.nw_set_leaderboard('open');
+  raise exception 'FAILED: a participant changed the leaderboard';
+exception when insufficient_privilege then null;
+end $$;
+do $$ begin
+  perform public.nw_monitor();
+  raise exception 'FAILED: a participant read the monitor';
+exception when insufficient_privilege then null;
+end $$;
+set local role authenticated;
+select pg_temp.check((select count(*) from public.nw_live) = 3, 'a participant gets the shared signals and its own team''s');
+reset role;
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1');
+
 -- ----- Rights: this game's private functions are closed, everyone else's stay as they were -----
 
 select pg_temp.check(not exists (

@@ -32,6 +32,14 @@ end;
 $$;
 drop type if exists public.rally_eco_item_kind, public.rally_eco_entry_kind, public.rally_eco_effect;
 
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+  end if;
+end;
+$$;
+
 create type public.nw_round_status as enum ('pending', 'running', 'paused', 'time_up', 'converted');
 create type public.nw_region_size as enum ('small', 'medium', 'large');
 create type public.nw_item_kind as enum ('attack', 'shield', 'heal');
@@ -56,6 +64,8 @@ create table public.nw_game (
   settings jsonb not null,
   current_round smallint,
   version bigint not null default 0, -- bumped by every action, so screens can tell something changed
+  -- auto: the monitor's leaderboard closes for the last freeze_min minutes of the last round and stays closed.
+  leaderboard_mode text not null default 'auto' check (leaderboard_mode in ('auto', 'open', 'closed')),
   settled_at timestamptz,
   updated_at timestamptz not null default now()
 );
@@ -74,7 +84,7 @@ select
     'pos_win_reward', 30000, 'pos_lose_reward', 7500, 'pos_drop_chance', 10, 'pos_slot_timeout_min', 15,
     'price_tick_sec', 5, 'trade_price_interval_sec', 300, 'mean_reversion', 0.001,
     'price_min_pct', 30, 'price_max_pct', 300, 'news_price', 25000,
-    'show_attacker_name', true, 'convert_investments_each_round', true
+    'freeze_min', 15, 'show_attacker_name', true, 'convert_investments_each_round', true
   );
 
 create table public.nw_rounds (
@@ -344,6 +354,24 @@ create table public.nw_notifications (
 );
 create index nw_notifications_registration_idx on public.nw_notifications (registration_id, id desc);
 
+-- What screens subscribe to instead of polling: a changed version means "load again". It holds no game data.
+-- 'game' = the round changed (every screen), 'monitor' = the big screens, a registration id = that team's phone.
+create table public.nw_live (
+  id text primary key,
+  registration_id uuid references public.nw_teams (registration_id) on delete cascade,
+  version bigint not null default 0,
+  changed_in xid8 -- the transaction that changed it last: one signal per transaction, however many rows it wrote
+);
+create index nw_live_registration_idx on public.nw_live (registration_id);
+insert into public.nw_live (id) values ('game'), ('monitor');
+alter table public.nw_live enable row level security;
+revoke all on table public.nw_live from anon, authenticated;
+grant select on table public.nw_live to authenticated;
+grant all on table public.nw_live to service_role;
+create policy "nw_live: own team, or shared" on public.nw_live for select to authenticated
+  using (registration_id is null or private.is_team_member(registration_id) or (select private.is_admin()));
+alter publication supabase_realtime add table public.nw_live;
+
 -- ----- Access: admins read everything; everyone else goes through the RPCs below -----
 
 do $$
@@ -565,6 +593,68 @@ set search_path = ''
 as $$
   insert into public.nw_notifications (registration_id, kind, data) values (p_registration_id, p_kind, p_data);
 $$;
+
+create or replace function private.nw_notify_all(p_kind text, p_data jsonb default '{}')
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.nw_notifications (registration_id, kind, data) select registration_id, p_kind, p_data from public.nw_teams;
+$$;
+
+create or replace function private.nw_touch(p_id text)
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.nw_live set version = version + 1, changed_in = pg_current_xact_id()
+  where id = p_id and changed_in is distinct from pg_current_xact_id();
+$$;
+
+-- A team's phone loads again after anything that touches the team: money, items, HP and shield all write the ledger.
+create or replace function private.nw_touch_team()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.nw_touch(coalesce(new.registration_id, old.registration_id)::text);
+  return null;
+end;
+$$;
+create trigger nw_ledger_touch after insert on public.nw_ledger for each row execute function private.nw_touch_team();
+create trigger nw_notifications_touch after insert on public.nw_notifications for each row execute function private.nw_touch_team();
+create trigger nw_pos_slots_touch after insert or delete on public.nw_pos_slots for each row execute function private.nw_touch_team();
+
+create or replace function private.nw_teams_add_live()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.nw_live (id, registration_id) values (new.registration_id::text, new.registration_id);
+  return null;
+end;
+$$;
+create trigger nw_teams_add_live after insert on public.nw_teams for each row execute function private.nw_teams_add_live();
+
+create or replace function private.nw_touch_game()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.nw_touch('game');
+  return null;
+end;
+$$;
+create trigger nw_rounds_touch after update of status on public.nw_rounds for each row
+  when (old.status is distinct from new.status) execute function private.nw_touch_game();
 
 -- The only way money, items and investment units change. Refuses to take any of them below zero.
 create or replace function private.nw_ledger(
@@ -842,7 +932,6 @@ begin
   case e.type
     when 'investment' then
       update public.nw_events set status = 'running' where id = e.id;
-      return;
     when 'region_value' then
       v_pct := (e.payload ->> 'pct')::numeric;
       update public.nw_regions g
@@ -870,6 +959,9 @@ begin
       end loop;
       update public.nw_events set status = 'done', result = jsonb_build_object('teams', v_count) where id = e.id;
   end case;
+  if e.announce and btrim(e.announcement) <> '' then
+    perform private.nw_notify_all('event', jsonb_build_object('text', e.announcement));
+  end if;
 end;
 $$;
 
@@ -969,13 +1061,50 @@ begin
         clock_offset_sec = duration_sec, clock_anchor = null, status = 'time_up'
     where number = r.number;
     update public.nw_events set status = 'done' where round = r.number and type = 'investment' and status = 'running';
+    perform private.nw_notify_all('round_time_up', jsonb_build_object('round', r.number));
   end if;
 
   update public.nw_game set settled_at = now() where id = 1;
 end;
 $$;
 
--- For the polling screens: settle at most once a second, and never wait behind an action (which settles anyway).
+-- Run by pg_cron every 5 seconds while a round is on, so income, events, prices and time up arrive on time with no
+-- screen polling. Skipped while an action holds the game: that action settles too.
+create or replace function private.nw_tick()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform 1 from public.nw_game where id = 1 for update skip locked;
+  if found then
+    perform private.nw_settle();
+  end if;
+  perform private.nw_touch('monitor');
+end;
+$$;
+
+-- Starts or stops the ticker. Without pg_cron the game still works: every action and page load settles the clock.
+create or replace function private.nw_ticker(p_on boolean)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if to_regclass('cron.job') is null then
+    return;
+  end if;
+  if p_on then
+    perform cron.schedule('nusantara-war', '5 seconds', 'select private.nw_tick()');
+  else
+    perform cron.unschedule(jobid) from cron.job where jobname = 'nusantara-war';
+  end if;
+end;
+$$;
+
+-- For every page load: settle at most once a second, and never wait behind an action (which settles anyway).
 create or replace function private.nw_settle_if_due()
 returns void
 language plpgsql
@@ -1328,6 +1457,8 @@ begin
   on conflict (round, asset_id, tick) do update set price = excluded.price;
 
   update public.nw_game set current_round = p_number where id = 1;
+  perform private.nw_notify_all('round_started', jsonb_build_object('round', p_number));
+  perform private.nw_ticker(true);
   return private.nw_finish(jsonb_build_object('round', p_number));
 end;
 $$;
@@ -1439,6 +1570,8 @@ begin
   delete from public.nw_pos_slots;
   update public.nw_events set status = 'done' where round = r.number and status = 'running';
   update public.nw_rounds set status = 'converted', converted_at = now() where number = r.number;
+  perform private.nw_ticker(false);
+  perform private.nw_touch('monitor');
   return private.nw_finish(jsonb_build_object('round', r.number));
 end;
 $$;
@@ -1476,7 +1609,9 @@ begin
     value = private.nw_size_setting('region_value', size), hp = private.nw_size_setting('region_hp', size);
   update public.nw_assets set current_price = base_price;
   update public.nw_teams set cash = 0, shield = 0, hp = private.nw_setting('team_max_hp')::integer;
-  update public.nw_game set current_round = null where id = 1;
+  update public.nw_game set current_round = null, leaderboard_mode = 'auto' where id = 1;
+  perform private.nw_ticker(false);
+  perform private.nw_touch('monitor');
   perform set_config('nw.round', '', true);
   perform set_config('nw.t', '', true);
   for v_team in select registration_id from public.nw_teams order by code loop
@@ -1498,6 +1633,46 @@ begin
   perform private.nw_begin(null, 'booth.set', null, jsonb_build_object('booth', p_booth, 'round', p_round, 'open', p_open));
   insert into public.nw_booth_rounds (booth, round, is_open) values (p_booth, p_round, p_open)
   on conflict (booth, round) do update set is_open = excluded.is_open;
+  return private.nw_finish();
+end;
+$$;
+
+-- Whether the monitor hides the ranking now. Closed in the last freeze_min minutes of the last round, and after it
+-- until an admin opens it for the announcement.
+create or replace function private.nw_board_closed()
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_mode text := (select leaderboard_mode from public.nw_game where id = 1);
+  v_freeze numeric := private.nw_setting('freeze_min') * 60;
+  r public.nw_rounds := private.nw_current_round();
+begin
+  if v_mode <> 'auto' then
+    return v_mode = 'closed';
+  end if;
+  return v_freeze > 0 and coalesce(
+    r.number = (select max(number) from public.nw_rounds) and private.nw_elapsed(r, now()) >= r.duration_sec - v_freeze, false);
+end;
+$$;
+
+create or replace function public.nw_set_leaderboard(p_mode text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.nw_assert_admin();
+  perform private.nw_begin(null, 'leaderboard.set', null, jsonb_build_object('mode', p_mode));
+  if p_mode is null or p_mode not in ('auto', 'open', 'closed') then
+    perform private.nw_fail('invalid_input');
+  end if;
+  update public.nw_game set leaderboard_mode = p_mode where id = 1;
+  perform private.nw_touch('monitor');
   return private.nw_finish();
 end;
 $$;
@@ -2415,17 +2590,21 @@ declare
   v_wealth boolean := (select settings ->> 'leaderboard_metric' from public.nw_game where id = 1) = 'total_wealth';
   v_interval integer := greatest(1, private.nw_setting('trade_price_interval_sec')::integer);
   v_item_pct numeric := private.nw_setting('item_convert_pct');
+  v_closed boolean;
 begin
   perform private.nw_assert_staff();
   perform private.nw_settle_if_due();
   r := private.nw_current_round();
   v_t := case when r.number is null then 0 else least(private.nw_elapsed(r, now()), r.duration_sec) end;
+  v_closed := private.nw_board_closed();
 
   return jsonb_build_object(
     'clock', private.nw_clock(),
     'version', (select version from public.nw_game where id = 1),
     'metric', case when v_wealth then 'total_wealth' else 'cash' end,
-    'leaderboard', coalesce((
+    'leaderboard_closed', v_closed,
+    -- Closed: no scores leave the database, so the blur on the screen hides nothing real.
+    'leaderboard', case when v_closed then '[]'::jsonb else coalesce((
       select jsonb_agg(jsonb_build_object('rank', x.rank, 'code', x.code, 'name', x.name, 'cash', x.cash, 'score', x.score) order by x.rank)
       from (
         select row_number() over (order by s.score desc, s.code) as rank, s.*
@@ -2441,7 +2620,7 @@ begin
           from public.nw_teams t join public.registrations rg on rg.id = t.registration_id
           where rg.disqualified_at is null
         ) s
-      ) x), '[]'),
+      ) x), '[]') end,
     'ticker', coalesce((
       select jsonb_agg(jsonb_build_object('id', e.id, 'text', e.announcement, 'round', e.round) order by e.id desc)
       from (select * from public.nw_events where announce and status in ('running', 'done', 'stopped') order by id desc limit 10) e), '[]'),
@@ -2454,6 +2633,46 @@ begin
       from public.nw_assets a), '[]'),
     'next_price_change_sec', (floor(v_t / v_interval) + 1) * v_interval,
     'owners', coalesce((select jsonb_object_agg(g.id, t.code) from public.nw_regions g join public.nw_teams t on t.registration_id = g.owner_id), '{}')
+  );
+end;
+$$;
+
+-- Is the game set up, and does the signed-in user play in it? For links to the game's pages.
+create or replace function public.nw_status()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select jsonb_build_object(
+    'ready', exists (select 1 from public.nw_teams),
+    'playing', exists (
+      select 1 from public.nw_teams t join public.registration_members m on m.registration_id = t.registration_id
+      where m.user_id = (select auth.uid()))
+  );
+$$;
+
+-- What every team may know: the items on sale and who owns each region. Never HP or shield.
+create or replace function public.nw_world()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  if not (private.is_rally_staff() or (public.nw_status() ->> 'playing')::boolean) then
+    raise exception 'You are not in this game' using errcode = '42501';
+  end if;
+  return jsonb_build_object(
+    'items', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'kind', kind, 'amount', amount,
+      'is_percent', is_percent, 'price', price) order by sort, id) from public.nw_items where is_active), '[]'),
+    'regions', (
+      select jsonb_agg(jsonb_build_object('id', g.id, 'name', g.name, 'island', g.island, 'province', g.province,
+        'size', g.size, 'value', g.value, 'owner_code', t.code, 'owner_name', rg.team_name) order by g.id)
+      from public.nw_regions g left join public.nw_teams t on t.registration_id = g.owner_id
+      left join public.registrations rg on rg.id = t.registration_id)
   );
 end;
 $$;
