@@ -406,11 +406,11 @@ export async function listFocusSummary(competitionId: string, filters: FocusFilt
 // One team's warnings and disqualification, for the disqualify button on its activity page.
 export async function getTeamWarningStatus(registrationId: string): Promise<TeamWarningStatus> {
   const supabase = await createSupabaseServerClient();
-  const [{ count }, { data }] = await Promise.all([
-    supabase.from("cp_focus_events").select("id", { count: "exact", head: true }).eq("registration_id", registrationId).eq("is_warning", true).throwOnError(),
+  const [{ data: warnings }, { data }] = await Promise.all([
+    supabase.rpc("cp_team_warnings", { p_registration_id: registrationId }).throwOnError(),
     supabase.from("registrations").select("disqualified_at, disqualification_reason").eq("id", registrationId).maybeSingle().throwOnError(),
   ]);
-  return { warnings: count ?? 0, disqualifiedAt: data?.disqualified_at ?? null, reason: data?.disqualification_reason ?? null };
+  return { warnings: warnings ?? 0, disqualifiedAt: data?.disqualified_at ?? null, reason: data?.disqualification_reason ?? null };
 }
 
 // Every time one team left the contest page, newest first, with the same filters as the summary.

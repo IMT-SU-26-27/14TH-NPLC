@@ -64,6 +64,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261222140000_rally_correct_disqualified.sql` | An admin can correct a Rally result of a disqualified team; new results stay refused. Checked by `supabase/tests/rally-correct-disqualified.sql` |
 | `20261222130000_cp_score_recalculate.sql` | The leaderboard row is always added up from `cp_problem_scores` (`private.cp_refresh_score`): after a submission, after a problem is deleted (trigger `cp_problem_scores_refresh_deleted`), and when a team is accepted again. Checked by `supabase/tests/cp-score-recalculate.sql` |
 | `20261222120000_cp_focus_close_with_contest.sql` | A stretch away from the contest page ends when the contest is paused or ends (trigger `cp_sessions_close_focus_events`), so a pause is no longer counted as time away; a row dated back over a pause starts at the last change of the session. Rows left open by earlier runs are closed with length 0. Checked by `supabase/tests/cp-focus-close.sql` |
+| `20261222160000_cp_warnings_per_round.sql` | `cp_team_warnings()`: a team's warnings count from the start of the current run, so the final starts at 0. Used by `admin_cp_focus_summary()` and the site. Checked by `supabase/tests/cp-warnings-per-round.sql` |
 
 Where migrations are applied, and how each database keeps track:
 
