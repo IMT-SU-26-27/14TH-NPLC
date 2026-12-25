@@ -9,16 +9,19 @@ import { formatDuration } from "@/lib/format";
 import { CP_FOCUS_WARNING_LIMIT } from "@/lib/validations/cp";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import type { ContestFocusMonitorProps } from "@/types/cp";
 
 const PROBLEM_PATH = /\/cp\/problems\/([0-9a-f-]{36})/;
 
-// Mounted once in the contest layout for participants. Active on every contest page except the waiting room and
-// the results page, so moving between problems and the leaderboard inside the site is never counted as leaving.
-export function ContestFocusMonitor() {
+// Mounted once in the contest layout for participants. Active only while the contest is live, on every contest page
+// except the waiting room and the results page, so moving between problems and the leaderboard is never counted as
+// leaving. `live` comes from the server: every status change reloads or refreshes the contest pages.
+export function ContestFocusMonitor({ live }: ContestFocusMonitorProps) {
   const { t, lang } = useI18n();
   const pathname = usePathname();
   const onResult = pathname.includes("/cp/result");
-  const enabled = /\/cp(\/|$)/.test(pathname) && !pathname.includes("/cp/waiting") && !onResult;
+  const onContest = /\/cp(\/|$)/.test(pathname) && !pathname.includes("/cp/waiting") && !onResult;
+  const enabled = live && onContest;
   const problemId = PROBLEM_PATH.exec(pathname)?.[1] ?? null;
 
   const { fullscreen, enterFullscreen } = useFocusMonitor(enabled, problemId, (kind, ms, result) => {
@@ -39,9 +42,7 @@ export function ContestFocusMonitor() {
     toast.info(t("cp.focus.returnedTitle"), { description: t("cp.focus.returned", { duration }) });
   });
 
-  // Shown in the waiting room too, so teams can switch to fullscreen before the start; only recorded once live.
-  // The results page is not part of the contest, so it has no fullscreen reminder.
-  if (fullscreen || onResult) return null;
+  if (!enabled || fullscreen) return null;
 
   return (
     <Alert className="mx-auto mt-6 w-[calc(100%-2rem)] max-w-[70rem]">

@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/lib/data/auth";
-import { getOwnCpCompetitionId } from "@/lib/data/cp";
+import { getOwnCpAccess } from "@/lib/data/cp";
 import { ContestFocusMonitor } from "@/features/cp/components/contest-focus-monitor";
 import { SingleTabGuard } from "@/features/cp/components/single-tab-guard";
 import { TeamDeviceGuard } from "@/features/cp/components/team-device-guard";
@@ -11,16 +11,17 @@ export async function ContestAccessGate({ children }: ContestAccessGateProps) {
   const user = await getCurrentUser();
   if (!user || user.role === "admin") return children;
 
-  const competitionId = await getOwnCpCompetitionId();
+  const access = await getOwnCpAccess();
+  const monitor = <ContestFocusMonitor live={access?.live ?? false} />;
   return (
     <SingleTabGuard>
-      {competitionId ? (
-        <TeamDeviceGuard competitionId={competitionId} monitor={<ContestFocusMonitor />}>
+      {access ? (
+        <TeamDeviceGuard competitionId={access.competitionId} monitor={monitor}>
           {children}
         </TeamDeviceGuard>
       ) : (
         <>
-          <ContestFocusMonitor />
+          {monitor}
           {children}
         </>
       )}

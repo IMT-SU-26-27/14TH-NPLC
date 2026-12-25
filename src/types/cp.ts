@@ -460,6 +460,10 @@ export type ContestStatusProps = {
   refreshAt: string | null;
 };
 
+export type ContestFocusMonitorProps = {
+  live: boolean;
+};
+
 export type WaitingRoomProps = {
   competitionId: string;
   status: CpSessionStatus;
