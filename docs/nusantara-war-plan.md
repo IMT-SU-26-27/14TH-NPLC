@@ -61,7 +61,9 @@ Semua layar juga sudah dicoba di browser dengan database lokal berisi 50 tim: sa
 | Halaman HP dimuat ulang | 169 ms | 1.080 ms | 1.423 ms |
 | Layar besar dimuat ulang | 166 ms | 236 ms | 1.138 ms |
 
-Tidak ada error, dan uang semua tim sama dengan jumlah di buku kasnya. HP menunggu acak 0–6 detik sebelum memuat ulang, jadi perubahan terlihat paling lama sekitar 7 detik setelah event.
+Tidak ada error, dan uang semua tim sama dengan jumlah di buku kasnya. Saat tabel ini diukur, HP menunggu acak 0–6 detik sebelum memuat ulang.
+
+Setelah itu jeda acaknya dinaikkan jadi 0–12 detik supaya puncak bebannya lebih rendah untuk VPS. Pada tes pembanding dengan beban yang sama, muat ulang halaman HP (p95) turun dari 1.677 ms ke 500 ms. Akibatnya, perubahan di HP terlihat paling lama sekitar 13 detik setelah event. Layar besar tetap menunggu paling lama 1,5 detik.
 
 Yang paling sibuk saat puncak adalah database (sekitar 1,6 core) dan Auth (1,2 core) selama beberapa detik. Laptop ini lebih kuat dari VPS (2 vCPU), jadi angka di VPS akan lebih lambat dan perlu diukur sendiri sebelum hari lomba. Aksi booth diukur langsung ke database, tanpa Server Action.
 
