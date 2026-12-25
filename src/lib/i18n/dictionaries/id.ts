@@ -2289,6 +2289,7 @@ export const id = {
     errors: {
       team_not_found: "Tim tidak ditemukan di Nusantara War. Cek kode atau scan ulang QR-nya",
       insufficient_cash: "Uang tidak cukup. Butuh {need}, uang tim {cash}",
+      event_team_short: "Tidak ada tim yang dipotong: uang {code} · {name} tidak cukup (butuh {need}, punya {cash})",
       item_not_enough: "Item tidak cukup (punya {have})",
       units_not_enough: "Unit investasi tidak cukup (punya {have})",
       no_items: "Pilih minimal 1 item",
@@ -2313,6 +2314,7 @@ export const id = {
       round_not_time_up: "Konversi hanya bisa setelah waktu ronde habis",
       confirm_reset: "Ketik RESET untuk mengonfirmasi",
       invalid_event: "Data event belum lengkap atau tidak valid",
+      event_in_past: "Menit itu sudah lewat. Isi menit {minute} atau lebih, atau pilih Sekarang",
       round_not_open: "Event hanya bisa dijadwalkan di ronde yang belum selesai",
       event_not_cancellable: "Hanya event yang belum mulai yang bisa dibatalkan",
       event_not_stoppable: "Hanya event investasi yang sedang berjalan yang bisa dihentikan",

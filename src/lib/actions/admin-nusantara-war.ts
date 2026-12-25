@@ -160,6 +160,7 @@ export async function saveNwEvent(_prev: FormState, formData: FormData): Promise
   const event = parsed.data;
 
   const shared = {
+    p_key: event.key,
     p_type: event.type,
     p_payload: eventPayload(event),
     p_announce: event.announce,
@@ -169,7 +170,7 @@ export async function saveNwEvent(_prev: FormState, formData: FormData): Promise
   const supabase = await createSupabaseServerClient();
   const { error } =
     event.when === "now"
-      ? await supabase.rpc("nw_run_event", { p_key: event.key, ...shared })
+      ? await supabase.rpc("nw_run_event", shared)
       : await supabase.rpc("nw_schedule_event", { p_round: event.round, p_start_sec: Math.round(event.minute * 60), ...shared });
   if (error) return nwFailureState(error);
 

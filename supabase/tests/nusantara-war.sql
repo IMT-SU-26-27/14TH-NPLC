@@ -358,6 +358,27 @@ select public.nw_set_leaderboard('open');
 select pg_temp.check(jsonb_array_length(public.nw_monitor() -> 'leaderboard') > 0, 'an admin opens it for the announcement');
 select pg_temp.fails($$select public.nw_set_leaderboard('x')$$, 'invalid_input');
 
+-- ----- Admin events that fail, repeat or come too late -----
+
+select public.nw_reset_game('RESET');
+select public.nw_start_round(1::smallint);
+select public.nw_run_event(gen_random_uuid(), 'cash_adjust', jsonb_build_object('target', 'teams', 'registration_ids', jsonb_build_array(pg_temp.reg('T02')), 'amount', -250000, 'reason', 'test'), false, '');
+select public.nw_schedule_event(1::smallint, 'cash_adjust', 60, '{"target": "all", "amount": -100000, "reason": "Tax"}', true, 'Tax', null, '00000000-0000-4000-8000-0000000000aa');
+select pg_temp.check((public.nw_schedule_event(1::smallint, 'cash_adjust', 60, '{"target": "all", "amount": -100000, "reason": "Tax"}', true, 'Tax', null,
+  '00000000-0000-4000-8000-0000000000aa') ->> 'replayed')::boolean, 'an event sent twice is planned once');
+select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'cash_adjust', 90, '{"target": "all", "amount": -100000, "reason": "Tax"}', true, 'Tax', null,
+  '00000000-0000-4000-8000-0000000000aa')$$, 'already_sent');
+select pg_temp.at_second(61);
+select pg_temp.check(not exists (select 1 from jsonb_array_elements(public.nw_monitor() -> 'ticker') e where e ->> 'text' = 'Tax'), 'a cut that failed is not announced');
+select pg_temp.check((select result ->> 'error' = 'nw:event_team_short' and (result ->> 'detail')::jsonb ->> 'code' = 'T02' from public.nw_events order by id desc limit 1),
+  'the list says which team was short');
+select pg_temp.check(pg_temp.cash('T02') = 50000 and pg_temp.cash('T03') = 300000, 'a cut that failed charges nobody');
+select pg_temp.fails($$select public.nw_schedule_event(1::smallint, 'system_attack', 30, '{"damage": 5}', false, '')$$, 'event_in_past');
+update public.registrations set disqualified_at = now(), disqualification_reason = 'test' where id = pg_temp.reg('T02');
+select public.nw_run_event(gen_random_uuid(), 'cash_adjust', '{"target": "all", "amount": -100000, "reason": "Tax"}', false, '');
+select pg_temp.check(pg_temp.cash('T02') = 50000 and pg_temp.cash('T03') = 200000, 'all teams: without the disqualified ones');
+update public.registrations set disqualified_at = null, disqualification_reason = null where id = pg_temp.reg('T02');
+
 -- ----- What a participant may see -----
 
 select pg_temp.act_as('00000000-0000-4000-8000-0000000000c2');

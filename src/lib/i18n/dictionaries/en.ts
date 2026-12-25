@@ -2287,6 +2287,7 @@ export const en: Dictionary = {
     errors: {
       team_not_found: "No Nusantara War team matches. Check the code or scan the QR again",
       insufficient_cash: "Not enough money. Needs {need}, the team has {cash}",
+      event_team_short: "No team was charged: {code} · {name} is short of money (needs {need}, has {cash})",
       item_not_enough: "Not enough items (has {have})",
       units_not_enough: "Not enough investment units (has {have})",
       no_items: "Choose at least 1 item",
@@ -2311,6 +2312,7 @@ export const en: Dictionary = {
       round_not_time_up: "Conversion is only possible after the round's time is up",
       confirm_reset: "Type RESET to confirm",
       invalid_event: "The event data is incomplete or not valid",
+      event_in_past: "That minute has passed. Use minute {minute} or later, or choose Now",
       round_not_open: "Events can only be scheduled in a round that has not finished",
       event_not_cancellable: "Only an event that has not started can be cancelled",
       event_not_stoppable: "Only a running investment event can be stopped",

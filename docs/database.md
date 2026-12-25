@@ -81,6 +81,8 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261222160000_cp_warnings_per_round.sql` | `cp_team_warnings()`: a team's warnings count from the start of the current run, so the final starts at 0. Used by `admin_cp_focus_summary()` and the site. Checked by `supabase/tests/cp-warnings-per-round.sql` |
 | `20261225100000_cp_rank_solved_and_tests_before_runtime.sql` | With equal points, more solved problems rank first, then more tests passed, then runtime. Adds `tests_passed` to `cp_scores` and `cp_leaderboard_snapshots`; `cp_start_final` archives the preliminary in the same order. Run it before deploying the code that reads the column. Checked by `supabase/tests/cp-tie-break.sql` |
 | `20261226100000_nusantara_war.sql` | Nusantara War: Economic Conquest, the economy game of Rally Games (rules v3, 17 Dec 2026). Drops the unused `rally_eco_*` draft of `20261120110000`. Tables `nw_*`, columns `rally_posts.nw_win_reward`, `nw_lose_reward`, `nw_drop_chance`, `nw_explanation`, and the `nw_*` functions. See "Nusantara War" |
+| `20261226110000_nw_announcements_in_game_order.sql` | `nw_monitor`: announcements in the order of the game, without events that failed; the time of the next price change |
+| `20261226120000_nw_events_fail_repeat_late.sql` | Nusantara War events: "all teams" leaves out disqualified teams, a cut that one team cannot pay names that team, a scheduled event sent twice is stored once (`p_key`), a minute already played is refused; a price is never Rp0 |
 
 Where migrations are applied, and how each database keeps track:
 

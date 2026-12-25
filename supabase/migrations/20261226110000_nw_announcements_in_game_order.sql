@@ -10,7 +10,7 @@ declare
   r public.nw_rounds;
   v_t numeric;
   v_wealth boolean := (select settings ->> 'leaderboard_metric' from public.nw_game where id = 1) = 'total_wealth';
-  v_interval integer := greatest(1, private.nw_setting('trade_price_interval_sec')::integer);
+  v_interval integer := greatest(1, private.nw_setting('price_tick_sec')::integer, private.nw_setting('trade_price_interval_sec')::integer);
   v_item_pct numeric := private.nw_setting('item_convert_pct');
   v_closed boolean;
 begin
@@ -51,7 +51,7 @@ begin
           coalesce(v.round, (select max(n.number) from public.nw_rounds n where n.started_at <= v.created_at), 0) desc,
           (v.round is null) desc, v.start_sec desc, v.id desc) as pos
         from public.nw_events v
-        where v.announce and v.status in ('running', 'done', 'stopped')
+        where v.announce and v.status in ('running', 'done', 'stopped') and not coalesce(v.result ? 'error', false)
         order by pos limit 10
       ) e), '[]'),
     'assets', coalesce((

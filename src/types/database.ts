@@ -2971,6 +2971,7 @@ export type Database = {
           p_announce: boolean
           p_announcement: string
           p_duration_sec?: number
+          p_key?: string
           p_payload: Json
           p_round: number
           p_start_sec: number

@@ -2,7 +2,7 @@ import { CalendarClockIcon } from "lucide-react";
 import { endNwEvent } from "@/lib/actions/admin-nusantara-war";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { formatClock } from "@/lib/format";
-import { nwEventText } from "@/lib/nusantara-war/event-text";
+import { nwEventError, nwEventText } from "@/lib/nusantara-war/event-text";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -44,8 +44,7 @@ export function NwEventsTable({ events, options, lang }: NwEventsTableProps) {
             </TableHeader>
             <TableBody>
               {events.map((event) => {
-                // A scheduled event that broke a rule is marked done, with the reason instead of a result.
-                const failed = !!event.result && typeof event.result === "object" && "error" in event.result;
+                const error = nwEventError(event, t);
                 return (
                   <TableRow key={event.id}>
                     <TableCell className="tabular-nums">
@@ -56,7 +55,8 @@ export function NwEventsTable({ events, options, lang }: NwEventsTableProps) {
                       {event.announce && <div className="text-muted-foreground text-sm">{event.announcement}</div>}
                     </TableCell>
                     <TableCell>
-                      <Badge variant={failed ? "destructive" : VARIANT[event.status]}>{t(`nw.admin.events.status.${failed ? "failed" : event.status}`)}</Badge>
+                      <Badge variant={error ? "destructive" : VARIANT[event.status]}>{t(`nw.admin.events.status.${error ? "failed" : event.status}`)}</Badge>
+                      {error && <div className="text-destructive mt-1 max-w-64 text-sm whitespace-normal">{error}</div>}
                     </TableCell>
                     <TableCell className="text-right">
                       {event.status === "scheduled" && <NwConfirmButton texts="nw.admin.events.cancel" action={endNwEvent.bind(null, event.id, "cancel")} />}
