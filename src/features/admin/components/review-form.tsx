@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useState } from "react";
 import { InfoIcon, OctagonXIcon } from "lucide-react";
-import { toast } from "sonner";
 import { reviewRegistration } from "@/lib/actions/admin-registrations";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
 import { memberRange } from "@/lib/format";
+import { useActionToast } from "@/hooks/use-action-toast";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,12 +17,19 @@ import { Textarea } from "@/components/ui/textarea";
 import type { RegistrationStatus } from "@/types/registration";
 import type { ReviewFormProps } from "@/types/admin";
 
-export function ReviewForm({ registrationId, status, rejectionReason, memberCount, minMembers, maxMembers }: ReviewFormProps) {
-  const [state, action, pending] = useActionState(reviewRegistration, initialFormState);
+export function ReviewForm({ registrationId, updatedAt, status, rejectionReason, memberCount, minMembers, maxMembers }: ReviewFormProps) {
+  const [state, action, pending] = useFormAction(reviewRegistration);
   const canAccept = memberCount >= minMembers && memberCount <= maxMembers;
-  const [next, setNext] = useState<RegistrationStatus>(status === "under_review" && canAccept ? "accepted" : status);
+  const suggested = status === "under_review" && canAccept ? "accepted" : status;
+  const [next, setNext] = useState<RegistrationStatus>(suggested);
+  const [shownStatus, setShownStatus] = useState(status);
   const { t, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
+  // Another admin decided meanwhile: start again from the new status instead of keeping this page's old choice.
+  if (shownStatus !== status) {
+    setShownStatus(status);
+    setNext(suggested);
+  }
   const statusItems: { value: RegistrationStatus; label: string; disabled?: boolean }[] = [
     { value: "accepted", label: t("admin.detail.accept"), disabled: !canAccept && status !== "accepted" },
     { value: "rejected", label: t("admin.detail.reject") },
@@ -29,14 +37,12 @@ export function ReviewForm({ registrationId, status, rejectionReason, memberCoun
     { value: "pending_payment", label: t("admin.detail.backToPayment") },
   ];
 
-  useEffect(() => {
-    if (state.status === "success" && state.message) toast.success(t(state.message));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
-  }, [state]);
+  useActionToast(state, { successOnly: true });
 
   return (
-    <form action={action}>
+    <form action={action} onReset={keepInputOnError(state)}>
       <input type="hidden" name="registrationId" value={registrationId} />
+      <input type="hidden" name="updatedAt" value={updatedAt} />
       <FieldGroup>
         <Field>
           <FieldLabel>{t("admin.detail.decision")}</FieldLabel>
@@ -68,6 +74,7 @@ export function ReviewForm({ registrationId, status, rejectionReason, memberCoun
           <Field data-invalid={!!errors.rejectionReason}>
             <FieldLabel htmlFor="rejectionReason">{t("admin.detail.reason")}</FieldLabel>
             <Textarea
+              key={rejectionReason}
               id="rejectionReason"
               name="rejectionReason"
               defaultValue={rejectionReason ?? ""}

@@ -7,8 +7,8 @@ import type {
   codeSubmissionSchema,
   focusFiltersSchema,
   focusLeaveSchema,
+  focusReturnSchema,
   problemSchema,
-  sessionSchema,
   submissionFiltersSchema,
   validateTestCasesSchema,
 } from "@/lib/validations/cp";
@@ -49,7 +49,6 @@ export type CpScore = Tables<"cp_scores">;
 export type CodeSubmissionInput = z.infer<typeof codeSubmissionSchema>;
 // What the form sends (keepInput / keepOutput may be left out).
 export type ProblemInput = z.input<typeof problemSchema>;
-export type SessionInput = z.infer<typeof sessionSchema>;
 export type ValidateTestCasesInput = z.input<typeof validateTestCasesSchema>;
 export type TestCaseInputRef = z.infer<typeof validateTestCasesSchema>["testCases"][number];
 export type TestCaseValidationResult = { index: number; valid: boolean; error: string | null };
@@ -118,15 +117,6 @@ export type SubmissionOutcome = JudgeSummary & {
 };
 
 // ----- Contest pages -----
-
-export type CpAccessRow = {
-  competition_id: string;
-  registration_id: string;
-  session_status: CpSessionStatus;
-  round: CpRound;
-  // Only true once the finalists are announced (or the final has started).
-  is_finalist: boolean;
-};
 
 export type ContestProblemListItem = Pick<CpProblem, "id" | "level" | "difficulty" | "title" | "title_en" | "points"> & {
   // Net points on this problem (+points once solved, minus penalties); null when not tried yet.
@@ -223,7 +213,9 @@ export type TeamStanding = {
 export type LeaderboardRow = Pick<
   CpScore,
   "registration_id" | "team_name" | "school" | "total_points" | "solved" | "total_runtime_ms" | "total_memory_kb" | "last_solved_at" | "problems"
->;
+> &
+  // Missing in the standings captured at the freeze.
+  Partial<Pick<CpScore, "updated_at">>;
 
 // One team's result on one problem, from cp_scores.problems.
 export type ProblemStatus = { solved: boolean; wrong: number };
@@ -309,6 +301,8 @@ export type ContestTimerProps = {
 // The admin's finalist picker: the preliminary standings, which teams are picked, and which are disqualified.
 export type FinalRoundCardProps = {
   contest: AdminContest;
+  /** Submissions not judged yet: the finalists are picked once this is 0. */
+  judging: number;
   standings: LeaderboardRow[];
   finalistIds: string[];
   disqualifiedIds: string[];
@@ -333,16 +327,14 @@ export type AdminContest = {
 
 // ----- Component props -----
 
-export type CpPageProps = {
-  params: Promise<{ lang: string }>;
-};
-
 export type CpProblemPageProps = {
   params: Promise<{ lang: string; id: string }>;
 };
 
 export type ProblemWorkspaceProps = {
   problemId: string;
+  // Whose code drafts to open: teams may share a computer.
+  team: string;
   statement: React.ReactNode;
   recent: RecentSubmission[];
   cooldownSeconds: number;
@@ -388,6 +380,9 @@ export type TestVerdictBadgeProps = {
 };
 
 export type LeaderboardTableProps = {
+  // cp_sessions.updated_at the page was rendered with, to notice a change made before Realtime was connected.
+  // Undefined when the status changed while the page was opening, so it no longer fits: the first connection moves the team.
+  updatedAt: string | undefined;
   initialRows: LeaderboardRow[];
   // Published problems in level order, one column each.
   problems: LeaderboardProblem[];
@@ -407,14 +402,11 @@ export type LeaderboardFreezeButtonProps = {
   frozen: boolean;
 };
 
-export type AdminLeaderboardCardProps = {
-  contest: AdminContest;
-  rows: LeaderboardRow[];
-};
-
 export type ContestStatusProps = {
   competitionId: string;
-  status: CpSessionStatus;
+  // cp_sessions.updated_at the page was rendered with, to notice a change made before Realtime was connected.
+  // Undefined when the status changed while the page was opening, so it no longer fits: the first connection moves the team.
+  updatedAt: string | undefined;
   // When the participants' leaderboard closes for the last 15 minutes (null once frozen).
   refreshAt: string | null;
 };
@@ -422,6 +414,9 @@ export type ContestStatusProps = {
 export type WaitingRoomProps = {
   competitionId: string;
   status: CpSessionStatus;
+  // cp_sessions.updated_at the page was rendered with, to notice a change made before Realtime was connected.
+  // Undefined when the status changed while the page was opening, so it no longer fits: the first connection moves the team.
+  updatedAt: string | undefined;
   scheduledStartAt: string | null;
   durationSeconds: number | null;
   teamName: string | null;
@@ -466,16 +461,12 @@ export type ContestTransition = {
 
 export type ContestTransitionButtonProps = {
   competitionId: string;
+  status: CpSessionStatus;
   transition: ContestTransition;
 };
 
 export type ContestControlProps = {
   contest: AdminContest;
-};
-
-export type AdminProblemsTableProps = {
-  contest: AdminContest;
-  lang: Locale;
 };
 
 export type AdminCpPageProps = {
@@ -625,6 +616,7 @@ export type VerdictGuideEntry = {
 
 export type CpFocusKind = Enums<"cp_focus_kind">;
 export type FocusLeaveInput = z.infer<typeof focusLeaveSchema>;
+export type FocusReturnInput = z.infer<typeof focusReturnSchema>;
 export type FocusFilters = z.infer<typeof focusFiltersSchema>;
 
 export type FocusSummaryRow = {

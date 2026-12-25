@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { RefreshButton } from "@/components/shared/refresh-button";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,18 +31,21 @@ import type { FinalRoundCardProps } from "@/types/cp";
 
 // After the preliminary: pick the finalists (the top 15 are suggested, disqualified teams never), announce them to
 // the teams, then start the final, which archives the preliminary standings and resets every score.
-export function FinalRoundCard({ contest, standings, finalistIds, disqualifiedIds }: FinalRoundCardProps) {
+export function FinalRoundCard({ contest, judging, standings, finalistIds, disqualifiedIds }: FinalRoundCardProps) {
   const { t, lang } = useI18n();
   const { session } = contest;
   const disqualified = new Set(disqualifiedIds);
-  const [picked, setPicked] = useState<Set<string>>(
-    () =>
-      new Set(
-        finalistIds.length > 0
-          ? finalistIds
-          : standings.filter((row) => !disqualified.has(row.registration_id)).slice(0, CP_FINALIST_COUNT).map((row) => row.registration_id),
-      ),
-  );
+  // Only the admin's own changes are kept: this card is open during the whole contest, so a pick remembered from page
+  // load would hold the standings of that moment instead of the final ones.
+  const [edited, setEdited] = useState<Set<string> | null>(null);
+  const picked =
+    edited ??
+    new Set(
+      finalistIds.length > 0
+        ? // A finalist rejected afterwards is not in the standings: it drops out here, and the list shows as unsaved.
+          finalistIds.filter((id) => standings.some((row) => row.registration_id === id))
+        : standings.filter((row) => !disqualified.has(row.registration_id)).slice(0, CP_FINALIST_COUNT).map((row) => row.registration_id),
+    );
   const [pending, startTransition] = useTransition();
   const start = useConfirmAction();
 
@@ -52,19 +56,20 @@ export function FinalRoundCard({ contest, standings, finalistIds, disqualifiedId
 
   function run(action: () => Promise<ActionResult>) {
     startTransition(async () => {
-      const result = await action();
-      if (result.ok) toast.success(t(result.message ?? "admin.cp.final.saved"));
-      else toast.error(t(result.message));
+      // Uncaught, a dropped connection would replace the page, and the picks with it, with the error page.
+      const result = await action().catch((): ActionResult => ({ ok: false, message: "errors.generic" }));
+      if (result.ok) {
+        setEdited(null);
+        toast.success(t(result.message ?? "admin.cp.final.saved"));
+      } else toast.error(t(result.message));
     });
   }
 
   function toggle(id: string, checked: boolean) {
-    setPicked((current) => {
-      const next = new Set(current);
-      if (checked) next.add(id);
-      else next.delete(id);
-      return next;
-    });
+    const next = new Set(picked);
+    if (checked) next.add(id);
+    else next.delete(id);
+    setEdited(next);
   }
 
   if (session.round === "final") {
@@ -77,6 +82,20 @@ export function FinalRoundCard({ contest, standings, finalistIds, disqualifiedId
           </CardTitle>
           <CardDescription>{t("admin.cp.final.running", { count: finalistIds.length })}</CardDescription>
         </CardHeader>
+      </Card>
+    );
+  }
+
+  if (canPick && judging > 0) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>{t("admin.cp.final.title")}</CardTitle>
+          <CardDescription>{t("admin.cp.final.judging", { count: judging })}</CardDescription>
+        </CardHeader>
+        <CardFooter>
+          <RefreshButton />
+        </CardFooter>
       </Card>
     );
   }
@@ -111,7 +130,8 @@ export function FinalRoundCard({ contest, standings, finalistIds, disqualifiedId
                         <Checkbox
                           id={id}
                           checked={picked.has(row.registration_id)}
-                          disabled={isDisqualified || pending}
+                          // A finalist disqualified after being picked can still be taken off the list.
+                          disabled={pending || (isDisqualified && !picked.has(row.registration_id))}
                           onCheckedChange={(checked) => toggle(row.registration_id, checked === true)}
                         />
                       </TableCell>

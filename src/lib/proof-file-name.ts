@@ -5,18 +5,20 @@ import type { ProofFileSource } from "@/types/admin";
 // and the sheet always agree. Characters Windows forbids are dropped.
 export function proofFileNames(rows: ProofFileSource[]): Map<string, string> {
   const names = new Map<string, string>();
-  const used = new Map<string, number>();
+  const used = new Set<string>();
   for (const r of [...rows].sort((a, b) => a.id.localeCompare(b.id))) {
     if (!r.payment_proof_public_id) continue;
     const team =
       r.team_name
-        .replace(/[<>:"/\|?*\u0000-\u001f]/g, "")
+        .replace(/[<>:"/\\|?*\u0000-\u001f]/g, "")
         .replace(/\s+/g, " ")
         .trim()
         .slice(0, 80) || "tim";
-    const count = (used.get(team.toLowerCase()) ?? 0) + 1;
-    used.set(team.toLowerCase(), count);
-    names.set(r.id, `${count > 1 ? `${team} (${count})` : team}.${r.payment_proof_format ?? "jpg"}`);
+    // A team can itself be called "Name (2)", so look for the first free number.
+    let name = team;
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = `${team} (${n})`;
+    used.add(name.toLowerCase());
+    names.set(r.id, `${name}.${r.payment_proof_format ?? "jpg"}`);
   }
   return names;
 }

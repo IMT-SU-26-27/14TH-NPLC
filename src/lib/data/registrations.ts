@@ -28,13 +28,12 @@ export const getMyTeams = cache(async (): Promise<Team[]> => {
     .order("created_at", { referencedTable: "members" })
     .order("created_at", { referencedTable: "events" });
   if (error) throw new Error(`Could not load your teams: ${error.message}`);
-  // RLS hides inactive competitions from participants, so their join comes back null; skip those teams instead of crashing.
+  // Before migration 20261222148500 RLS hid an inactive competition from its own teams (null join): skip those, don't crash.
   return (data as unknown as (Omit<Team, "competition"> & { competition: Team["competition"] | null })[]).filter(
     (team): team is Team => team.competition !== null,
   );
 });
 
-// One account can be on only one team across all competitions.
 // The WhatsApp group of the account's competition. The database decides who gets it (my_wa_group(): a member of an
 // accepted team); null otherwise, or when the competition has no link yet.
 export async function getMyWaGroup(): Promise<WaGroup | null> {
@@ -44,6 +43,7 @@ export async function getMyWaGroup(): Promise<WaGroup | null> {
   return data[0] ?? null;
 }
 
+// One account can be on only one team across all competitions.
 export async function hasRegistration(userId: string): Promise<boolean> {
   const supabase = await createSupabaseServerClient();
   const { count, error } = await supabase

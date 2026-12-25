@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, FileCodeIcon, ListChecksIcon, PencilIcon, PlusIcon } from "lucide-react";
 import { requireAdmin } from "@/lib/data/auth";
-import { getAdminContest, getAdminProblem, getFinalistPicks, getLeaderboard, listCpCompetitions } from "@/lib/data/cp";
+import { countSubmissionsBeingJudged, getAdminContest, getAdminProblem, getFinalistPicks, getLeaderboard, listCpCompetitions } from "@/lib/data/cp";
 import { localePath } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { resolveLang } from "@/lib/i18n/server";
@@ -40,6 +40,8 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
       </Empty>
     );
   }
+  // Read before the standings: once this is 0, every submission is in them.
+  const judging = await countSubmissionsBeingJudged(selected.id);
   const [contest, leaderboard, picks] = await Promise.all([
     getAdminContest(selected.id),
     getLeaderboard(selected.id),
@@ -63,7 +65,13 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
         </div>
       )}
       <ContestControl contest={contest} />
-      <FinalRoundCard contest={contest} standings={leaderboard} finalistIds={picks.finalistIds} disqualifiedIds={picks.disqualifiedIds} />
+      <FinalRoundCard
+        contest={contest}
+        judging={judging}
+        standings={leaderboard}
+        finalistIds={picks.finalistIds}
+        disqualifiedIds={picks.disqualifiedIds}
+      />
       <Card>
         <CardHeader>
           <CardTitle>{t("cp.leaderboard")}</CardTitle>
@@ -76,10 +84,11 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
           <LeaderboardTable
             key={contest.session.leaderboard_frozen_at ?? "live"}
             initialRows={leaderboard}
-            problems={contest.problems.filter((p) => p.is_published)}
+            problems={contest.problems.filter((p) => p.is_published && p.round === contest.session.round)}
             competitionId={contest.competitionId}
             highlightRegistrationId={null}
             viewer="admin"
+            updatedAt={contest.session.updated_at}
             frozenAt={contest.session.leaderboard_frozen_at}
             frozenAuto={contest.session.leaderboard_frozen_auto}
             autoFreezeAt={contest.autoFreezeAt}
@@ -87,10 +96,10 @@ export async function AdminCpSection({ lang, searchParams }: AdminCpSectionProps
         </CardContent>
       </Card>
       <Card>
-        <CardHeader>
+        <CardHeader className="max-sm:has-data-[slot=card-action]:grid-cols-1">
           <CardTitle>{t("admin.cp.problems")}</CardTitle>
           <CardDescription>{t("admin.cp.problemsLead")}</CardDescription>
-          <CardAction className="flex gap-2">
+          <CardAction className="flex flex-wrap gap-2 max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:justify-self-start">
             <Link href={`${localePath(lang, "/admin/cp/submissions")}?competition=${contest.competitionId}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
               <ListChecksIcon />
               {t("admin.submissions.title")}
@@ -214,7 +223,8 @@ export async function AdminProblemSection({ params, searchParams }: AdminProblem
           </Link>
         )}
       </div>
-      <ProblemForm competitionId={competitionId} problem={problem} />
+      {/* A save gives every test case a new id and deletes its uploaded file, so the form starts again from the saved row. */}
+      <ProblemForm key={problem?.updated_at ?? "new"} competitionId={competitionId} problem={problem} />
     </div>
   );
 }

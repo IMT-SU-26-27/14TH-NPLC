@@ -9,9 +9,9 @@ import { getServerEnv } from "@/lib/server-env";
 const busy = new Map<string, number>();
 
 // An entry older than this counts as free: a request ends after at most the queue wait plus one judging (bounded by the
-// 150 s queue lease), and on Vercel an invocation killed at maxDuration never runs `finally`, which would otherwise
+// 180 s queue lease), and on Vercel an invocation killed at maxDuration never runs `finally`, which would otherwise
 // hold the key until the instance is recycled.
-const JUDGING_MAX_MS = 150_000;
+const JUDGING_MAX_MS = 180_000;
 
 export async function withJudgeGate<T>(key: string, busyResult: T, work: () => Promise<T>): Promise<T> {
   const staleMs = getServerEnv().JUDGE_QUEUE_MAX_WAIT_SECONDS * 1000 + JUDGING_MAX_MS;

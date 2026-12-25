@@ -10,7 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ContactPersonLink } from "@/components/shared/contact-person-link";
 import { InstagramIcon } from "@/components/shared/instagram-icon";
 import { WhatsappIcon } from "@/components/shared/whatsapp-icon";
-import { CpContestRefresh } from "@/features/dashboard/components/cp-contest-refresh";
+import { CpContestRefresh } from "@/components/shared/cp-contest-refresh";
 import type { NextUpCardProps } from "@/types/registration";
 
 const hud = "text-primary font-mono text-xs font-medium tracking-[0.14em] uppercase";

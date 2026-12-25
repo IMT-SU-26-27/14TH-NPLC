@@ -10,7 +10,7 @@ import type { RallyOutcome, RallyStationView } from "@/types/rally";
 export function useRallyStation(postId: string) {
   const [view, setView] = useState<RallyStationView>({ step: "scan" });
   const [error, setError] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
 
   function fail(message: string) {
     feedbackError();
@@ -89,6 +89,7 @@ export function useRallyStation(postId: string) {
 
   // Undo a result found by scanning again, or from the list of latest results.
   function undoExisting(resultId: string) {
+    if (pending) return;
     setError(null);
     startTransition(async () => {
       try {
@@ -107,5 +108,5 @@ export function useRallyStation(postId: string) {
     });
   }
 
-  return { view, error, lookUp, record, undoSaved, undoExisting, reset };
+  return { view, error, pending, lookUp, record, undoSaved, undoExisting, reset };
 }

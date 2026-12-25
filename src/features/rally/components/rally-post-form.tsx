@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { OctagonXIcon } from "lucide-react";
 import { saveRallyPost } from "@/lib/actions/admin-rally";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import type { RallyPostFormProps } from "@/types/rally";
 
 export function RallyPostForm({ post, loAccounts }: RallyPostFormProps) {
-  const [state, action, pending] = useActionState(saveRallyPost, initialFormState);
+  const [state, action, pending] = useFormAction(saveRallyPost);
   const { t, fieldErrors } = useI18n();
   const [allowDraw, setAllowDraw] = useState(post?.allow_draw ?? false);
   const errors = state.fieldErrors ?? {};
@@ -24,8 +25,9 @@ export function RallyPostForm({ post, loAccounts }: RallyPostFormProps) {
   const assigned = new Set(post?.assignments.flatMap((a) => (a.lo ? [a.lo.id] : [])));
 
   return (
-    <form action={action}>
+    <form action={action} onReset={keepInputOnError(state)}>
       {post && <input type="hidden" name="id" value={post.id} />}
+      {post && <input type="hidden" name="updatedAt" value={post.updated_at} />}
       <FieldGroup>
         <Field data-invalid={!!errors.name}>
           <FieldLabel htmlFor="name">{t("rally.admin.postName")}</FieldLabel>
