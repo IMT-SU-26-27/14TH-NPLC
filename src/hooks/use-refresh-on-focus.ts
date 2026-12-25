@@ -28,8 +28,10 @@ export function useRefreshOnFocus(minIntervalMs = 30_000): RefreshOnFocus {
       // A phone that just woke up may not be online yet: ask again until it is.
       void serverIsUp().then((up) => {
         if (!active) return;
-        if (up) refresh();
-        else timer = setTimeout(onVisible, 5000);
+        // Several wake-ups can be asking at once: the first answer is enough.
+        if (up) {
+          if (Date.now() - lastRefresh.current >= minIntervalMs) refresh();
+        } else timer = setTimeout(onVisible, 5000);
       });
     };
     document.addEventListener("visibilitychange", onVisible);

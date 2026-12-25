@@ -13,7 +13,7 @@ export function NwTeamSummary({ team, onNext, onReload, disabled }: NwTeamSummar
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl break-words">{team.name}</CardTitle>
+        <CardTitle className="text-2xl wrap-anywhere">{team.name}</CardTitle>
         <CardDescription className="font-mono text-base">{team.code}</CardDescription>
         <CardAction className="flex gap-2">
           <Button variant="outline" size="icon" disabled={disabled} onClick={onReload} aria-label={t("common.reload")}>

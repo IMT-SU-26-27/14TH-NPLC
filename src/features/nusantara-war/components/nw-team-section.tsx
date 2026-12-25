@@ -41,7 +41,7 @@ export async function NwTeamSection({ lang }: LangProps) {
       )}
       <Card>
         <CardHeader>
-          <CardTitle className="text-xl break-words">
+          <CardTitle className="text-xl wrap-anywhere">
             <h1>{team.name}</h1>
           </CardTitle>
           <CardDescription className="font-mono text-base">{team.code}</CardDescription>
@@ -62,7 +62,7 @@ export async function NwTeamSection({ lang }: LangProps) {
           {team.post.explanation && <AlertDescription className="whitespace-pre-line">{team.post.explanation}</AlertDescription>}
         </Alert>
       )}
-      <Link href={localePath(lang, "/nusantara-war/regions")} className={cn(buttonVariants({ variant: "outline", className: "h-11 w-full" }))}>
+      <Link prefetch={false} href={localePath(lang, "/nusantara-war/regions")} className={cn(buttonVariants({ variant: "outline", className: "h-11 w-full" }))}>
         <MapIcon />
         {t("nw.world.open")}
       </Link>

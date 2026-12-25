@@ -22,7 +22,7 @@ export function NwTeamsCard({ teams, started, maxHp, lang }: NwTeamsCardProps) {
         <CardDescription>{t(started ? "nw.admin.teams.leadStarted" : "nw.admin.teams.lead")}</CardDescription>
         <CardAction className="flex flex-wrap gap-2">
           {teams.length > 0 && (
-            <Link href={localePath(lang, "/admin/rally/nusantara-war/cards")} className={cn(buttonVariants({ variant: "outline" }))}>
+            <Link prefetch={false} href={localePath(lang, "/admin/rally/nusantara-war/cards")} className={cn(buttonVariants({ variant: "outline" }))}>
               <PrinterIcon />
               {t("nw.admin.teams.cards")}
             </Link>

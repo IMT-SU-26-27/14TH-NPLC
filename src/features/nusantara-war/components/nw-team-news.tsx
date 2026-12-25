@@ -27,7 +27,7 @@ export function NwTeamNews({ team, lang }: NwMyTeamProps) {
       {team.news.map((news) => (
         <Card key={news.round}>
           <CardHeader>
-            <CardTitle className="text-lg break-words">{news.title}</CardTitle>
+            <CardTitle className="text-lg wrap-anywhere">{news.title}</CardTitle>
             <CardDescription>{t("nw.admin.news.round", { round: news.round })}</CardDescription>
           </CardHeader>
           {news.body && (
