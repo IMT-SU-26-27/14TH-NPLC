@@ -1132,16 +1132,21 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_previous jsonb;
+  v_previous public.nw_actions;
   r public.nw_rounds;
   v_t numeric;
   v_action bigint;
 begin
   perform 1 from public.nw_game where id = 1 for update;
   if p_key is not null then
-    select response into v_previous from public.nw_actions where key = p_key;
+    select * into v_previous from public.nw_actions where key = p_key;
     if found then
-      return coalesce(v_previous, '{}'::jsonb) || jsonb_build_object('replayed', true);
+      -- The form was changed after a lost connection: the first version already ran, so say that instead of "saved".
+      if (v_previous.type, v_previous.actor_id, v_previous.registration_id, v_previous.request)
+        is distinct from (p_type, (select auth.uid()), p_registration_id, coalesce(p_request, '{}')) then
+        perform private.nw_fail('already_sent');
+      end if;
+      return coalesce(v_previous.response, '{}'::jsonb) || jsonb_build_object('replayed', true);
     end if;
   end if;
   -- Leaving a post, corrections and item adjustments stay possible: they clean up after a disqualification.

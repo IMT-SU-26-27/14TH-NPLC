@@ -129,6 +129,9 @@ select pg_temp.check(not exists (select 1 from public.nw_pos_slots), 'saving emp
 select public.nw_pos_save('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-0000000000f1',
   jsonb_build_object(pg_temp.reg('T01'), 'win', pg_temp.reg('T02'), 'lose'));
 select pg_temp.check(pg_temp.cash('T01') = 330000, 'a repeated key does not pay twice');
+-- The same key with another outcome is refused, not answered as if it was saved.
+select pg_temp.fails($$select public.nw_pos_save('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-0000000000f1',
+  jsonb_build_object(pg_temp.reg('T01'), 'lose', pg_temp.reg('T02'), 'win'))$$, 'already_sent');
 
 -- ----- Regions -----
 

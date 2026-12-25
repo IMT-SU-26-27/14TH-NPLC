@@ -2293,6 +2293,7 @@ export const id = {
       units_not_enough: "Unit investasi tidak cukup (punya {have})",
       no_items: "Pilih minimal 1 item",
       wrong_item: "Item yang dipilih tidak bisa dipakai untuk aksi ini",
+      already_sent: "Kiriman sebelumnya sudah tersimpan. Cek dulu hasilnya sebelum mengirim lagi",
       round_not_started: "Ronde belum dimulai",
       round_paused: "Ronde sedang dijeda",
       time_up: "Waktu ronde sudah habis",

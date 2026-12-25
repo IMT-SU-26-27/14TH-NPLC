@@ -2291,6 +2291,7 @@ export const en: Dictionary = {
       units_not_enough: "Not enough investment units (has {have})",
       no_items: "Choose at least 1 item",
       wrong_item: "The chosen item cannot be used for this action",
+      already_sent: "Your previous submission was already saved. Check it before sending again",
       round_not_started: "The round has not started",
       round_paused: "The round is paused",
       time_up: "The round's time is up",
