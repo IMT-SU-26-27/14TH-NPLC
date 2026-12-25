@@ -20,7 +20,7 @@ Dokumen ini adalah rencana awal. Skema yang benar-benar dipakai ada di [`docs/da
 | Leaderboard realtime (`/rally/leaderboard`), ditutup otomatis 15 menit sebelum selesai | Jadi |
 | Diskualifikasi tim | Jadi, lewat kolom di `registrations` (berlaku untuk CP dan Rally) |
 | Rute wajib, registrasi ulang, master games dan final, main ulang, notifikasi 4 besar | Belum dibuat |
-| Nusantara War (game ekonomi) | Dikerjakan di draft PR #155 |
+| Nusantara War (game ekonomi) | Sudah dibuat (PR #155), lihat [nusantara-war-plan.md](nusantara-war-plan.md) |
 
 Beda utama dengan rancangan di bawah: status sesi memakai tipe sendiri dan tidak punya jeda, batas undo adalah fungsi `private.rally_undo_window()` dan bukan kolom, serta tabel `rally_team_routes`, `rally_checkins` dan `rally_disqualifications` tidak ada di database.
 

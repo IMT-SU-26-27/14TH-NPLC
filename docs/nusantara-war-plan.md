@@ -1,6 +1,6 @@
 # Rencana Nusantara War
 
-Status: **dikerjakan bertahap, belum di-merge.** Aturan v3 (17 Desember 2026) belum di-ACC dosen. Yang dikerjakan duluan hanya bagian yang tetap terpakai apa pun keputusannya. Semua angka bertanda [belum final] disimpan di Admin → Pengaturan, bukan di kode.
+Status: **semua layar sudah jadi dan bisa dicoba di nplc14, belum di production.** Aturan v3 (17 Desember 2026) belum di-ACC dosen. Semua angka bertanda [belum final] disimpan di Admin → Pengaturan, bukan di kode.
 Sumber: dokumen "Nusantara War: Economic Conquest (v3)" dari Divisi Event Kat 2 dan mockup Laravel-nya (aturan di `app/Game`, 235 test).
 
 Kalau dokumen v3 dan dokumen ini berbeda, yang berlaku dokumen v3. Detail tabel dan fungsi ada di [database.md](database.md#nusantara-war).
@@ -69,4 +69,4 @@ Belum diuji:
 
 - Beban yang sama di server yang dipakai saat lomba.
 - Scan QR dengan iPhone.
-- DEV, karena migration-nya belum dijalankan di sana. Jalankan migration dulu, baru merge kodenya.
+- Satu ronde penuh di nplc14. Migration-nya sudah jalan di DEV.
