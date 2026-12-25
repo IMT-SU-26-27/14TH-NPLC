@@ -47,6 +47,14 @@ create function pg_temp.at_second(p_sec integer) returns void language sql as $$
   update public.nw_game set settled_at = null where id = 1;
 $$;
 
+-- The API refuses an update or delete without a where clause (safeupdate, which only the API's login role loads), so
+-- a function that has one works here and fails on the site.
+select pg_temp.check(not exists (
+  select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace,
+    regexp_matches(p.prosrc, '^\s*(?:update|delete from) public\.nw_[^;]*;', 'gn') as statement
+  where n.nspname in ('public', 'private') and p.proname like 'nw\_%' and statement[1] !~ '\mwhere\M'
+), 'every update and delete has a where clause');
+
 -- ----- Setup: an admin, a post LO, three accepted teams of a Rally competition -----
 
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -304,7 +312,7 @@ $$;
 -- ----- Live signals: one per transaction, only for the team concerned -----
 
 -- This whole file is one transaction, so forget which transaction signalled last.
-update public.nw_live set version = 0, changed_in = null;
+update public.nw_live set version = 0, changed_in = null where true;
 select private.nw_notify(pg_temp.reg('T02'), 'event', '{"text": "a"}'), private.nw_notify(pg_temp.reg('T02'), 'event', '{"text": "b"}');
 select pg_temp.check((select version from public.nw_live where id = pg_temp.reg('T02')::text) = 1, 'two changes in one transaction are one signal');
 select pg_temp.check((select sum(version) from public.nw_live) = 1, 'other teams get no signal');

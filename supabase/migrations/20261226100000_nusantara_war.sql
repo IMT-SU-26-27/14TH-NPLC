@@ -1444,12 +1444,12 @@ begin
   where number = p_number;
 
   -- The maximum may have changed since the teams were set up.
-  update public.nw_teams set hp = private.nw_setting('team_max_hp')::integer, shield = 0;
+  update public.nw_teams set hp = private.nw_setting('team_max_hp')::integer, shield = 0 where true;
 
   -- Every region starts the round empty, at its base value times the round multiplier.
   update public.nw_regions
   set value = round(private.nw_size_setting('region_value', size) * r.value_multiplier / 100) * 100,
-      hp = private.nw_size_setting('region_hp', size), shield = 0, owner_id = null, owned_at = null;
+      hp = private.nw_size_setting('region_hp', size), shield = 0, owner_id = null, owned_at = null where true;
 
   -- Tick 0 is the last price of the previous round.
   insert into public.nw_price_ticks (round, asset_id, tick, t_sec, price)
@@ -1565,9 +1565,9 @@ begin
       'round', r.number, 'regions', v_regions, 'assets', v_assets, 'items', v_items, 'total', v_regions + v_assets + v_items));
   end loop;
 
-  update public.nw_teams set shield = 0, hp = private.nw_setting('team_max_hp')::integer;
-  update public.nw_regions set owner_id = null, owned_at = null, shield = 0, hp = private.nw_size_setting('region_hp', size);
-  delete from public.nw_pos_slots;
+  update public.nw_teams set shield = 0, hp = private.nw_setting('team_max_hp')::integer where true;
+  update public.nw_regions set owner_id = null, owned_at = null, shield = 0, hp = private.nw_size_setting('region_hp', size) where true;
+  delete from public.nw_pos_slots where true;
   update public.nw_events set status = 'done' where round = r.number and status = 'running';
   update public.nw_rounds set status = 'converted', converted_at = now() where number = r.number;
   perform private.nw_ticker(false);
@@ -1592,23 +1592,23 @@ begin
   end if;
   perform private.nw_begin(null, 'game.reset', null, '{}');
 
-  delete from public.nw_corrections;
-  delete from public.nw_pos_results;
-  delete from public.nw_pos_slots;
-  delete from public.nw_notifications;
-  delete from public.nw_inventory;
-  delete from public.nw_holdings;
-  delete from public.nw_news_purchases;
-  delete from public.nw_price_ticks;
-  delete from public.nw_ledger;
+  delete from public.nw_corrections where true;
+  delete from public.nw_pos_results where true;
+  delete from public.nw_pos_slots where true;
+  delete from public.nw_notifications where true;
+  delete from public.nw_inventory where true;
+  delete from public.nw_holdings where true;
+  delete from public.nw_news_purchases where true;
+  delete from public.nw_price_ticks where true;
+  delete from public.nw_ledger where true;
   delete from public.nw_events where source = 'custom';
   update public.nw_events set status = 'scheduled', stopped_at_sec = null, result = null where status <> 'cancelled';
   update public.nw_rounds set status = 'pending', started_at = null, clock_offset_sec = 0, clock_anchor = null,
-    time_up_at = null, last_tick = -1, income_paid = 0, converted_at = null;
+    time_up_at = null, last_tick = -1, income_paid = 0, converted_at = null where true;
   update public.nw_regions set owner_id = null, owned_at = null, shield = 0,
-    value = private.nw_size_setting('region_value', size), hp = private.nw_size_setting('region_hp', size);
-  update public.nw_assets set current_price = base_price;
-  update public.nw_teams set cash = 0, shield = 0, hp = private.nw_setting('team_max_hp')::integer;
+    value = private.nw_size_setting('region_value', size), hp = private.nw_size_setting('region_hp', size) where true;
+  update public.nw_assets set current_price = base_price where true;
+  update public.nw_teams set cash = 0, shield = 0, hp = private.nw_setting('team_max_hp')::integer where true;
   update public.nw_game set current_round = null, leaderboard_mode = 'auto' where id = 1;
   perform private.nw_ticker(false);
   perform private.nw_touch('monitor');
