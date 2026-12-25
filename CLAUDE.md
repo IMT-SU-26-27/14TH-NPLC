@@ -16,7 +16,7 @@ When coordinating in the NPLC Weclaude project, route each area to its topic and
 ## Git workflow
 - Start every change on a new branch from `staging`, named by type: `feature/<name>`, `fix/<name>`, `chore/<name>` or `docs/<name>` (e.g. `feature/team-referral-join`).
 - One feature per commit. Use Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:` (e.g. `feat: add team referral code join flow`).
-- Before committing: run `pnpm exec tsc --noEmit` and `pnpm lint`, and fix every failure. Never commit or push a broken build.
+- Before committing: run `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm test`, and fix every failure (CI runs the same three). Never commit or push a broken build.
 - Check `git status` and the staged diff before committing. Never commit `.env*` files (except `.env.local.example`), keys, tokens or other secrets.
 - Push the branch and open a pull request into `staging` (`gh pr create --base staging`).
 - A PR that changes the UI includes screenshots of every changed page at desktop 1440px and mobile 390px wide.
@@ -41,7 +41,11 @@ src/
     data/<domain>.ts            server-side reads (queries)
     actions/<domain>.ts         Server Actions ("use server") for create/update/delete
     validations/<domain>.ts     Zod schemas
+    cp/, judge0/, rally/        contest, judge and Rally logic
+    cloudinary/, email/, push/, pwa/, i18n/   files, team emails, web push, install prompt, dictionaries
     utils.ts                    cn() and small helpers
+  proxy.ts                      language prefix, session refresh, route guards
+supabase/migrations/, supabase/tests/   schema changes and the SQL tests that check them
 ```
 - Pages are thin: they fetch data through `src/lib/data` and compose feature components.
 - A component used by only one feature stays in that feature's folder. Move it to `components/shared/` once a second feature needs it.
@@ -63,14 +67,15 @@ src/
 - Realtime runs in the browser: subscribe in a hook in `src/hooks/` (e.g. `use-registrations-realtime.ts`) with `createSupabaseBrowserClient()`, and remove the channel in the effect cleanup. Tables must be added to the `supabase_realtime` publication.
 - Every table has Row Level Security enabled with explicit policies. The anon key is public; RLS is the actual access control.
 - The service role key is server-only: name it `SUPABASE_SERVICE_ROLE_KEY` (never `NEXT_PUBLIC_`) and use it only in `server-only` files for admin tasks.
-- Generate DB types with the Supabase CLI into `src/types/database.ts` and pass them to the clients.
+- DB types live in `src/types/database.ts` (`pnpm db:types`, or the Supabase CLI for a supabase.com project) and are passed to the clients.
 - Schema changes go in a new file in `supabase/migrations/`; never edit an applied migration. Keep `docs/database.md` in sync.
+- `competitions` and `cp_problems` are read through column privileges: a new column needs its own `grant select (...)`, and `select *` fails outside the service role.
 - CP submissions are judged on the server with the self-hosted Judge0 (`JUDGE0_URL`, server-only) and inserted with the service role. Never send hidden test cases or the Judge0 URL to the browser.
 
 ## Performance and caching
 Contest pages are open on 50+ devices at once. These mistakes do not show on localhost with one user.
 - `"use cache"` only for data that is the same for every visitor (footer, competition list, timeline). Never cache anything read with the user's session or for one team or user: the cached result is served to every visitor, so one team would see another team's data. Tag it with `cacheTag` and call `updateTag` or `revalidateTag` in the Server Action that changes it.
-- No polling. Do not write `setInterval` or `setTimeout` loops that fetch data or call `router.refresh()`. For live data, reuse a Realtime hook in `src/hooks/` and apply the payload to state (see `use-leaderboard-realtime.ts`). Call `router.refresh()` only on a rare event such as a status change or the leaderboard freeze.
+- No polling. Do not write `setInterval` or `setTimeout` loops that fetch data or call `router.refresh()`. For live data, reuse a Realtime hook in `src/hooks/` and apply the payload to state (see `use-leaderboard-realtime.ts`). Call `router.refresh()` only on a rare event such as a status change or the leaderboard freeze. The one exception is the device heartbeat in `use-team-device.ts`.
 - Reuse an existing Realtime hook before adding a channel: one channel per table per page. Realtime caps concurrent users and events per second.
 - Client components do not fetch data. Read it in a Server Component through `src/lib/data` and pass it in as props.
 - Heavy client libraries (Monaco, Recharts, the QR scanner) are imported only by the page that uses them, never from a layout or a shared component. Load them with `next/dynamic` when they are not needed on first paint.
@@ -109,6 +114,7 @@ Exceptions (not images, or required at the root):
 
 - `public/sw.js` must stay at the root so the push service worker controls the whole site.
 - `public/zxing/zxing_reader.wasm` is the QR decoder, self-hosted so the scanner doesn't depend on a CDN. It must match the installed `zxing-wasm` version.
+- `public/email/recovery.html` is the password reset email template that Supabase Auth loads by URL.
 - The favicon lives in `src/app/`.
 - Images uploaded by users never go in `public/`; they go to Cloudinary (see above).
 
@@ -142,4 +148,4 @@ Exceptions (not images, or required at the root):
 - No `console.log`, no commented-out code and no unused imports in committed code.
 - `pnpm lint` must finish with 0 errors and 0 warnings (the script runs `eslint --max-warnings=0`).
 - Read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code; this version has breaking changes (see AGENTS.md).
-- Check with `pnpm exec tsc --noEmit` and `pnpm lint` before finishing a task.
+- Check with `pnpm exec tsc --noEmit`, `pnpm lint` and `pnpm test` before finishing a task.

@@ -34,7 +34,7 @@ Submissions have no per-test results (`cp_submission_results`), so the admin sub
 
    Share the password with the team privately. Do not commit it.
 
-2. Run the migrations on DEV first (`supabase/migrations`), at least up to the CP scoring migration (`20261113100000_cp_guidebook_scoring.sql`).
+2. Run every migration in `supabase/migrations` on DEV first.
 
 3. Seed. `--confirm` must be exactly the `NEXT_PUBLIC_SUPABASE_URL` from `.env.local`:
 
@@ -58,6 +58,6 @@ This deletes:
 - the `e2e-cp` competition, with its teams, problems, session, submissions and scores;
 - every `e2e-cp-NN@nplc.test` account.
 
-Nothing else is touched. The existing DEV accounts and teams (demo1, R1) stay.
+Nothing else is touched: other DEV accounts, teams and contests stay.
 
 Seeding again and `--reset` both stop without deleting anything when a real team has joined the `e2e-cp` competition (a team whose leader is not an `e2e-cp-NN@nplc.test` account), because its registration and submissions would be deleted too.
