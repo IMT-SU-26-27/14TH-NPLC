@@ -20,12 +20,19 @@
 # --interval N    Sampling interval in seconds, default 2.  --keep         Keep the dummy data afterwards.
 # --pr            Commit the report on a new branch and open a PR to staging (needs gh login).
 #
+# Bots on another machine (cleaner numbers: the VPS only serves, like on contest day):
+#   1. On the VPS:    scripts/load-test-all.sh --monitor-only   (samples until Ctrl+C, prints its run folder)
+#   2. On the laptop: pnpm load:cp ... --out cp.json   and   pnpm load:nw ... --out nw.json
+#   3. Copy cp.json and nw.json into the run folder, then on the VPS:
+#                     scripts/load-test-all.sh --report <run folder> [--pr]
+#   The phases come from the bots' own start and end times (keep both clocks on NTP).
+#
 # Dummy accounts get random passwords generated for this run; no real account or password is needed.
 # Judge0 is shared with production: the CP stage sends ~60 real judge jobs. Pick a quiet time.
 
 set -euo pipefail
 
-ENV_FILE="" BASE="" RALLY_BASE="" YES=0 RALLY_TEAMS=50 PHONES=3 STATIONS=25 CP_STAGES="10,20,30" SECONDS_PLAY=300 INTERVAL=2 KEEP=0 PR=0
+ENV_FILE="" BASE="" RALLY_BASE="" YES=0 RALLY_TEAMS=50 PHONES=3 STATIONS=25 CP_STAGES="10,20,30" SECONDS_PLAY=300 INTERVAL=2 KEEP=0 PR=0 MONITOR_ONLY=0 REPORT_DIR=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --env) ENV_FILE="$2"; shift 2 ;;
@@ -40,7 +47,9 @@ while [[ $# -gt 0 ]]; do
     --interval) INTERVAL="$2"; shift 2 ;;
     --keep) KEEP=1; shift ;;
     --pr) PR=1; shift ;;
-    -h|--help) sed -n 2,24p "$0"; exit 0 ;;
+    --monitor-only) MONITOR_ONLY=1; shift ;;
+    --report) REPORT_DIR="${2%/}"; shift 2 ;;
+    -h|--help) sed -n 2,31p "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -48,10 +57,84 @@ done
 die() { echo "ERROR: $*" >&2; exit 1; }
 log() { printf '\n[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 
+# ----- Monitor: docker stats + host CPU/RAM, every $INTERVAL s -----
+monitor_docker() {
+  while :; do
+    local t; t=$(date +%s)
+    # docker stats --no-stream itself measures for about 2 s, so it needs no extra sleep.
+    docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.MemPerc}}' 2>/dev/null | sed "s/^/$t,/" >> "$RUN/docker-stats.csv"
+  done
+}
+monitor_host() {
+  local prev_idle prev_total idle total busy
+  read -r _ a b c d e f g h _ < /proc/stat; prev_idle=$((d + e)); prev_total=$((a + b + c + d + e + f + g + h))
+  while :; do
+    sleep "$INTERVAL"
+    read -r _ a b c d e f g h _ < /proc/stat; idle=$((d + e)); total=$((a + b + c + d + e + f + g + h))
+    busy=$(( (100 * ((total - prev_total) - (idle - prev_idle))) / ((total - prev_total) > 0 ? (total - prev_total) : 1) ))
+    prev_idle=$idle; prev_total=$total
+    # The bots run on this host too: their own CPU (sum of %CPU over cores) is recorded so the report can tell it apart.
+    local bots; bots=$(ps -eo pcpu,args | awk '/scripts\/(nw|cp)-load-test\.mjs/ && !/awk/ {s += $1} END {printf "%.0f", s}')
+    echo "$(date +%s),$(cut -d' ' -f1 /proc/loadavg),$busy,$(free -m | awk '/^Mem:/{print $3","$2}'),$bots" >> "$RUN/host.csv"
+  done
+}
+
 cd "$(dirname "$0")/.."
+command -v docker >/dev/null || die "docker is required (for the CPU/memory monitor)."
+CORES=$(nproc)
+MEM_TOTAL=$(free -m | awk '/^Mem:/{print $2}')
+DATE=$(date +%Y-%m-%d)
+
+# Runs node from the host when it is 20+, else in a throwaway node:22 container with the repo mounted.
+run_node() {
+  if command -v node >/dev/null && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)'; then
+    node "$@"
+  else
+    docker run --rm -i -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/app" -w /app node:22 node "$@"
+  fi
+}
+
+# Commits the report on a new branch from origin/staging in a separate worktree (this checkout is never switched).
+open_report_pr() {
+  local report="$1" branch wt
+  branch="docs/load-test-$(date +%Y%m%d-%H%M)"
+  wt=$(mktemp -d)
+  git fetch -q origin staging
+  git worktree add -q -b "$branch" "$wt" origin/staging
+  mkdir -p "$wt/docs/load-test"
+  cp "$report" "$wt/$report"
+  git -C "$wt" add "$report"
+  git -C "$wt" commit -q -m "docs: add VPS load test report $DATE"
+  git -C "$wt" push -q -u origin "$branch"
+  (cd "$wt" && gh pr create --base staging --head "$branch" --title "docs: VPS load test report $DATE" \
+    --body "Load test report: CPU, memory and RAM per container and host, bot response times, and the conclusion. Raw CSV/JSON stay on the server.")
+  git worktree remove --force "$wt"
+}
+
+if [[ $MONITOR_ONLY -eq 1 ]]; then
+  RUN="load-test-runs/$(date +%Y%m%d-%H%M%S)"
+  mkdir -p "$RUN"
+  CP_MAX=$(tr ',' '\n' <<< "$CP_STAGES" | sort -n | tail -1)
+  printf '{"date":"%s","cores":%s,"memTotalMiB":%s,"rallyTeams":%s,"phones":%s,"rallyBots":%s,"stations":%s,"cpBots":%s,"cpStages":"%s","interval":%s,"botsElsewhere":true}\n' \
+    "$DATE" "$CORES" "$MEM_TOTAL" "$RALLY_TEAMS" "$PHONES" "$((RALLY_TEAMS * PHONES))" "$STATIONS" "$CP_MAX" "$CP_STAGES" "$INTERVAL" > "$RUN/meta.json"
+  monitor_docker & MON1=$!
+  monitor_host & MON2=$!
+  trap 'kill "$MON1" "$MON2" 2>/dev/null; log "Monitor stopped. Copy cp.json and nw.json into $RUN, then run: scripts/load-test-all.sh --report $RUN [--pr]"; exit 0' INT TERM
+  log "Monitoring every $INTERVAL s into $RUN. Start the bots on the other machine now; press Ctrl+C when they are done."
+  wait
+  exit 0
+fi
+
+if [[ -n "$REPORT_DIR" ]]; then
+  [[ -d "$REPORT_DIR" ]] || die "--report must be a run folder."
+  REPORT="docs/load-test/$DATE.md"
+  run_node scripts/load-test-report.mjs --dir "$REPORT_DIR" --out "$REPORT"
+  if [[ $PR -eq 1 ]]; then open_report_pr "$REPORT"; fi
+  log "Done. Report: $REPORT"
+  exit 0
+fi
 [[ -n "$ENV_FILE" && -r "$ENV_FILE" ]] || die "--env must be a readable env file of the TEST stack."
 [[ $YES -eq 1 ]] || die "Pass --yes to confirm this is the test stack and Judge0 is free."
-command -v docker >/dev/null || die "docker is required (for the CPU/memory monitor)."
 command -v openssl >/dev/null || die "openssl is required."
 ENV_FILE=$(realpath "$ENV_FILE")
 HOST_NODE=0
@@ -115,35 +198,11 @@ LOAD_TEST_PASSWORD="Lt-$(openssl rand -hex 12)"
 E2E_CP_PASSWORD="Cp-$(openssl rand -hex 12)"
 export LOAD_TEST_PASSWORD E2E_CP_PASSWORD NW_LOAD_PASSWORD="$LOAD_TEST_PASSWORD"
 
-DATE=$(date +%Y-%m-%d)
 RUN="load-test-runs/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$RUN"
 REPORT="docs/load-test/$DATE.md"
-CORES=$(nproc)
-MEM_TOTAL=$(free -m | awk '/^Mem:/{print $2}')
 log "Run folder: $RUN  | CP site: $BASE  | Rally site: $RALLY_BASE  | database: $SUPABASE_HOST  | $CORES vCPU, $MEM_TOTAL MiB"
 
-# ----- Monitor: docker stats + host CPU/RAM, every $INTERVAL s -----
-monitor_docker() {
-  while :; do
-    local t; t=$(date +%s)
-    # docker stats --no-stream itself measures for about 2 s, so it needs no extra sleep.
-    docker stats --no-stream --format '{{.Name}},{{.CPUPerc}},{{.MemUsage}},{{.MemPerc}}' 2>/dev/null | sed "s/^/$t,/" >> "$RUN/docker-stats.csv"
-  done
-}
-monitor_host() {
-  local prev_idle prev_total idle total busy
-  read -r _ a b c d e f g h _ < /proc/stat; prev_idle=$((d + e)); prev_total=$((a + b + c + d + e + f + g + h))
-  while :; do
-    sleep "$INTERVAL"
-    read -r _ a b c d e f g h _ < /proc/stat; idle=$((d + e)); total=$((a + b + c + d + e + f + g + h))
-    busy=$(( (100 * ((total - prev_total) - (idle - prev_idle))) / ((total - prev_total) > 0 ? (total - prev_total) : 1) ))
-    prev_idle=$idle; prev_total=$total
-    # The bots run on this host too: their own CPU (sum of %CPU over cores) is recorded so the report can tell it apart.
-    local bots; bots=$(ps -eo pcpu,args | awk '/scripts\/(nw|cp)-load-test\.mjs/ && !/awk/ {s += $1} END {printf "%.0f", s}')
-    echo "$(date +%s),$(cut -d' ' -f1 /proc/loadavg),$busy,$(free -m | awk '/^Mem:/{print $3","$2}'),$bots" >> "$RUN/host.csv"
-  done
-}
 monitor_docker & MON1=$!
 monitor_host & MON2=$!
 
@@ -209,20 +268,6 @@ node scripts/load-test-report.mjs --dir "$RUN" --out "$REPORT"
 cleanup
 SEEDED=""
 
-if [[ $PR -eq 1 ]]; then
-  # A separate worktree from origin/staging, so this checkout is never switched.
-  BRANCH="docs/load-test-$(date +%Y%m%d-%H%M)"
-  WT=$(mktemp -d)
-  git fetch -q origin staging
-  git worktree add -q -b "$BRANCH" "$WT" origin/staging
-  mkdir -p "$WT/docs/load-test"
-  cp "$REPORT" "$WT/$REPORT"
-  git -C "$WT" add "$REPORT"
-  git -C "$WT" commit -q -m "docs: add VPS load test report $DATE"
-  git -C "$WT" push -q -u origin "$BRANCH"
-  (cd "$WT" && gh pr create --base staging --head "$BRANCH" --title "docs: VPS load test report $DATE" \
-    --body "Load test report produced by \`scripts/load-test-all.sh\`: CPU, memory and RAM per container and host, bot response times, and the conclusion. Raw CSV/JSON stay on the server.")
-  git worktree remove --force "$WT"
-fi
+if [[ $PR -eq 1 ]]; then open_report_pr "$REPORT"; fi
 
 log "Done. Report: $REPORT  (raw data: $RUN)"

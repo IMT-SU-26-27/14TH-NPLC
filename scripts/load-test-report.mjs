@@ -84,6 +84,19 @@ const stats = rows("docker-stats.csv").map(([t, name, cpu, mem]) => ({ t: Number
 const host = rows("host.csv").map(([t, load1, busy, used, total, bots]) => ({ t: Number(t), load1: Number(load1), busy: Number(busy), used: Number(used), total: Number(total), bots: Number(bots) || 0 }));
 // phases.csv: name,startEpoch,endEpoch
 const phases = rows("phases.csv").map(([name, start, end]) => ({ name, start: Number(start), end: Number(end) || Infinity }));
+// Bots run on another machine (--monitor-only): take each phase from the bots' own start and end times.
+if (!phases.length) {
+  const epoch = (iso) => Math.round(Date.parse(iso) / 1000);
+  for (const [file, name] of [["cp.json", "Competitive Programming"], ["nw.json", "Rally / Nusantara War"]]) {
+    const run = json(file);
+    if (run?.startedAt && run?.finishedAt) phases.push({ name, start: epoch(run.startedAt), end: epoch(run.finishedAt) });
+  }
+  phases.sort((a, b) => a.start - b.start);
+  if (phases.length && host.length) {
+    phases.unshift({ name: "before the bots (baseline)", start: host[0].t, end: phases[0].start - 1 });
+    phases.push({ name: "after the bots", start: phases.at(-1).end + 1, end: host.at(-1).t });
+  }
+}
 if (!phases.length && host.length) phases.push({ name: "whole run", start: host[0].t, end: host.at(-1).t });
 
 const round = (n, d = 0) => (Number.isFinite(n) ? Number(n.toFixed(d)) : 0);
@@ -108,7 +121,9 @@ push(
 push(
   "## Server (host) per phase",
   "",
-  "CPU is the whole server (100% = every core busy). The bots run on the same server, so their own share is listed separately; the sites and databases had the rest.",
+  meta.botsElsewhere
+    ? "CPU is the whole server (100% = every core busy). The bots ran on another machine, so all of it is the sites, databases and judge."
+    : "CPU is the whole server (100% = every core busy). The bots run on the same server, so their own share is listed separately; the sites and databases had the rest.",
   "",
   "| Phase | Duration | CPU avg | CPU peak | Bots' CPU avg | Load avg peak | RAM peak | RAM peak % |",
   "|---|---|---|---|---|---|---|---|",
@@ -188,7 +203,7 @@ if (worst) {
   if (sustained.cpuAvg >= 85) verdicts.unshift(`❌ CPU is saturated: average ${round(sustained.cpuAvg)}% during "${sustained.phase.name}". 2 vCPU is not enough for this load without changes.`);
   else if (worst.cpuPeak >= 95) verdicts.unshift(`⚠ CPU hits ${round(worst.cpuPeak)}% in short peaks ("${worst.phase.name}") but averages ${round(sustained.cpuAvg)}%. It holds, with little headroom.`);
   else verdicts.unshift(`✅ CPU holds: peak ${round(worst.cpuPeak)}%, highest average ${round(sustained.cpuAvg)}% ("${sustained.phase.name}").`);
-  verdicts.push(`Without the bots' own CPU, the highest phase average is about ${round(sustained.cpuAvgWithoutBots)}%. On contest day the bots are real phones, so this is closer to the real load.`);
+  if (!meta.botsElsewhere) verdicts.push(`Without the bots' own CPU, the highest phase average is about ${round(sustained.cpuAvgWithoutBots)}%. On contest day the bots are real phones, so this is closer to the real load.`);
   const ramWorst = max(phaseSummary.map((p) => p.ramPeak));
   verdicts.push(ramWorst / memTotalMiB >= 0.9 ? `❌ RAM nearly full: ${round(ramWorst)} MiB of ${round(memTotalMiB)} MiB.` : `✅ RAM holds: peak ${round(ramWorst)} MiB of ${round(memTotalMiB)} MiB (${round((ramWorst / memTotalMiB) * 100)}%).`);
 }

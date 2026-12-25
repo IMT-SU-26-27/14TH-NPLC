@@ -127,6 +127,8 @@ async function openScreen({ kind, path, cookie, token, ids, spread, onSignal }) 
   };
 }
 
+// Wall-clock start and end, so a monitor on the VPS can tell which samples belong to this run.
+const startedAt = new Date().toISOString();
 out(`Signing in ${teamCount} teams, one admin and one LO`);
 const [admin, lo] = [await signIn("nw-admin"), await signIn("nw-lo")];
 const teams = [];
@@ -294,5 +296,5 @@ for (const [kind, r] of Object.entries(result)) out(`${kind.padEnd(24)} ${String
 const heard = result["event reaches a phone"]?.count ?? 0;
 out(`The event reached ${heard} of ${phones.length} phones.`);
 out(Object.keys(errors).length ? `Errors:\n${Object.entries(errors).map(([text, n]) => `  ${n}× ${text}`).join("\n")}` : "No errors.");
-if (arg("--out")) await writeFile(arg("--out"), `${JSON.stringify({ base, teamCount, phonesPerTeam, stationCount, everySeconds, seconds, result, heard, errors }, null, 2)}\n`);
+if (arg("--out")) await writeFile(arg("--out"), `${JSON.stringify({ base, startedAt, finishedAt: new Date().toISOString(), teamCount, phonesPerTeam, stationCount, everySeconds, seconds, result, heard, errors }, null, 2)}\n`);
 process.exit(Object.keys(errors).length || heard < phones.length ? 1 : 0);
