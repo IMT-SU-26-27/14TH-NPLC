@@ -4,7 +4,8 @@ Registration website and online competitive programming contest for the 14th Nat
 
 - Teams register for a competition and pay (QRIS or BCA transfer) in one step; teammates join with the team's 8-character code.
 - Participants follow their registration on a dashboard timeline. Admins review payments, accept or reject teams, and manage competitions and homepage content.
-- Accepted competitive programming teams compete on `/cp`: a waiting room that opens when the admin starts the contest, problems judged by Judge0, and a live leaderboard.
+- Accepted competitive programming teams compete on `/cp`: a waiting room that opens when the admin starts the contest, problems judged by Judge0, a live leaderboard, and a final round for the teams an admin picks.
+- Logic Rally Games: committee members with an LO (Liaison Officer) account scan a team's QR at their post on `/lo` and record the result; accepted teams follow the ranking on `/rally/leaderboard`.
 - Bilingual: Bahasa Indonesia (default, `/id/...`) and English (`/en/...`).
 
 **Team member running it on your own laptop?** Follow [Setup cepat anggota tim (Windows)](#setup-cepat-anggota-tim-windows): no Docker and no Supabase account; the Koor Tech sends you the team's `.env.local`. The numbered steps further down are for setting up a real deployment.
@@ -201,10 +202,12 @@ cp .env.local.example .env.local
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase → Project Settings → API (self-hosted: your Kong/API URL) | browser + server |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase → API keys → `anon` | browser + server |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → API keys → `service_role`. **Secret, server only.** | judging submissions |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase → API keys → `service_role`. **Secret, server only.** | judging submissions, LO accounts, push, the admin problem form |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary → Settings → API Keys. **Secret, server only.** | uploads |
 | `JUDGE0_URL` | Base URL of your Judge0 server, e.g. `http://your-host:2358` | CP contest |
 | `JUDGE0_AUTH_TOKEN` | The `AUTHN_TOKEN` configured in Judge0's `judge0.conf` | CP contest |
+| `JUDGE0_MAX_CONCURRENT` | Optional, default 2: how many Runs and Submits are judged at the same time | CP contest |
+| `JUDGE_QUEUE_MAX_WAIT_SECONDS` | Optional, default 150: how long a request waits for its turn before "judge busy" | CP contest |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Generate once with `pnpm exec web-push generate-vapid-keys`. **The private key is secret, server only.** Optional: without them the notification switch is hidden. | web push |
 | `VAPID_SUBJECT` | A contact for push services: `mailto:you@example.com` or an `https://` URL | web push |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | The Gmail noreply account Supabase Auth uses (`smtp.gmail.com`, port 465, a Gmail App Password). **`SMTP_PASS` is secret, server only.** Optional and production only: without them no email is sent. | team review emails |
@@ -237,7 +240,7 @@ pnpm db:types
 ## 4. Configure Supabase Auth
 
 - **Confirm email: off** (self-hosted: `ENABLE_EMAIL_AUTOCONFIRM=true` in Supabase's `.env`). After sign-up the user is signed in straight away and lands on `/dashboard`, or back on the join link they came from. Accounts made while confirmation was still on can't sign in; confirm them in the SQL editor with `update auth.users set email_confirmed_at = now() where email_confirmed_at is null;`.
-- **SMTP: required, for password resets only.** The reset link is the only email the site sends. Set it in **Authentication → SMTP Settings** (self-hosted: the `SMTP_*` settings in Supabase's `.env`). Without custom SMTP, hosted Supabase only delivers to the project's team members, at a few emails an hour.
+- **SMTP: required, for the password reset link.** Set it in **Authentication → SMTP Settings** (self-hosted: the `SMTP_*` settings in Supabase's `.env`). Without custom SMTP, hosted Supabase only delivers to the project's team members, at a few emails an hour. The review emails (team accepted or rejected) are sent by the app itself, through its own `SMTP_*` variables from step 2.
 - **Site URL:** the real domain (e.g. `https://nplc.example.com`), not `localhost`. Add `https://<domain>/auth/confirm` to the allowed redirect URLs too (and `http://localhost:3000/auth/confirm` for development).
 - **Reset Password template:** point the link at `/auth/confirm` with the token hash, so it works on any device and not only in the browser that asked for it:
 
@@ -308,6 +311,8 @@ sudo update-grub && sudo reboot
 docker compose up -d
 ```
 
+Judge0 must also accept compiler options (`ENABLE_COMPILER_OPTIONS`, on by default): C++ is compiled with `-O2`.
+
 Verdicts, languages and scoring are documented in [`docs/judge0-errors.md`](docs/judge0-errors.md).
 
 ---
@@ -318,19 +323,22 @@ Verdicts, languages and scoring are documented in [`docs/judge0-errors.md`](docs
 src/
   app/[lang]/          routes (id / en); pages are thin Server Components
   app/auth/confirm/    password reset link callback
-  features/<feature>/  feature components (auth, registration, dashboard, admin, cp, content, landing, competitions)
+  features/<feature>/  feature components (auth, registration, dashboard, profile, admin, cp, rally, content,
+                       landing, competitions)
   components/ui/       shadcn/ui components (generated, don't edit)
   components/shared/   header, footer, menus, markdown, i18n provider
   hooks/               every React hook, one per file
   lib/                 data reads (lib/data), Server Actions (lib/actions), Zod schemas (lib/validations),
-                       Supabase/Cloudinary/Judge0 clients, i18n dictionaries
+                       Supabase/Cloudinary/Judge0 clients, push, email, i18n dictionaries
   types/               every TypeScript type and interface
-  proxy.ts             language prefix + route guards (/admin, /cp)
-supabase/              migrations and seed
-docs/                  database.md, judge0-errors.md
+  proxy.ts             language prefix + route guards (signed-in pages, /admin, /cp, /lo, /rally)
+supabase/              migrations, seed and SQL tests
+scripts/               DEV contest seed and load test
+deploy/                production docker-compose.yml
+docs/                  see below
 ```
 
-More detail: [`docs/database.md`](docs/database.md) (tables, flows, security), [`DESIGN.md`](DESIGN.md) (design system), [`CLAUDE.md`](CLAUDE.md) (coding rules).
+More detail: [`docs/database.md`](docs/database.md) (tables, flows, security), [`docs/judge0-errors.md`](docs/judge0-errors.md) (verdicts, judge queue), [`docs/deploy.md`](docs/deploy.md) (production), [`docs/dev-seed-cp.md`](docs/dev-seed-cp.md) (DEV contest data), [`docs/rally-games-plan.md`](docs/rally-games-plan.md) (Rally plan and status), [`DESIGN.md`](DESIGN.md) (design system), [`CLAUDE.md`](CLAUDE.md) (coding rules).
 
 ## Troubleshooting
 
@@ -341,5 +349,5 @@ More detail: [`docs/database.md`](docs/database.md) (tables, flows, security), [
 | Reset link opens the forgot-password page with "invalid or expired" | The link expired (1 hour) or was already used, or the template still uses `{{ .ConfirmationURL }}` and was opened in another browser. Use the `token_hash` template above. |
 | "Permission denied for table …" | A migration wasn't applied, or a table is missing grants. Re-run the migrations in order. |
 | Register button stays disabled | The competition has no payment method set up. Set QRIS or BCA in Admin → Registrations → Payment. |
-| Waiting room doesn't move into the contest | Check that Realtime is running and the migrations (which add `cp_sessions`, `cp_scores` and `registration_events` to the `supabase_realtime` publication) were applied. |
+| Waiting room doesn't move into the contest | Check that Realtime is running and the migrations (which put `cp_sessions`, `cp_scores`, `rally_sessions` and `rally_scores` in the `supabase_realtime` publication) were applied. |
 | Every submission returns "judging failed on the server" | See the [Judge0 server note](#judge0-server-note). |

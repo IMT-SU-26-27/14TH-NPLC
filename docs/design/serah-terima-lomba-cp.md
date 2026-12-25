@@ -12,8 +12,15 @@ warna hanya dari token `globals.css`, teks hanya dari kamus `id` / `en`.
 > Revisi setelah v89 (disepakati Claude Desktop ↔ Claude Code, 13 Nov 2026):
 > - Hitung mundur memakai selisih jam server, jadi teks Tooltip sisa waktu diganti (lihat bagian 1, Waktu).
 > - Alasan diskualifikasi **wajib** diisi admin (3–500 karakter) dan selalu tampil ke tim.
-> - Route layar 6: `/[lang]/cp/result`. Layar besar 1920 (`/[lang]/admin/cp/display`) **belum dibuat**.
+> - Route layar 6: `/[lang]/cp/result`. Layar besar 1920: `/[lang]/admin/cp/display`, dipakai di penyisihan dan final.
 > - Token `success-border` dan `warning-border` dari `tokens.css` ditambahkan ke `globals.css` di PR fondasi.
+>
+> Status di kode per 25 Des 2026:
+> - Alur lomba, papan peringkat per soal, `/cp/result`, babak final, satu device per tim, dan catatan keluar halaman sudah jalan.
+> - ContestBar, VerdictBadge, ScoreDelta, sel soal, dan legenda sudah jadi komponen di `src/features/cp/components/`; pratinjaunya di `/admin/cp/components`. ScoreDelta belum dipasang di halaman lomba.
+> - ContestBar sudah dipakai di daftar soal dan papan peringkat (PR #188). Ruang kerja dan ruang tunggu masih memakai header situs.
+> - Layar besar menampilkan semua tim yang tidak didiskualifikasi. Kalau lebih dari 15 tim, halamannya berganti tiap 15 detik.
+> - ProblemSwitcher, LeaveNotice, dan ResultPanel versi desain belum dibuat.
 
 ---
 
@@ -40,8 +47,8 @@ warna hanya dari token `globals.css`, teks hanya dari kamus `id` / `en`.
 - Galat sistem penilai (respons juri lain): tidak mengurangi skor, tidak dihitung salah.
 - Runtime satu submission = **test terlama**. Memori satu submission = **test paling boros**.
   Total runtime tim = jumlah runtime terbaik tiap soal Accepted. Total memori dihitung dengan cara yang sama.
-- Peringkat: skor tertinggi → total runtime tercepat → total memori terkecil. Skor tim tidak pernah di bawah 0.
-- Batas waktu dan memori ditampilkan **per soal** (sesuai sistem). Panitia mengisi batas waktu dan memori sendiri untuk tiap soal dan tiap bahasa (Kenneth, 21 Des 2026). Soal lama yang belum diisi memakai batas C++, Java 2×, Python 5×. Tampilkan ketiganya, mis. "C++ 1 dtk, Java 2 dtk, Python 5 dtk" (`languageTimeLimitMs` di `src/lib/cp/time-limit.ts`).
+- Peringkat: skor tertinggi → total runtime tercepat → total memori terkecil → lebih dulu mendapat Accepted terakhir. Skor tim tidak pernah di bawah 0.
+- Batas waktu dan memori ditampilkan **per soal** (sesuai sistem). Panitia mengisi batas waktu dan memori sendiri untuk tiap soal dan tiap bahasa (Event CP, 21 Des 2026). Soal lama yang belum diisi memakai batas C++, Java 2×, Python 5×. Tampilkan ketiganya, mis. "C++ 1 dtk, Java 2 dtk, Python 5 dtk" (`languageTimeLimitMs` di `src/lib/cp/time-limit.ts`).
 
 **Waktu**
 - Tidak ada jam dinding di bar lomba. Yang ada hanya hitung mundur "Sisa waktu".
@@ -57,7 +64,7 @@ warna hanya dari token `globals.css`, teks hanya dari kamus `id` / `en`.
 **Alur lomba (fakta sistem)**
 - Run = test contoh saja, tidak dinilai, tidak dicatat. Submit = semua test, dinilai.
 - Jeda submit 15 detik per tim. Tidak berlaku setelah "penilai sibuk".
-- Penilai sibuk muncul setelah 90 detik: submission tidak tercatat, skor tidak berubah.
+- Run dan Submit mengantre di server (bawaan 2 dinilai bersamaan). Penilai sibuk muncul kalau antrean lebih dari 150 detik (bawaan) atau penilaian lebih dari 120 detik: submission tidak tercatat, skor tidak berubah.
 - Papan peringkat ditutup untuk peserta 15 menit sebelum selesai. Peringkat dan skor tim lain tidak ditampilkan sama sekali: isinya diganti tabel contoh yang di-blur (`BlurredLeaderboard`). Hasil akhir diumumkan saat penutupan.
 - Jeda oleh admin: soal disembunyikan, peserta dipindah ke ruang tunggu, waktu berhenti.
 - Update live bisa telat beberapa detik. Jangan ada UI yang bergantung pada update instan.
@@ -88,7 +95,7 @@ Semua papan ada di halaman **Lomba CP (redesign)** (Figma: "Lomba CP (v89)"). Pa
 | 5 Papan peringkat `/cp/leaderboard` | `cp-05-papan-1440` | Live |
 | | `cp-05-papan-1440-hasil` | Hasil akhir penyisihan + garis batas 15 tim lolos final |
 | | `cp-05-papan-390` | HP: daftar kartu + bar "Posisi tim kamu" yang menempel di bawah |
-| | `cp-05-papan-1920` | Layar besar final 1920×1080, tanpa navigasi (belum dibuat) |
+| | `cp-05-papan-1920` | Layar besar 1920×1080 untuk penyisihan dan final, tanpa navigasi |
 | | `cp-05-state` | Ditutup 15 menit terakhir (isi di-blur), layar besar dibekukan, legenda sel |
 | 6 Hasil penyisihan `/cp/result` | `cp-06-lolos-final-1440` / `-390` | Undangan final: TM, jadwal, tempat, format, dresscode |
 | | `cp-06-tidak-lolos-1440` | Pesan sopan + ringkasan tim |
@@ -172,7 +179,7 @@ Card dengan Tabs "Hasil" | "Riwayat submission {n}".
 | Kosong | Empty |
 | Run · semua lolos / contoh gagal / gagal dikompilasi | Badge "Run · tidak dinilai", tanpa skor |
 | Sedang dinilai | Timer berjalan + Skeleton baris test |
-| Penilai sibuk (90 dtk) | Alert warning + tombol "Submit lagi" |
+| Penilai sibuk (120 dtk) | Alert warning + tombol "Submit lagi" |
 | Yes – Accepted | +100 |
 | Yes – Solved · lebih cepat | ±0, catatan terbaik diperbarui |
 | Yes – Solved · tidak lebih cepat | ±0, catatan terbaik tetap |
@@ -180,6 +187,7 @@ Card dengan Tabs "Hasil" | "Riwayat submission {n}".
 | No – Wrong Answer · test contoh | Output diharapkan vs output kamu |
 | No – Runtime Error | Exit code, tanpa isi test rahasia |
 | No – Time Limit Exceeded | Batas waktu soal ditulis ulang |
+| No – Memory Limit Exceeded | Batas memori soal ditulis ulang |
 | No – Compile Error | Pesan compiler (Geist Mono); varian ±0 kalau sesi tidak memotong CE |
 | Galat sistem penilai | Gaya netral |
 | Waktu habis · masih dinilai | Alert "Waktu habis" + panel sedang dinilai |
@@ -231,6 +239,7 @@ Satu peta dipakai di panel hasil, riwayat, daftar soal, dan papan peringkat. Lab
 | Yes – Solved | outline, border `success-border`, teks `success` (4,95:1) | circle-check |
 | No – Wrong Answer / Runtime Error / Compile Error | destructive tint (5,14:1) | circle-x |
 | No – Time Limit Exceeded | secondary | clock |
+| No – Memory Limit Exceeded | secondary | cpu |
 | Galat sistem penilai / respons juri lain | outline | info |
 | Sedang dinilai | outline | Spinner |
 | Run · tidak dinilai | outline | play |
@@ -263,8 +272,8 @@ Di daftar soal, status tim per soal memakai Badge yang sama:
 - **Hasil akhir penyisihan:** garis batas hijau setelah peringkat 15 ("Batas lolos final: 15 tim teratas").
 - **Layar besar 1920×1080:**
   - Tanpa navigasi dan tanpa "Tim kamu".
-  - Header 120px berisi logo, "Final · Competitive Programming", judul, status, sisa waktu 56px.
-  - Teks tabel 20–22px, baris 52px, 15 tim muat tanpa scroll.
+  - Header 120px berisi logo, "{Sesi} · Competitive Programming", judul, status, sisa waktu 56px.
+  - Teks tabel 20–22px, baris 52px, 15 tim muat tanpa scroll; tim berikutnya di halaman berikutnya.
   - Saat 15 menit terakhir: banner "Papan peringkat ditutup" (teks `frozenBig`).
 
 ---
@@ -323,11 +332,11 @@ Semua string ID/EN ada di dua papan dokumentasi (`cp-docs-teks-komponen` untuk l
 
 | Topik | Pertanyaan | Asumsi / status |
 |---|---|---|
-| Batas waktu & memori | Guidebook bab 11: batas bisa beda per kasus uji. Sistem menyimpan per soal. | Satu batas per soal, menunggu konfirmasi juri |
+| Batas waktu & memori | Guidebook bab 11: batas bisa beda per kasus uji. | Selesai: panitia mengisi batas per soal dan per bahasa |
 | Layar penuh | Wajib atau tidak? | Opsional, tidak memblokir apa pun |
 | Peringkat saat papan ditutup | Di daftar soal, tampilkan posisi saat ditutup atau disembunyikan? | Disembunyikan (permintaan dosen, rapat 18 Des) |
 | Seri di batas lolos final | Tim ke-15 dan ke-16 sama persis (skor, runtime, memori)? | Belum diatur guidebook; desain hanya menampilkan garis batas |
-| Sesi final | Sesi final terpisah dan status lolos/tidak lolos per tim | Ditahan, menunggu koordinasi panitia |
+| Sesi final | Sesi final terpisah dan status lolos/tidak lolos per tim | Selesai: satu sesi dengan dua babak. Admin memilih finalis, mengumumkan, lalu memulai final |
 | Jam | Jam mulai penyisihan, TM, dan final | Placeholder `[JAM MULAI]` / `[JAM]` |
 
 Di luar cakupan putaran ini: layar Rally Games, admin, dan LO.
