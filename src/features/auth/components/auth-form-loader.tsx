@@ -4,6 +4,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoginForm } from "@/features/auth/components/login-form";
 import { SignupForm } from "@/features/auth/components/signup-form";
 import { ForgotPasswordForm } from "@/features/auth/components/forgot-password-form";
+import { isContestSite } from "@/lib/site-mode";
 import type { AuthFormLoaderProps } from "@/types/auth";
 
 // Reads searchParams (request-time data), so pages render it inside <Suspense>.
@@ -19,7 +20,7 @@ export async function AuthFormLoader({ mode, lang, searchParams }: AuthFormLoade
           <AlertDescription>{t("auth.recoveryLinkInvalid")}</AlertDescription>
         </Alert>
       )}
-      {mode === "login" ? <LoginForm next={next} /> : mode === "signup" ? <SignupForm next={next} /> : <ForgotPasswordForm />}
+      {mode === "login" ? <LoginForm next={next} contestSite={isContestSite()} /> : mode === "signup" ? <SignupForm next={next} /> : <ForgotPasswordForm />}
     </div>
   );
 }

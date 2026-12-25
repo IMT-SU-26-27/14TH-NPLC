@@ -20,7 +20,7 @@ const requiredMark = (
   </span>
 );
 
-export function LoginForm({ next }: AuthFormProps) {
+export function LoginForm({ next, contestSite = false }: AuthFormProps) {
   const [state, action, pending] = useFormAction(signIn);
   const { t, href, fieldErrors } = useI18n();
   const errors = state.fieldErrors ?? {};
@@ -85,10 +85,12 @@ export function LoginForm({ next }: AuthFormProps) {
             {t("auth.signIn")}
             {!pending && <ArrowRightIcon />}
           </Button>
-          <FieldDescription className="text-center">
-            {t("auth.noAccount")}{" "}
-            <Link href={next ? `${href("/signup")}?next=${encodeURIComponent(next)}` : href("/signup")}>{t("auth.createOne")}</Link>
-          </FieldDescription>
+          {!contestSite && (
+            <FieldDescription className="text-center">
+              {t("auth.noAccount")}{" "}
+              <Link href={next ? `${href("/signup")}?next=${encodeURIComponent(next)}` : href("/signup")}>{t("auth.createOne")}</Link>
+            </FieldDescription>
+          )}
         </Field>
       </FieldGroup>
     </form>

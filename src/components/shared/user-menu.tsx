@@ -21,7 +21,7 @@ const ROLE_LABEL = { participant: "nav.roleParticipant", admin: "nav.roleAdmin",
 
 // The account menu (☰) of the site header: name and role, Dashboard (phones only; the header shows it on wider
 // screens), Profile, Admin for admins, then Sign out.
-export function UserMenu({ user }: UserMenuProps) {
+export function UserMenu({ user, contestSite = false }: UserMenuProps) {
   const { t, href } = useI18n();
   const name = user.full_name || user.email;
 
@@ -40,7 +40,7 @@ export function UserMenu({ user }: UserMenuProps) {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
-        {user.role === "lo" ? (
+        {contestSite ? null : user.role === "lo" ? (
           <DropdownMenuItem className="sm:hidden" render={<Link href={href("/lo")} />}>
             <MapPinIcon />
             {t("nav.loPosts")}
@@ -51,17 +51,19 @@ export function UserMenu({ user }: UserMenuProps) {
             {t("nav.dashboard")}
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem render={<Link href={href("/profile")} />}>
-          <UserRoundIcon />
-          {t("nav.profile")}
-        </DropdownMenuItem>
-        {user.role === "admin" && (
+        {!contestSite && (
+          <DropdownMenuItem render={<Link href={href("/profile")} />}>
+            <UserRoundIcon />
+            {t("nav.profile")}
+          </DropdownMenuItem>
+        )}
+        {!contestSite && user.role === "admin" && (
           <DropdownMenuItem render={<Link href={href("/admin")} />}>
             <ShieldIcon />
             {t("nav.admin")}
           </DropdownMenuItem>
         )}
-        <DropdownMenuSeparator />
+        {!contestSite && <DropdownMenuSeparator />}
         <DropdownMenuItem variant="destructive" onClick={() => {
             // Form drafts hold personal data (name, NISN, phone), so a shared device keeps none after sign-out.
             removeAllDrafts();
