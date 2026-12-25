@@ -24,7 +24,7 @@ scripts/load-test-all.sh --env /path/ke/env-test --yes          # + --pr untuk l
 - `--base` (CP) bawaannya alamat internal container `nplc-contest`, jadi access list NPM di `cp.simawa-imtuc.com` tidak menghalangi.
 - `--rally-base` (Rally / Nusantara War) harus situs **tanpa** `SITE_MODE=contest`, karena mode contest mengarahkan semua halaman Rally ke `/cp`. Jalankan container kedua dari image yang sama (dari `staging` yang sudah berisi Nusantara War), dengan env test yang sama tanpa `SITE_MODE`, misalnya bernama `nplc-test-full`. Script memakainya otomatis dan berhenti dengan pesan jelas kalau yang ada hanya situs mode contest.
 - Pilihan lain: `--rally-teams 50 --phones 3 --cp-stages 10,20,30 --seconds 300 --interval 2 --keep --pr`.
-- Butuh node 20+, pnpm, docker, dan `openssl`. Database test harus sudah punya semua migration, termasuk `20261226100000` (Nusantara War).
+- Butuh docker dan `openssl`. Kalau node 20+ dan pnpm tidak ada di host, semua langkah node otomatis dijalankan di container `node:22` sementara. Database test harus sudah punya semua migration, termasuk `20261226100000` (Nusantara War).
 
 ## Catatan
 

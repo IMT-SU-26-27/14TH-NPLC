@@ -5,7 +5,8 @@
 #
 #   scripts/load-test-all.sh --env /path/to/test.env --base http://<nplc-contest ip>:3000 --yes [options]
 #
-# Run it ON the VPS, from a checkout of this repository (needs node >= 20, pnpm and docker).
+# Run it ON the VPS, from a checkout of this repository. Needs docker and openssl; node and pnpm are used from the host
+# if installed, otherwise every node step runs in a throwaway node:22 container (same CPU, still measured as "bots").
 #
 # --env FILE      Env of the TEST stack: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and
 #                 SUPABASE_SERVICE_ROLE_KEY of the test Supabase. Never the production one: the script refuses it.
@@ -50,9 +51,23 @@ log() { printf '\n[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 cd "$(dirname "$0")/.."
 [[ -n "$ENV_FILE" && -r "$ENV_FILE" ]] || die "--env must be a readable env file of the TEST stack."
 [[ $YES -eq 1 ]] || die "Pass --yes to confirm this is the test stack and Judge0 is free."
-command -v node >/dev/null || die "node >= 20 is required."
 command -v docker >/dev/null || die "docker is required (for the CPU/memory monitor)."
-command -v pnpm >/dev/null || die "pnpm is required."
+command -v openssl >/dev/null || die "openssl is required."
+ENV_FILE=$(realpath "$ENV_FILE")
+HOST_NODE=0
+if command -v node >/dev/null && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)'; then HOST_NODE=1; fi
+if [[ $HOST_NODE -eq 0 ]]; then
+  # No node 20+ on the host: run node in a container with the repo mounted. --network host reaches the test containers'
+  # addresses like the host does; the env file is mounted read-only at a fixed path.
+  node() {
+    local args=() a
+    for a in "$@"; do args+=("${a/--env-file=$ENV_FILE/--env-file=/run/test.env}"); done
+    docker run --rm -i --network host -u "$(id -u):$(id -g)" -e HOME=/tmp \
+      -e LOAD_TEST_PASSWORD -e E2E_CP_PASSWORD -e NW_LOAD_PASSWORD \
+      -v "$PWD:/app" -v "$ENV_FILE:/run/test.env:ro" -w /app node:22 node "${args[@]}"
+  }
+  log "node 20+ not found on the host: using the node:22 container"
+fi
 
 SUPABASE_URL=$(grep -E '^NEXT_PUBLIC_SUPABASE_URL=' "$ENV_FILE" | tail -1 | cut -d= -f2- | tr -d '"'"'"' ')
 [[ -n "$SUPABASE_URL" ]] || die "NEXT_PUBLIC_SUPABASE_URL is missing in $ENV_FILE."
@@ -85,7 +100,15 @@ if curl -s -o /dev/null -m 10 -w '%{redirect_url}' "$RALLY_BASE/id/rally/leaderb
   die "$RALLY_BASE runs SITE_MODE=contest. Start a full-mode container of the same image on the test database (e.g. nplc-test-full) and pass --rally-base."
 fi
 
-[[ -d node_modules/@supabase/supabase-js ]] || { log "Installing dependencies"; pnpm install --frozen-lockfile; }
+if [[ ! -d node_modules/@supabase/supabase-js ]]; then
+  log "Installing dependencies"
+  if [[ $HOST_NODE -eq 1 ]] && command -v pnpm >/dev/null; then
+    pnpm install --frozen-lockfile
+  else
+    docker run --rm --network host -u "$(id -u):$(id -g)" -e HOME=/tmp -e COREPACK_HOME=/tmp/corepack \
+      -v "$PWD:/app" -w /app node:22 corepack pnpm install --frozen-lockfile
+  fi
+fi
 
 # Random dummy passwords for this run only.
 LOAD_TEST_PASSWORD="Lt-$(openssl rand -hex 12)"
