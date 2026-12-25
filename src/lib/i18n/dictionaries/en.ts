@@ -2374,6 +2374,7 @@ export const en: Dictionary = {
       release: "Remove",
       resultOf: "Result of {team}",
       addOpponent: "Scan the opponent",
+      alreadyHere: "This team is already at this post. Scan the other team.",
       playAlone: "Continue without an opponent",
       rewards: "Win {win} · Lose {lose} · Surrender Rp 0",
       save: "Save result",

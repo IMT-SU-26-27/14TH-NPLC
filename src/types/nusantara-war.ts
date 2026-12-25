@@ -155,6 +155,7 @@ export type NwMyTeam = NwTeamView & {
   shield: number;
   max_hp: number;
   clock: NwClock;
+  disqualified: boolean;
   qr_token: string;
   post: { name: string; location: string | null; explanation: string } | null;
   news: { round: number; title: string; page_ids: string[]; body: string }[];
@@ -221,7 +222,7 @@ export type NwSavedResultsProps = { results: NwPosSaved[]; onNext: () => void };
 export type NwPostResultsProps = { results: NwPosRecent[]; onChanged: () => void };
 export type NwCorrectionDialogProps = { result: NwPosRecent; onChanged: () => void };
 export type NwBoothStationProps = { booth: NwBooth; initial: NwCatalog; seen: number };
-export type NwTeamSummaryProps = { team: NwBoothTeam; onNext: () => void; disabled: boolean };
+export type NwTeamSummaryProps = { team: NwBoothTeam; onNext: () => void; onReload: () => void; disabled: boolean };
 export type NwBoothPanelProps = { catalog: NwCatalog; team: NwBoothTeam; disabled: boolean; onDeal: NwDealHandler };
 export type NwDealButtonProps = {
   deal: NwDeal | null;
@@ -237,7 +238,7 @@ export type NwTradeRowProps = {
   name: string;
   note?: string;
   price: number;
-  sellPrice: number;
+  sellPct: number;
   owned: number;
   maxBuy: number;
   teamName: string;

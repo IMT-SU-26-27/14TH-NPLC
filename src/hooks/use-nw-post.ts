@@ -18,7 +18,8 @@ export function useNwPost(initial: NwPosState) {
   const [saved, setSaved] = useState<NwPosSaved[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // Kept until an answer arrives, so saving again after a lost connection cannot pay twice.
+  // Kept until a clear answer arrives, so saving again after a lost connection cannot pay twice. "errors.generic" also
+  // means that the site lost the database's answer.
   const key = useRef<string | null>(null);
   const postId = initial.post.id;
 
@@ -30,7 +31,7 @@ export function useNwPost(initial: NwPosState) {
     startTransition(async () => {
       try {
         const result = await action();
-        key.current = null;
+        if (result.ok || result.message !== "errors.generic") key.current = null;
         if (result.ok) onOk(result.data);
         else {
           feedbackError();
@@ -58,13 +59,29 @@ export function useNwPost(initial: NwPosState) {
     claim(code: string) {
       if (pending) return;
       feedbackRead();
-      run(() => claimNwTeam(postId, code), show);
+      run(
+        () => claimNwTeam(postId, code),
+        (next) => {
+          show(next);
+          const same = next?.slots.length === state.slots.length && next.slots.every((s) => state.slots.some((x) => x.registration_id === s.registration_id));
+          if (same) setError(t("nw.post.alreadyHere"));
+        },
+      );
     },
-    release: (registrationId: string) => run(() => releaseNwTeam(postId, registrationId), show),
-    // With two teams, choosing one fills in the other when it is still empty.
+    release: (registrationId: string) =>
+      run(
+        () => releaseNwTeam(postId, registrationId),
+        (next) => {
+          setChosen(Object.fromEntries(Object.entries(outcomes).filter(([id]) => id !== registrationId)));
+          show(next);
+        },
+      ),
+    // With two teams, choosing one fills in the other when it is still empty or was filled in this way.
     choose(registrationId: string, outcome: NwPosOutcome) {
       const other = state.slots.find((s) => s.registration_id !== registrationId)?.registration_id;
-      setChosen({ ...outcomes, [registrationId]: outcome, ...(other && !outcomes[other] ? { [other]: OPPOSITE[outcome] } : {}) });
+      const previous = outcomes[registrationId];
+      const fill = other && (!outcomes[other] || (previous && outcomes[other] === OPPOSITE[previous]));
+      setChosen({ ...outcomes, [registrationId]: outcome, ...(fill ? { [other]: OPPOSITE[outcome] } : {}) });
     },
     save() {
       const requestKey = (key.current ??= crypto.randomUUID());

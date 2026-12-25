@@ -2376,6 +2376,7 @@ export const id = {
       release: "Keluarkan",
       resultOf: "Hasil {team}",
       addOpponent: "Scan tim lawan",
+      alreadyHere: "Tim ini sudah ada di pos ini. Scan tim lawannya.",
       playAlone: "Lanjut tanpa lawan",
       rewards: "Menang {win} · Kalah {lose} · Surrender Rp 0",
       save: "Simpan hasil",

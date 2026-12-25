@@ -71,15 +71,20 @@ begin
       update public.nw_events set status = 'running' where id = e.id;
     when 'region_value' then
       v_pct := (e.payload ->> 'pct')::numeric;
-      update public.nw_regions g
-      set value = greatest(0, round(g.value * (1 + v_pct / 100) / 100) * 100)
-      where case e.payload ->> 'scope'
-        when 'island' then g.island = e.payload ->> 'scope_value'
-        when 'province' then g.province = e.payload ->> 'scope_value'
-        when 'region' then g.id in (select (jsonb_array_elements_text(e.payload -> 'region_ids'))::smallint)
-        else true
-      end;
-      get diagnostics v_count = row_count;
+      with changed as (
+        update public.nw_regions g
+        set value = greatest(0, round(g.value * (1 + v_pct / 100) / 100) * 100)
+        where case e.payload ->> 'scope'
+          when 'island' then g.island = e.payload ->> 'scope_value'
+          when 'province' then g.province = e.payload ->> 'scope_value'
+          when 'region' then g.id in (select (jsonb_array_elements_text(e.payload -> 'region_ids'))::smallint)
+          else true
+        end
+        returning g.owner_id
+      )
+      select count(*), array_agg(distinct owner_id) into v_count, v_targets from changed;
+      -- The owners' phones show the value.
+      perform private.nw_touch(x::text) from unnest(v_targets) x;
       update public.nw_events set status = 'done', result = jsonb_build_object('regions', v_count) where id = e.id;
     when 'system_attack' then
       for v_reg in select * from private.nw_event_targets(e.payload) loop

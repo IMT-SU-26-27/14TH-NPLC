@@ -2905,6 +2905,7 @@ export type Database = {
       }
       nw_item_trade: {
         Args: {
+          p_expected_price?: number
           p_item_id: number
           p_key: string
           p_qty: number
@@ -2941,11 +2942,21 @@ export type Database = {
       }
       nw_pos_state: { Args: { p_post_id: string }; Returns: Json }
       nw_region_buy: {
-        Args: { p_key: string; p_region_id: number; p_registration_id: string }
+        Args: {
+          p_expected_value?: number
+          p_key: string
+          p_region_id: number
+          p_registration_id: string
+        }
         Returns: Json
       }
       nw_region_sell: {
-        Args: { p_key: string; p_region_id: number; p_registration_id: string }
+        Args: {
+          p_expected_value?: number
+          p_key: string
+          p_region_id: number
+          p_registration_id: string
+        }
         Returns: Json
       }
       nw_reset_game: { Args: { p_confirm: string }; Returns: Json }

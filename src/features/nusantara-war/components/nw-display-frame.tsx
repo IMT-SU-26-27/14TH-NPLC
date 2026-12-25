@@ -16,13 +16,13 @@ export function NwDisplayFrame({ title, clock, ticker, children }: NwDisplayFram
         </span>
         <span aria-hidden className="bg-border h-14 w-px shrink-0" />
         <h1 className="font-heading min-w-0 flex-1 truncate text-4xl font-semibold tracking-tight">{title}</h1>
-        <NwClock key={clock.server_now} clock={clock} size="lg" />
+        <NwClock clock={clock} size="lg" />
       </header>
       <main className="min-h-0 flex-1 px-12 py-4">{children}</main>
       {ticker[0] && (
-        <footer aria-live="polite" className="bg-primary text-primary-foreground flex h-16 shrink-0 items-center gap-4 px-12 text-2xl font-medium">
+        <footer aria-live="polite" className="bg-primary text-primary-foreground flex h-16 shrink-0 items-center gap-4 px-12 text-xl leading-7 font-medium">
           <MegaphoneIcon className="size-7 shrink-0" />
-          <p className="truncate">{ticker[0].text}</p>
+          <p className="line-clamp-2">{ticker[0].text}</p>
         </footer>
       )}
     </div>

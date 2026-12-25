@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MapIcon, MapPinIcon } from "lucide-react";
+import { BanIcon, MapIcon, MapPinIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
 import { getNwMyTeam, getNwSeen } from "@/lib/data/nusantara-war";
 import { localePath } from "@/lib/i18n/config";
@@ -31,7 +31,14 @@ export async function NwTeamSection({ lang }: LangProps) {
   return (
     <div className="space-y-5">
       <NwTeamLive registrationId={team.registration_id} seen={seen} />
-      <NwClock key={team.clock.server_now} clock={team.clock} />
+      <NwClock clock={team.clock} />
+      {team.disqualified && (
+        <Alert variant="destructive">
+          <BanIcon />
+          <AlertTitle>{t("dashboard.disqualifiedTitle")}</AlertTitle>
+          <AlertDescription>{t("dashboard.disqualifiedContact")}</AlertDescription>
+        </Alert>
+      )}
       <Card>
         <CardHeader>
           <CardTitle className="text-xl break-words">

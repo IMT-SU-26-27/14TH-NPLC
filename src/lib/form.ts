@@ -108,7 +108,8 @@ export function databaseErrorMessage(error: { code?: string; message: string }):
   // Text with a NUL character, mostly from a file that is not UTF-8.
   if (error.code === "22P05") return "errors.invalidCharacters";
   // No code or PGRST0..: the database was not reached ("TypeError: fetch failed", no free connection). 40P01, a deadlock:
-  // Postgres undid this change so that another one could finish. Trying again works for all of them.
-  if (!error.code || error.code.startsWith("PGRST0") || error.code === "40P01") return "errors.generic";
+  // Postgres undid this change so that another one could finish. 57014 and 55P03: it waited too long for a busy
+  // database. Trying again works for all of them.
+  if (!error.code || error.code.startsWith("PGRST0") || ["40P01", "57014", "55P03"].includes(error.code)) return "errors.generic";
   return error.message;
 }

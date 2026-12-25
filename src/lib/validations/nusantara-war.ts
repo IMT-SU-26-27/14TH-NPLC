@@ -103,11 +103,14 @@ export const nwCorrectionSchema = z.object({
 });
 
 // One deal at a booth. The database checks the money, the items, the owner and the booth again.
+// The price on the booth's screen: the database refuses the deal when it is another one by now.
+const shownPrice = z.number().int().min(0);
+
 export const nwDealSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("region_buy"), regionId: smallId }),
-  z.object({ type: z.literal("region_sell"), regionId: smallId }),
-  z.object({ type: z.literal("item_trade"), itemId: smallId, qty: quantity }),
-  z.object({ type: z.literal("asset_trade"), assetId: smallId, units: quantity, price: z.number().int().min(0) }),
+  z.object({ type: z.literal("region_buy"), regionId: smallId, price: shownPrice }),
+  z.object({ type: z.literal("region_sell"), regionId: smallId, price: shownPrice }),
+  z.object({ type: z.literal("item_trade"), itemId: smallId, qty: quantity, price: shownPrice }),
+  z.object({ type: z.literal("asset_trade"), assetId: smallId, units: quantity, price: shownPrice }),
   z.object({ type: z.literal("news_buy") }),
   z.object({ type: z.literal("attack_team"), targetId: z.uuid(), items: usedItems }),
   z.object({ type: z.literal("attack_region"), regionId: smallId, ownerId: z.uuid(), items: usedItems }),

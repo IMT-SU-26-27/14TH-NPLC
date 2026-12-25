@@ -22,7 +22,7 @@ export function NwBoothInvestment({ catalog, team, disabled, onDeal }: NwBoothPa
           key={asset.id}
           name={asset.name}
           price={asset.trade_price}
-          sellPrice={asset.trade_price}
+          sellPct={100}
           owned={team.holdings.find((h) => h.asset_id === asset.id)?.units ?? 0}
           maxBuy={Math.floor(team.cash / asset.trade_price)}
           teamName={team.name}

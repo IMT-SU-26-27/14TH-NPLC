@@ -85,11 +85,11 @@ async function runDeal(deal: NwDeal, key: string, team: string) {
   const who = { p_key: key, p_registration_id: team };
   switch (deal.type) {
     case "region_buy":
-      return supabase.rpc("nw_region_buy", { ...who, p_region_id: deal.regionId });
+      return supabase.rpc("nw_region_buy", { ...who, p_region_id: deal.regionId, p_expected_value: deal.price });
     case "region_sell":
-      return supabase.rpc("nw_region_sell", { ...who, p_region_id: deal.regionId });
+      return supabase.rpc("nw_region_sell", { ...who, p_region_id: deal.regionId, p_expected_value: deal.price });
     case "item_trade":
-      return supabase.rpc("nw_item_trade", { ...who, p_item_id: deal.itemId, p_qty: deal.qty });
+      return supabase.rpc("nw_item_trade", { ...who, p_item_id: deal.itemId, p_qty: deal.qty, p_expected_price: deal.price });
     case "asset_trade":
       return supabase.rpc("nw_asset_trade", { ...who, p_asset_id: deal.assetId, p_units: deal.units, p_expected_price: deal.price });
     case "news_buy":

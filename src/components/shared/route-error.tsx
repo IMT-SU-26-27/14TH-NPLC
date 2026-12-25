@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { RotateCwIcon, TriangleAlertIcon } from "lucide-react";
+import { useAutoRetry } from "@/hooks/use-auto-retry";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
@@ -12,6 +13,7 @@ import type { RouteErrorProps } from "@/types/system";
 // committee can match against the server logs.
 export function RouteError({ error, retry, homeHref = "/", homeLabel = "system.backHome" }: RouteErrorProps) {
   const { t, href } = useI18n();
+  useAutoRetry(retry);
 
   useEffect(() => {
     console.error(error);

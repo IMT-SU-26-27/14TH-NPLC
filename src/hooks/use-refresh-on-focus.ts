@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { serverIsUp } from "@/lib/server-is-up";
 import type { RefreshOnFocus } from "@/types/system";
 
 // Light replacement for realtime on registration pages: fresh server data when the tab becomes visible again (at most
@@ -20,7 +21,11 @@ export function useRefreshOnFocus(minIntervalMs = 30_000): RefreshOnFocus {
     // The page was just rendered on the server, so it counts as a refresh.
     lastRefresh.current = Date.now();
     const onVisible = () => {
-      if (document.visibilityState === "visible" && Date.now() - lastRefresh.current >= minIntervalMs) refresh();
+      if (document.visibilityState !== "visible" || Date.now() - lastRefresh.current < minIntervalMs) return;
+      // A phone that just woke up may not be online yet.
+      void serverIsUp().then((up) => {
+        if (up) refresh();
+      });
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);

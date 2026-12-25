@@ -390,6 +390,36 @@ select public.nw_run_event(gen_random_uuid(), 'cash_adjust', '{"target": "all", 
 select pg_temp.check(pg_temp.cash('T02') = 50000 and pg_temp.cash('T03') = 200000, 'all teams: without the disqualified ones');
 update public.registrations set disqualified_at = null, disqualification_reason = null where id = pg_temp.reg('T02');
 
+-- ----- A price that changes while the LO confirms; signals outside a round -----
+
+select public.nw_region_buy(null, pg_temp.reg('T03'), (select id from public.nw_regions where size = 'small' order by id limit 1), 100000);
+update public.nw_live set version = 0, changed_in = null where true;
+select public.nw_run_event(gen_random_uuid(), 'region_value', '{"pct": 50, "scope": "all"}', false, '');
+select pg_temp.check((select version from public.nw_live where id = pg_temp.reg('T03')::text) = 1
+  and (select version from public.nw_live where id = pg_temp.reg('T01')::text) = 0, 'only owners hear about an unannounced value change');
+select pg_temp.fails(format($$select public.nw_region_sell(null, %L, (select id from public.nw_regions where owner_id is not null), 100000)$$, pg_temp.reg('T03')), 'price_changed');
+select public.nw_region_sell(null, pg_temp.reg('T03'), (select id from public.nw_regions where owner_id is not null), 150000);
+select pg_temp.fails(format($$select public.nw_region_buy(null, %L, (select id from public.nw_regions where size = 'small' order by id limit 1), 100000)$$, pg_temp.reg('T03')), 'price_changed');
+select pg_temp.fails(format($$select public.nw_item_trade(null, %L, (select id from public.nw_items where name = 'Attack 50'), 1, 84900)$$, pg_temp.reg('T03')), 'price_changed');
+select public.nw_item_trade(null, pg_temp.reg('T03'), (select id from public.nw_items where name = 'Attack 50'), 1, 85000);
+select public.nw_pos_claim('00000000-0000-4000-8000-0000000000f1', 'T02');
+update public.nw_pos_slots set claimed_at = now() - interval '1 day' where true;
+select private.nw_tick();
+select pg_temp.check(not exists (select 1 from public.nw_pos_slots), 'the ticker releases a slot nobody saved');
+select public.nw_pause_round();
+update public.nw_live set version = 0, changed_in = null where true;
+select public.nw_adjust_items(null, pg_temp.reg('T01'), (select id from public.nw_items where name = 'Attack 50'), 1, 'test');
+select pg_temp.check((select version from public.nw_live where id = 'monitor') = 1, 'the big screens hear about changes while no round runs');
+update public.nw_live set version = 0, changed_in = null where true;
+update public.registrations set disqualified_at = now(), disqualification_reason = 'test' where id = pg_temp.reg('T02');
+select pg_temp.check((select count(*) from public.nw_live where version = 1 and id in ('monitor', pg_temp.reg('T02')::text)) = 2,
+  'a disqualification reaches the big screens and the team');
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000c2');
+select pg_temp.check((public.nw_my_team() ->> 'disqualified')::boolean, 'the phone says the team is disqualified');
+select pg_temp.act_as('00000000-0000-4000-8000-0000000000a1');
+update public.registrations set disqualified_at = null, disqualification_reason = null where id = pg_temp.reg('T02');
+select public.nw_resume_round();
+
 -- ----- A post switched off, a booth closed, a pause -----
 
 select public.nw_pos_claim('00000000-0000-4000-8000-0000000000f1', 'T02');

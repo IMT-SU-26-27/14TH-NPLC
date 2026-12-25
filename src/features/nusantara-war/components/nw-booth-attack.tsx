@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { stillOwned } from "@/lib/nusantara-war/quantities";
 import { useI18n } from "@/hooks/use-i18n";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { FieldGroup, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -16,9 +17,10 @@ export function NwBoothAttack({ catalog, team, disabled, onDeal }: NwBoothPanelP
   const [mode, setMode] = useState("team");
   const [targetId, setTargetId] = useState("");
   const [regionId, setRegionId] = useState("");
-  const [items, setItems] = useState<Record<string, number>>({});
+  const [chosen, setChosen] = useState<Record<string, number>>({});
 
   const weapons = team.items.filter((i) => i.kind === "attack");
+  const items = stillOwned(weapons, chosen);
   const damage = weapons.reduce((sum, i) => sum + i.amount * (items[i.id] ?? 0), 0);
   const teams = (catalog.teams ?? [])
     .filter((x) => x.registration_id !== team.registration_id)
@@ -59,7 +61,7 @@ export function NwBoothAttack({ catalog, team, disabled, onDeal }: NwBoothPanelP
           </Tabs>
           <FieldSet>
             <FieldLegend>{t("nw.attack.items")}</FieldLegend>
-            <NwItemQuantities items={weapons} value={items} disabled={disabled} onChange={setItems} />
+            <NwItemQuantities items={weapons} value={items} disabled={disabled} onChange={setChosen} />
           </FieldSet>
           <NwDealButton
             deal={deal}
@@ -67,7 +69,7 @@ export function NwBoothAttack({ catalog, team, disabled, onDeal }: NwBoothPanelP
             description={t("nw.deal.confirm.attack", { team: team.name, target, damage })}
             disabled={disabled}
             onDeal={onDeal}
-            onDone={() => setItems({})}
+            onDone={() => setChosen({})}
             variant="destructive"
             className="h-12 w-full text-base"
           />

@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowRightIcon } from "lucide-react";
+import { ArrowRightIcon, RotateCwIcon } from "lucide-react";
 import { formatMoney } from "@/lib/nusantara-war/format";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import type { NwTeamSummaryProps } from "@/types/nusantara-war";
 
-export function NwTeamSummary({ team, onNext, disabled }: NwTeamSummaryProps) {
+export function NwTeamSummary({ team, onNext, onReload, disabled }: NwTeamSummaryProps) {
   const { t } = useI18n();
 
   return (
@@ -15,7 +15,10 @@ export function NwTeamSummary({ team, onNext, disabled }: NwTeamSummaryProps) {
       <CardHeader>
         <CardTitle className="text-2xl break-words">{team.name}</CardTitle>
         <CardDescription className="font-mono text-base">{team.code}</CardDescription>
-        <CardAction>
+        <CardAction className="flex gap-2">
+          <Button variant="outline" size="icon" disabled={disabled} onClick={onReload} aria-label={t("common.reload")}>
+            <RotateCwIcon />
+          </Button>
           <Button disabled={disabled} onClick={onNext}>
             {t("rally.lo.nextTeam")}
             <ArrowRightIcon />
