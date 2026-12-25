@@ -411,7 +411,7 @@ update public.nw_live set version = 0, changed_in = null where true;
 select public.nw_adjust_items(null, pg_temp.reg('T01'), (select id from public.nw_items where name = 'Attack 50'), 1, 'test');
 select pg_temp.check((select version from public.nw_live where id = 'monitor') = 1, 'the big screens hear about changes while no round runs');
 update public.nw_live set version = 0, changed_in = null where true;
-update public.registrations set disqualified_at = now(), disqualification_reason = 'test' where id = pg_temp.reg('T02');
+update public.registrations set disqualification_reason = 'test' where id = pg_temp.reg('T02');
 select pg_temp.check((select count(*) from public.nw_live where version = 1 and id in ('monitor', pg_temp.reg('T02')::text)) = 2,
   'a disqualification reaches the big screens and the team');
 select pg_temp.act_as('00000000-0000-4000-8000-0000000000c2');
@@ -430,12 +430,17 @@ select public.nw_pos_release('00000000-0000-4000-8000-0000000000f1', pg_temp.reg
 select pg_temp.check(not exists (select 1 from public.nw_pos_slots), 'a team can leave a post that was switched off');
 update public.rally_posts set is_active = true where id = '00000000-0000-4000-8000-0000000000f1';
 update public.nw_live set version = 0, changed_in = null where true;
+select private.nw_tick();
+select pg_temp.check((select version from public.nw_live where id = 'admin') = 0, 'the ticker alone does not signal the admin pages');
 select public.nw_set_booth('item', 1::smallint, false);
 select pg_temp.check((select version from public.nw_live where id = 'game') = 1, 'booth screens hear that a booth closed');
 select public.nw_set_booth('item', 1::smallint, true);
 select public.nw_pos_claim('00000000-0000-4000-8000-0000000000f1', 'T02');
 select public.nw_pause_round();
 update public.nw_pos_slots set claimed_at = now() - interval '20 minutes' where true;
+update public.nw_actions set created_at = now() - interval '20 minutes' where type = 'round.pause';
+select private.nw_tick();
+select pg_temp.check(jsonb_array_length(public.nw_pos_state('00000000-0000-4000-8000-0000000000f1') -> 'slots') = 1, 'the ticker keeps a slot during a pause');
 select public.nw_resume_round();
 select pg_temp.check(jsonb_array_length(public.nw_pos_state('00000000-0000-4000-8000-0000000000f1') -> 'slots') = 1, 'a pause doesn''t cost a team its slot');
 

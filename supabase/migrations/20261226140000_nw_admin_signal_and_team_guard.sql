@@ -21,11 +21,12 @@ begin
 end;
 $$;
 revoke all on function private.nw_touch_admin() from public;
-create trigger nw_corrections_touch after insert or update on public.nw_corrections for each statement execute function private.nw_touch_admin();
-create trigger nw_events_touch after insert or update on public.nw_events for each statement execute function private.nw_touch_admin();
+-- For each row: a statement trigger also fires for an update of no rows, which the ticker does every 5 seconds.
+create trigger nw_corrections_touch after insert or update or delete on public.nw_corrections for each row execute function private.nw_touch_admin();
+create trigger nw_events_touch after insert or update or delete on public.nw_events for each row execute function private.nw_touch_admin();
 create trigger nw_rounds_touch_admin after update of duration_sec, value_multiplier on public.nw_rounds for each statement
   execute function private.nw_touch_admin();
-create trigger nw_game_touch after update of settings on public.nw_game for each statement execute function private.nw_touch_admin();
+create trigger nw_game_touch after update of settings, leaderboard_mode on public.nw_game for each statement execute function private.nw_touch_admin();
 create trigger nw_teams_touch after insert on public.nw_teams for each statement execute function private.nw_touch_admin();
 
 -- ----- A team in a started game -----
@@ -50,7 +51,11 @@ create trigger registrations_nw_keep_team before delete on public.registrations 
 create trigger registrations_nw_keep_team_accepted before update of status on public.registrations for each row
   when (old.status = 'accepted' and new.status <> 'accepted') execute function private.nw_keep_team();
 
--- The team's phone shows a replaced QR at once.
+-- The team's phone shows a replaced QR at once. The unique constraint becomes an index with a condition: Postgres then
+-- doesn't lock the team against foreign key checks for a new QR, which could deadlock with an attack on that team.
+alter table public.registrations drop constraint registrations_rally_qr_token_key;
+create unique index registrations_rally_qr_token_key on public.registrations (rally_qr_token) where rally_qr_token is not null;
+
 create function private.nw_touch_qr()
 returns trigger
 language plpgsql

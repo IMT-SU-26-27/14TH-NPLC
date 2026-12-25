@@ -164,7 +164,8 @@ begin
 end;
 $$;
 
--- A disqualification reaches the team's phone and the ranking on the big screens.
+-- A disqualification reaches the team's phone and the ranking on the big screens. Not "update of disqualified_at": the
+-- site writes only the reason, and another trigger fills in the time.
 create function private.nw_touch_disqualified()
 returns trigger
 language plpgsql
@@ -178,7 +179,7 @@ begin
 end;
 $$;
 revoke all on function private.nw_touch_disqualified() from public;
-create trigger registrations_nw_touch_disqualified after update of disqualified_at on public.registrations for each row
+create trigger registrations_nw_touch_disqualified after update on public.registrations for each row
   when (old.disqualified_at is distinct from new.disqualified_at) execute function private.nw_touch_disqualified();
 
 -- Adds 'disqualified'.
@@ -203,7 +204,7 @@ begin
   select p.name, p.location, p.nw_explanation into v_slot
   from public.nw_pos_slots s join public.rally_posts p on p.id = s.post_id
   where s.registration_id = v_reg
-    and s.claimed_at >= now() - make_interval(mins => private.nw_setting('pos_slot_timeout_min')::integer);
+    and s.claimed_at >= private.nw_slot_cutoff();
 
   return private.nw_team_view(v_reg, true) || jsonb_build_object(
     'clock', private.nw_clock(),

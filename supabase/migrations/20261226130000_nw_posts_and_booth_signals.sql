@@ -72,7 +72,65 @@ begin
 end;
 $$;
 
--- The slot time out starts again after a pause.
+-- Slots from before this moment are free again. A pause doesn't count, so none runs out while the round is paused.
+create function private.nw_slot_cutoff()
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when (private.nw_current_round()).status = 'paused' then '-infinity'::timestamptz
+    else now() - make_interval(mins => private.nw_setting('pos_slot_timeout_min')::integer) end;
+$$;
+revoke all on function private.nw_slot_cutoff() from public;
+
+create or replace function private.nw_expire_slots()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from public.nw_pos_slots where claimed_at < private.nw_slot_cutoff();
+$$;
+
+create or replace function public.nw_pos_state(p_post_id uuid)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_post public.rally_posts := private.nw_assert_post(p_post_id);
+begin
+  perform private.nw_settle_if_due();
+  return jsonb_build_object(
+    'post', jsonb_build_object('id', v_post.id, 'name', v_post.name, 'location', v_post.location,
+      'win_reward', coalesce(v_post.nw_win_reward, private.nw_setting('pos_win_reward')::integer),
+      'lose_reward', coalesce(v_post.nw_lose_reward, private.nw_setting('pos_lose_reward')::integer)),
+    'clock', private.nw_clock(),
+    'slots', coalesce((
+      select jsonb_agg(private.nw_team_label(s.registration_id)
+        || jsonb_build_object('registration_id', s.registration_id, 'claimed_at', s.claimed_at,
+             'expires_at', s.claimed_at + make_interval(mins => private.nw_setting('pos_slot_timeout_min')::integer))
+        order by s.claimed_at)
+      from public.nw_pos_slots s
+      where s.post_id = p_post_id
+        and s.claimed_at >= private.nw_slot_cutoff()), '[]'),
+    'recent', coalesce((
+      select jsonb_agg(x order by x.id desc) from (
+        select x.id, x.outcome, x.reward, x.created_at, x.drop_status, i.name as drop_item, t.code, r.team_name as name,
+          (select c.status from public.nw_corrections c where c.result_id = x.id order by c.id desc limit 1) as correction
+        from public.nw_pos_results x
+        join public.nw_teams t on t.registration_id = x.registration_id
+        join public.registrations r on r.id = x.registration_id
+        left join public.nw_items i on i.id = x.drop_item_id
+        where x.post_id = p_post_id order by x.id desc limit 10) x), '[]')
+  );
+end;
+$$;
+
+-- The slot time out goes on where the pause stopped it.
 create or replace function public.nw_resume_round()
 returns jsonb
 language plpgsql
@@ -88,8 +146,10 @@ begin
   if r.status is distinct from 'paused' then
     perform private.nw_fail('round_not_paused');
   end if;
-  -- Teams at a post keep their slot: the time out doesn't count the pause.
-  update public.nw_pos_slots set claimed_at = claimed_at + (now() - (select max(claimed_at) from public.nw_pos_slots)) where true;
+  -- A team that came during the pause starts from now.
+  update public.nw_pos_slots
+  set claimed_at = claimed_at + (now() - greatest(claimed_at, (select max(created_at) from public.nw_actions where type = 'round.pause')))
+  where true;
   update public.nw_rounds set clock_anchor = now(), status = 'running' where number = r.number;
   return private.nw_finish(jsonb_build_object('round', r.number));
 end;
