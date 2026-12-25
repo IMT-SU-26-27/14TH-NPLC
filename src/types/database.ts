@@ -1152,6 +1152,7 @@ export type Database = {
           competition_id: string | null
           current_round: number | null
           id: number
+          leaderboard_mode: string
           settings: Json
           settled_at: string | null
           updated_at: string
@@ -1161,6 +1162,7 @@ export type Database = {
           competition_id?: string | null
           current_round?: number | null
           id?: number
+          leaderboard_mode?: string
           settings: Json
           settled_at?: string | null
           updated_at?: string
@@ -1170,6 +1172,7 @@ export type Database = {
           competition_id?: string | null
           current_round?: number | null
           id?: number
+          leaderboard_mode?: string
           settings?: Json
           settled_at?: string | null
           updated_at?: string
@@ -1387,6 +1390,35 @@ export type Database = {
           },
           {
             foreignKeyName: "nw_ledger_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "nw_teams"
+            referencedColumns: ["registration_id"]
+          },
+        ]
+      }
+      nw_live: {
+        Row: {
+          changed_in: unknown
+          id: string
+          registration_id: string | null
+          version: number
+        }
+        Insert: {
+          changed_in?: unknown
+          id: string
+          registration_id?: string | null
+          version?: number
+        }
+        Update: {
+          changed_in?: unknown
+          id?: string
+          registration_id?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nw_live_registration_id_fkey"
             columns: ["registration_id"]
             isOneToOne: false
             referencedRelation: "nw_teams"
@@ -2955,6 +2987,7 @@ export type Database = {
         Returns: Json
       }
       nw_setup_teams: { Args: never; Returns: Json }
+      nw_set_leaderboard: { Args: { p_mode: string }; Returns: Json }
       nw_shield: {
         Args: {
           p_items: Json
@@ -2965,11 +2998,13 @@ export type Database = {
         Returns: Json
       }
       nw_start_round: { Args: { p_number: number }; Returns: Json }
+      nw_status: { Args: never; Returns: Json }
       nw_stop_event: { Args: { p_event_id: number }; Returns: Json }
       nw_update_round: {
         Args: { p_duration_min: number; p_multiplier: number; p_number: number }
         Returns: Json
       }
+      nw_world: { Args: never; Returns: Json }
       rally_leaderboard_freeze_check: {
         Args: { p_competition_id: string }
         Returns: string

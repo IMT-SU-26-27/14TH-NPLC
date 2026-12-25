@@ -2,12 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useServerClockOffset } from "@/hooks/use-server-clock-offset";
-import type { NwRound } from "@/types/nusantara-war";
+import type { NwClockRound } from "@/types/nusantara-war";
 
 // Seconds left in a Nusantara War round, ticking every second while it runs. Mirrors private.nw_elapsed: the banked
 // offset plus the time since the clock was last started, on the server's clock. Null for a running round until
 // mounted, so the server render and the first client render agree.
-export function useNwRoundClock(round: NwRound): number | null {
+export function useNwRoundClock(round: NwClockRound): number | null {
   const offsetMs = useServerClockOffset();
   const [now, setNow] = useState<number | null>(null);
   const running = round.status === "running" && round.clock_anchor !== null;

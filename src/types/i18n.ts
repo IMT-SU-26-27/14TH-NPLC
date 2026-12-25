@@ -6,6 +6,7 @@ export type Locale = "id" | "en";
 export type Dictionary = typeof id;
 
 export type TranslateParams = Record<string, string | number>;
+export type Translate = (key: string, params?: TranslateParams) => string;
 
 export type I18nContextValue = {
   lang: Locale;

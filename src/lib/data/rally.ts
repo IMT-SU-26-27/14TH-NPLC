@@ -20,6 +20,7 @@ import type {
 
 const POST_SELECT = `
   id, name, kind, location, points_win, points_lose, points_draw, allow_draw, is_active, updated_at,
+  nw_win_reward, nw_lose_reward, nw_drop_chance, nw_explanation,
   assignments:rally_post_assignments ( lo:profiles ( id, full_name ) )
 `;
 
