@@ -16,19 +16,33 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ContestBar } from "@/features/cp/components/contest-bar";
 import { ContestTimer } from "@/features/cp/components/contest-timer";
 import { LeaderboardLegend } from "@/features/cp/components/leaderboard-legend";
+import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
 import { LeaderboardProblemCell } from "@/features/cp/components/leaderboard-problem-cell";
 import { ProblemStatusBadge } from "@/features/cp/components/problem-status-badge";
 import { ScoreDelta } from "@/features/cp/components/score-delta";
 import { VerdictBadge } from "@/features/cp/components/verdict-badge";
 import type { ContestBarView, ContestComponentsPreviewProps, ContestContext, CpSession, LeaderboardCellSize, ProblemStatus, VerdictBadgeKind } from "@/types/cp";
 
-const KINDS: VerdictBadgeKind[] = ["accepted", "solved", "wrongAnswer", "runtimeError", "timeLimit", "compileError", "judgeError", "judging", "run", "lateRejected"];
+const KINDS: VerdictBadgeKind[] = [
+  "accepted",
+  "solved",
+  "wrongAnswer",
+  "runtimeError",
+  "timeLimit",
+  "memoryLimit",
+  "compileError",
+  "judgeError",
+  "judging",
+  "run",
+  "lateRejected",
+];
 const SCORE_FOR: Partial<Record<VerdictBadgeKind, number>> = {
   accepted: 100,
   solved: 0,
   wrongAnswer: -PREVIEW_PENALTY,
   runtimeError: -PREVIEW_PENALTY,
   timeLimit: -PREVIEW_PENALTY,
+  memoryLimit: -PREVIEW_PENALTY,
   compileError: -PREVIEW_PENALTY,
 };
 const CELL_SIZES: LeaderboardCellSize[] = ["sm", "default", "lg"];
@@ -264,6 +278,15 @@ export async function ContestComponentsPreview({ lang }: ContestComponentsPrevie
           <AlertTitle>{t("cp.contest.board.closedTitle")}</AlertTitle>
           <AlertDescription>{t("cp.contest.board.closedLead")}</AlertDescription>
         </Alert>
+        <BlurredLeaderboard
+          headers={[
+            t("cp.contest.board.colRank"),
+            t("cp.contest.board.colTeam"),
+            t("cp.contest.board.colScore"),
+            t("cp.contest.board.colRuntime"),
+            t("cp.contest.board.colMemory"),
+          ]}
+        />
         <Card className="py-0">
           <Table>
             <TableHeader>

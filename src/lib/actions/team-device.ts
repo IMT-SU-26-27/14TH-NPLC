@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getCurrentUser } from "@/lib/data/auth";
+import { getCurrentUser, isAdmin, NOT_ADMIN } from "@/lib/data/auth";
 import { currentDeviceLabel, ensureDeviceId } from "@/lib/team-device";
 import { uuidSchema } from "@/lib/validations/admin";
 import { singleDeviceSchema, teamDeviceAnswerSchema, teamDeviceSyncSchema } from "@/lib/validations/team-device";
@@ -68,13 +68,9 @@ export async function answerTeamDevice(input: TeamDeviceAnswerInput): Promise<Ac
   return { ok: true, data };
 }
 
-async function isAdmin() {
-  return (await getCurrentUser())?.role === "admin";
-}
-
 // Admin: free a team so its next device gets in without asking (e.g. the active laptop broke).
 export async function resetTeamDevice(registrationId: string): Promise<ActionResult> {
-  if (!(await isAdmin())) return { ok: false, message: "errors.adminOnly" };
+  if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
   const id = uuidSchema.safeParse(registrationId);
   if (!id.success) return { ok: false, message: "errors.invalidRequest" };
 
@@ -87,7 +83,7 @@ export async function resetTeamDevice(registrationId: string): Promise<ActionRes
 
 // Admin: the emergency switch. Off lets every device of a team in, as before this rule.
 export async function setSingleDevice(competitionId: string, enabled: boolean): Promise<ActionResult> {
-  if (!(await isAdmin())) return { ok: false, message: "errors.adminOnly" };
+  if (!(await isAdmin())) return { ok: false, message: NOT_ADMIN };
   const parsed = singleDeviceSchema.safeParse({ competitionId, enabled });
   if (!parsed.success) return { ok: false, message: "errors.invalidRequest" };
 

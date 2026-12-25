@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { resolveLang } from "@/lib/i18n/server";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ContestShellSkeleton } from "@/features/cp/components/contest-shell-skeleton";
 import { ContestHome } from "@/features/cp/components/cp-sections";
 import type { LangPageProps } from "@/types/i18n";
 
@@ -15,10 +16,16 @@ export default async function Page({ params }: LangPageProps) {
   const lang = await resolveLang(params);
 
   return (
-    <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-4 py-8">
-      <Suspense fallback={<Skeleton className="h-96" />}>
-        <ContestHome lang={lang} />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <ContestShellSkeleton>
+          <Skeleton className="h-14 max-w-md" />
+          <Skeleton className="h-44 lg:h-24" />
+          <Skeleton className="h-96" />
+        </ContestShellSkeleton>
+      }
+    >
+      <ContestHome lang={lang} />
+    </Suspense>
   );
 }

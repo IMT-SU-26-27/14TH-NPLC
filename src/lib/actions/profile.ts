@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
+import { authErrorKey, databaseErrorMessage, errorState, fieldErrorState, successState } from "@/lib/form";
 import { changePasswordSchema, profileSchema } from "@/lib/validations/profile";
 import type { FormState } from "@/types";
 
@@ -42,14 +42,13 @@ export async function changePassword(_prev: FormState, formData: FormData): Prom
 
   const { error: wrong } = await supabase.auth.signInWithPassword({ email: user.email, password: parsed.data.currentPassword });
   if (wrong) {
+    if (wrong.status !== 400) return errorState(authErrorKey(wrong));
     return { status: "error", fieldErrors: { currentPassword: [{ message: "profile.wrongCurrentPassword" }] } };
   }
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
-    if (error.code === "same_password") return errorState("auth.errors.samePassword");
-    if (error.code === "weak_password") return errorState("auth.errors.weakPassword");
-    return errorState(error.message);
+    return errorState(authErrorKey(error));
   }
   return successState("profile.passwordChanged");
 }

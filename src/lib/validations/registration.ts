@@ -22,18 +22,10 @@ export const referralCodeSchema = z
   .toUpperCase()
   .regex(/^[A-Z0-9]{8}$/, "validation.referralCode");
 
-// The participant's own Instagram post with the twibbon: https, instagram.com, a post or reel path.
+// The participant's own Instagram post with the twibbon: https, instagram.com, a post or reel path. The same rule as
+// the check on registration_members.twibbon_post_url, so what passes here is also saved.
 export function isInstagramPostUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === "https:" &&
-      (url.hostname === "instagram.com" || url.hostname === "www.instagram.com") &&
-      /^\/(p|reel|reels)\/[A-Za-z0-9_-]+/.test(url.pathname)
-    );
-  } catch {
-    return false;
-  }
+  return /^https:\/\/(www\.)?instagram\.com\/(p|reel|reels)\/[A-Za-z0-9_-]+/.test(value);
 }
 
 // Empty while the competition has no twibbon link yet; the database requires it once a link is set.
@@ -44,12 +36,12 @@ const twibbonPostUrl = z
   ])
   .optional();
 
-export const PAYMENT_PROOF_FORMATS_LIST = ["jpg", "jpeg", "png", "webp", "pdf"] as const;
+export const PAYMENT_PROOF_FORMATS = ["jpg", "jpeg", "png", "webp", "pdf"] as const;
 
 export const createRegistrationSchema = z.object({
   competitionId: z.uuid(),
   paymentProofPublicId: z.string().min(1, "errors.proofRequired"),
-  paymentProofFormat: z.enum(PAYMENT_PROOF_FORMATS_LIST, "errors.proofRequired"),
+  paymentProofFormat: z.enum(PAYMENT_PROOF_FORMATS, "errors.proofRequired"),
   teamName: z.string().trim().min(2, "validation.teamNameMin").max(60, "validation.teamNameMax"),
   school: schoolSchema,
   leaderName: fullName,
@@ -66,8 +58,6 @@ export const joinTeamSchema = z.object({
   phone,
   twibbonPostUrl,
 });
-
-export const PAYMENT_PROOF_FORMATS = PAYMENT_PROOF_FORMATS_LIST;
 
 export const submitPaymentSchema = z.object({
   registrationId: z.uuid(),

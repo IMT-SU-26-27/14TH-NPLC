@@ -1,13 +1,16 @@
+import type { ComponentProps, ReactNode } from "react";
 import type { z } from "zod";
+import type { Badge } from "@/components/ui/badge";
 import type { Enums, Tables } from "@/types/database";
 import type { Locale } from "@/types/i18n";
 import type {
   codeSubmissionSchema,
   focusFiltersSchema,
   focusLeaveSchema,
+  focusReturnSchema,
   problemSchema,
-  sessionSchema,
   submissionFiltersSchema,
+  validateTestCasesSchema,
 } from "@/lib/validations/cp";
 
 export type CpLanguage = Enums<"cp_language">;
@@ -16,9 +19,25 @@ export type CpSessionStatus = Enums<"cp_session_status">;
 export type CpDifficulty = Enums<"cp_difficulty">;
 export type CpRound = Enums<"cp_round">;
 // A submission's response as the guidebook names it.
-export type CpOutcome = "accepted" | "solved" | "wrongAnswer" | "runtimeError" | "timeLimit" | "compileError" | "judgeError";
+export type CpOutcome =
+  | "accepted"
+  | "solved"
+  | "wrongAnswer"
+  | "runtimeError"
+  | "timeLimit"
+  | "memoryLimit"
+  | "compileError"
+  | "judgeError";
 // Everything a VerdictBadge shows: a guidebook response, or a state around judging that never carries a score.
 export type VerdictBadgeKind = CpOutcome | "judging" | "run" | "lateRejected";
+export type VerdictBadgeLook = { variant: ComponentProps<typeof Badge>["variant"]; className?: string; icon: ReactNode };
+
+// Per-language limits as a problem stores them ({cpp, java, python}); a missing language uses the fallback.
+export type CpLanguageLimits = Partial<Record<CpLanguage, number>>;
+export type CodeConstraintConfig = { maxCodeBytes: number | null; forbiddenPatterns: string[] };
+export type CodeConstraintViolation =
+  | { kind: "max_code_bytes"; actualBytes: number; maxBytes: number }
+  | { kind: "forbidden_pattern"; pattern: string };
 // The round a ContestBar shows (cp_sessions.round).
 export type ContestRound = CpRound;
 
@@ -30,7 +49,9 @@ export type CpScore = Tables<"cp_scores">;
 export type CodeSubmissionInput = z.infer<typeof codeSubmissionSchema>;
 // What the form sends (keepInput / keepOutput may be left out).
 export type ProblemInput = z.input<typeof problemSchema>;
-export type SessionInput = z.infer<typeof sessionSchema>;
+export type ValidateTestCasesInput = z.input<typeof validateTestCasesSchema>;
+export type TestCaseInputRef = z.infer<typeof validateTestCasesSchema>["testCases"][number];
+export type TestCaseValidationResult = { index: number; valid: boolean; error: string | null };
 
 // ----- Judge0 -----
 
@@ -97,15 +118,6 @@ export type SubmissionOutcome = JudgeSummary & {
 
 // ----- Contest pages -----
 
-export type CpAccessRow = {
-  competition_id: string;
-  registration_id: string;
-  session_status: CpSessionStatus;
-  round: CpRound;
-  // Only true once the finalists are announced (or the final has started).
-  is_finalist: boolean;
-};
-
 export type ContestProblemListItem = Pick<CpProblem, "id" | "level" | "difficulty" | "title" | "title_en" | "points"> & {
   // Net points on this problem (+points once solved, minus penalties); null when not tried yet.
   netPoints: number | null;
@@ -142,7 +154,7 @@ export type ContestContext = {
   registrationId: string | null; // null for admins previewing
   teamName: string | null;
   session: CpSession;
-  // When the participants' leaderboard closes for the last hour (null: not on its own).
+  // When the participants' leaderboard closes for the last 15 minutes (null: not on its own).
   autoFreezeAt: string | null;
 };
 
@@ -188,20 +200,22 @@ export type RecentSubmission = {
 };
 
 // The team's own line on the problem list summary (screen 3). Rank is null when the team is not on the
-// leaderboard yet; while frozen, every value is the one at the moment it closed.
+// leaderboard yet. While frozen, the totals are those at the moment it closed; rank and teamCount are null.
 export type TeamStanding = {
   score: number;
   totalRuntimeMs: number;
   totalMemoryKb: number;
   rank: number | null;
-  teamCount: number;
+  teamCount: number | null;
   frozen: boolean;
 };
 
 export type LeaderboardRow = Pick<
   CpScore,
-  "registration_id" | "team_name" | "school" | "total_points" | "solved" | "total_runtime_ms" | "total_memory_kb" | "last_solved_at" | "problems"
->;
+  "registration_id" | "team_name" | "school" | "total_points" | "solved" | "tests_passed" | "total_runtime_ms" | "total_memory_kb" | "last_solved_at" | "problems"
+> &
+  // Missing in the standings captured at the freeze.
+  Partial<Pick<CpScore, "updated_at">>;
 
 // One team's result on one problem, from cp_scores.problems.
 export type ProblemStatus = { solved: boolean; wrong: number };
@@ -249,6 +263,23 @@ export type ContestBarProps = {
   disqualified?: boolean;
 };
 
+// Frame of a contest screen. context null: no contest to show, so the site header stays instead of the bar.
+export type ContestShellProps = {
+  lang: Locale;
+  context: ContestContext | null;
+  view: ContestBarView;
+  children: ReactNode;
+};
+
+export type ContestShellSkeletonProps = {
+  children: ReactNode;
+};
+
+export type TeamStandingSummaryProps = {
+  standing: TeamStanding;
+  lang: Locale;
+};
+
 // One state of the result panel (board cp-02-panel-hasil) for the internal components page.
 export type PanelStateFixture = {
   id: string;
@@ -287,6 +318,8 @@ export type ContestTimerProps = {
 // The admin's finalist picker: the preliminary standings, which teams are picked, and which are disqualified.
 export type FinalRoundCardProps = {
   contest: AdminContest;
+  /** Submissions not judged yet: the finalists are picked once this is 0. */
+  judging: number;
   standings: LeaderboardRow[];
   finalistIds: string[];
   disqualifiedIds: string[];
@@ -311,16 +344,14 @@ export type AdminContest = {
 
 // ----- Component props -----
 
-export type CpPageProps = {
-  params: Promise<{ lang: string }>;
-};
-
 export type CpProblemPageProps = {
   params: Promise<{ lang: string; id: string }>;
 };
 
 export type ProblemWorkspaceProps = {
   problemId: string;
+  // Whose code drafts to open: teams may share a computer.
+  team: string;
   statement: React.ReactNode;
   recent: RecentSubmission[];
   cooldownSeconds: number;
@@ -366,18 +397,53 @@ export type TestVerdictBadgeProps = {
 };
 
 export type LeaderboardTableProps = {
+  // cp_sessions.updated_at the page was rendered with, to notice a change made before Realtime was connected.
+  // Undefined when the status changed while the page was opening, so it no longer fits: the first connection moves the team.
+  updatedAt: string | undefined;
   initialRows: LeaderboardRow[];
   // Published problems in level order, one column each.
   problems: LeaderboardProblem[];
   competitionId: string;
   highlightRegistrationId: string | null;
-  // Who is looking: admins always get live scores; participants get the snapshot while frozen.
+  // Who is looking: admins always get live scores; participants get no rows while frozen.
   viewer: "admin" | "participant";
   frozenAt: string | null;
-  // The current freeze came from the last-hour cut-off, not from an admin.
+  // The current freeze came from the automatic cut-off, not from an admin.
   frozenAuto: boolean;
   // When the participants' leaderboard closes on its own (null: not on its own).
   autoFreezeAt: string | null;
+  // Draw the "makes the final" line under this rank (the preliminary's final standings only).
+  cutoffAfter?: number | null;
+};
+
+// One page of the standings; start is the number of teams above it.
+export type LeaderboardGridProps = {
+  rows: LeaderboardRow[];
+  start: number;
+  problems: LeaderboardProblem[];
+  highlightRegistrationId: string | null;
+  // The team whose row just changed, for a short fade.
+  changedId: string | null;
+  cutoffAfter?: number | null;
+  size?: "default" | "lg";
+  className?: string;
+};
+
+export type LeaderboardListProps = Omit<LeaderboardGridProps, "changedId" | "size">;
+
+export type LeaderboardOwnPositionProps = {
+  rank: number;
+  teamName: string;
+  score: number;
+  className?: string;
+};
+
+// The 1920x1080 standings for the hall (/admin/cp/display). rows is empty while the leaderboard is closed.
+export type ContestDisplayProps = {
+  context: ContestContext;
+  rows: LeaderboardRow[];
+  problems: LeaderboardProblem[];
+  disqualifiedIds: string[];
 };
 
 export type LeaderboardFreezeButtonProps = {
@@ -385,19 +451,21 @@ export type LeaderboardFreezeButtonProps = {
   frozen: boolean;
 };
 
-export type AdminLeaderboardCardProps = {
-  contest: AdminContest;
-  rows: LeaderboardRow[];
-};
-
 export type ContestStatusProps = {
   competitionId: string;
-  status: CpSessionStatus;
+  // cp_sessions.updated_at the page was rendered with, to notice a change made before Realtime was connected.
+  // Undefined when the status changed while the page was opening, so it no longer fits: the first connection moves the team.
+  updatedAt: string | undefined;
+  // When the participants' leaderboard closes for the last 15 minutes (null once frozen).
+  refreshAt: string | null;
 };
 
 export type WaitingRoomProps = {
   competitionId: string;
   status: CpSessionStatus;
+  // cp_sessions.updated_at the page was rendered with, to notice a change made before Realtime was connected.
+  // Undefined when the status changed while the page was opening, so it no longer fits: the first connection moves the team.
+  updatedAt: string | undefined;
   scheduledStartAt: string | null;
   durationSeconds: number | null;
   teamName: string | null;
@@ -442,16 +510,12 @@ export type ContestTransition = {
 
 export type ContestTransitionButtonProps = {
   competitionId: string;
+  status: CpSessionStatus;
   transition: ContestTransition;
 };
 
 export type ContestControlProps = {
   contest: AdminContest;
-};
-
-export type AdminProblemsTableProps = {
-  contest: AdminContest;
-  lang: Locale;
 };
 
 export type AdminCpPageProps = {
@@ -467,6 +531,10 @@ export type AdminCpSectionProps = {
 export type AdminProblemPageProps = {
   params: Promise<{ lang: string; id?: string }>;
   searchParams: Promise<{ competition?: string }>;
+};
+
+export type AdminProblemPreviewPageProps = {
+  params: Promise<{ lang: string; id: string }>;
 };
 
 export type DeleteProblemButtonProps = {
@@ -597,6 +665,7 @@ export type VerdictGuideEntry = {
 
 export type CpFocusKind = Enums<"cp_focus_kind">;
 export type FocusLeaveInput = z.infer<typeof focusLeaveSchema>;
+export type FocusReturnInput = z.infer<typeof focusReturnSchema>;
 export type FocusFilters = z.infer<typeof focusFiltersSchema>;
 
 export type FocusSummaryRow = {
@@ -674,3 +743,6 @@ export type FocusKindBadgeProps = {
 export type StillAwayBadgeProps = {
   label: string;
 };
+
+// Result of waiting in the web-side judge queue (src/lib/cp/judge-queue.ts).
+export type JudgeQueueResult<T> = { ok: true; value: T } | { ok: false; reason: "full" | "unavailable" };

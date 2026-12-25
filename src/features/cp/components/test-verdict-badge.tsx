@@ -1,6 +1,7 @@
 "use client";
 
 import { useI18n } from "@/hooks/use-i18n";
+import { isJudgeFailure } from "@/lib/judge0/verdict";
 import { Badge } from "@/components/ui/badge";
 import type { TestVerdictBadgeProps } from "@/types/cp";
 
@@ -10,9 +11,9 @@ export function TestVerdictBadge({ verdict }: TestVerdictBadgeProps) {
   const variant =
     verdict === "accepted"
       ? "default"
-      : verdict === "internal_error" || verdict === "exec_format_error"
+      : isJudgeFailure(verdict)
         ? "outline"
-        : verdict === "time_limit_exceeded"
+        : verdict === "time_limit_exceeded" || verdict === "memory_limit_exceeded"
           ? "secondary"
           : "destructive";
   return (

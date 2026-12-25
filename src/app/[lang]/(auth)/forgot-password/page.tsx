@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageBand } from "@/components/shared/page-band";
 import { AuthFormLoader } from "@/features/auth/components/auth-form-loader";
-import "@/features/auth/styles/forgot-password.css";
+import "@/features/auth/styles/auth-card.css";
 import { ResetHelpContacts } from "@/features/auth/components/reset-help-contacts";
 import type { AuthPageProps } from "@/types/auth";
 
@@ -21,7 +21,7 @@ export default async function ForgotPasswordPage({ params, searchParams }: AuthP
   const t = getT(lang);
 
   return (
-    <main className="forgot-password-page flex-1">
+    <main className="auth-page flex-1">
       <PageBand index="04" label={t("auth.forgotEyebrow")} title={t("auth.forgotTitle")} lead={t("auth.forgotSubtitle")} mascot={{ src: "/auth/maskot-2.webp" }} />
       <div className="auth-card-area flex justify-center px-4 pt-6 pb-16 sm:pt-10 sm:pb-24">
         <Card className="auth-card w-full max-w-xl px-2 py-8 sm:px-8 sm:py-10">

@@ -7,7 +7,10 @@ export const initialFormState: FormState = { status: "idle" };
 
 export function fieldErrorState(error: z.ZodError, message = "validation.fixFields"): FormState {
   const fieldErrors: FieldErrors = {};
-  for (const [field, messages] of Object.entries(z.flattenError(error).fieldErrors)) {
+  // Rules without a message of their own (mostly .max()) carry Zod's English sentence instead of a dictionary key.
+  const messageFor = (issue: z.core.$ZodIssue) =>
+    !issue.message.includes(" ") ? issue.message : issue.code === "too_big" ? "validation.overLimit" : "validation.invalidValue";
+  for (const [field, messages] of Object.entries(z.flattenError(error, messageFor).fieldErrors)) {
     fieldErrors[field] = (messages as string[] | undefined)?.map((m) => ({ message: m }));
   }
   return { status: "error", message, fieldErrors };
@@ -21,11 +24,21 @@ export function successState(message: string): FormState {
   return { status: "success", message };
 }
 
+// A Supabase Auth error as a dictionary key. Auth's own texts are English, so none is shown as-is.
+export function authErrorKey(error: { code?: string; status?: number }): string {
+  if (error.code === "same_password") return "auth.errors.samePassword";
+  if (error.code === "weak_password") return "auth.errors.weakPassword";
+  return error.status === 429 ? "auth.errors.rateLimited" : "errors.generic";
+}
+
 // Messages raised by the schema's RAISE EXCEPTION statements, matched by prefix.
 const RAISED: [string, string][] = [
   ["You are already on a team", "errors.alreadyOnTeam"],
   ["End the preliminary round before starting the final", "admin.cp.final.endFirst"],
   ["Choose the finalists before starting the final", "admin.cp.final.chooseFirst"],
+  ["The finalists can only be changed after", "admin.cp.final.endFirst"],
+  ["This problem was changed or deleted", "errors.changedElsewhere"],
+  ["A test case to keep was not found", "errors.changedElsewhere"],
   ["The leader is already on this team", "errors.alreadyOnTeam"],
   ["Registration for this competition is closed", "errors.registrationClosed"],
   ["No team has this code", "errors.teamNotFound"],
@@ -62,8 +75,6 @@ const RAISED: [string, string][] = [
   ["Only an admin can disqualify a team", "errors.adminOnly"],
 ];
 
-// Maps Postgres errors (RAISE EXCEPTION, constraints) to a dictionary key.
-// Unknown messages pass through unchanged and are shown as-is.
 // A database error as form state. A message that belongs to one field (a NISN already used, ...) is shown on that
 // field, with the usual "fix the marked fields" alert under the form.
 export function databaseErrorState(error: { code?: string; message: string }, fieldFor: Record<string, string> = {}): FormState {
@@ -72,6 +83,8 @@ export function databaseErrorState(error: { code?: string; message: string }, fi
   return field ? { status: "error", message: "validation.fixFields", fieldErrors: { [field]: [{ message }] } } : errorState(message);
 }
 
+// Maps Postgres errors (RAISE EXCEPTION, constraints) to a dictionary key.
+// Unknown messages pass through unchanged and are shown as-is.
 export function databaseErrorMessage(error: { code?: string; message: string }): string {
   // Nusantara War rules raise "nw:<code>"; the message is nw.errors.<code>.
   if (error.message.startsWith("nw:")) return `nw.errors.${error.message.slice(3)}`;
@@ -87,5 +100,14 @@ export function databaseErrorMessage(error: { code?: string; message: string }):
     if (error.message.includes("members_user") || error.message.includes("competition_leader")) return "errors.alreadyOnTeam";
   }
   if (error.code === "42501") return "errors.permission";
+  // A value a check constraint refused and no form rule caught.
+  if (error.code === "23514") return "errors.invalidRequest";
+  // What this row belongs to was deleted in the meantime.
+  if (error.code === "23503") return "errors.invalidRequest";
+  // Text with a NUL character, mostly from a file that is not UTF-8.
+  if (error.code === "22P05") return "errors.invalidCharacters";
+  // No code or PGRST0..: the database was not reached ("TypeError: fetch failed", no free connection). 40P01, a deadlock:
+  // Postgres undid this change so that another one could finish. Trying again works for all of them.
+  if (!error.code || error.code.startsWith("PGRST0") || error.code === "40P01") return "errors.generic";
   return error.message;
 }

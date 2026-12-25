@@ -290,6 +290,44 @@ export type Database = {
           },
         ]
       }
+      cp_judge_queue: {
+        Row: {
+          arrived_at: string
+          id: string
+          kind: string
+          lease_until: string | null
+          registration_id: string | null
+          seen_at: string
+          started_at: string | null
+        }
+        Insert: {
+          arrived_at?: string
+          id?: string
+          kind: string
+          lease_until?: string | null
+          registration_id?: string | null
+          seen_at?: string
+          started_at?: string | null
+        }
+        Update: {
+          arrived_at?: string
+          id?: string
+          kind?: string
+          lease_until?: string | null
+          registration_id?: string | null
+          seen_at?: string
+          started_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cp_judge_queue_registration_id_fkey"
+            columns: ["registration_id"]
+            isOneToOne: false
+            referencedRelation: "registrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cp_leaderboard_snapshots: {
         Row: {
           competition_id: string
@@ -299,6 +337,7 @@ export type Database = {
           school: string | null
           solved: number
           team_name: string
+          tests_passed: number
           total_memory_kb: number
           total_points: number
           total_runtime_ms: number
@@ -311,6 +350,7 @@ export type Database = {
           school?: string | null
           solved?: number
           team_name: string
+          tests_passed?: number
           total_memory_kb?: number
           total_points?: number
           total_runtime_ms?: number
@@ -323,6 +363,7 @@ export type Database = {
           school?: string | null
           solved?: number
           team_name?: string
+          tests_passed?: number
           total_memory_kb?: number
           total_points?: number
           total_runtime_ms?: number
@@ -561,6 +602,7 @@ export type Database = {
           school: string | null
           solved: number
           team_name: string
+          tests_passed: number
           total_memory_kb: number
           total_points: number
           total_runtime_ms: number
@@ -574,6 +616,7 @@ export type Database = {
           school?: string | null
           solved?: number
           team_name: string
+          tests_passed?: number
           total_memory_kb?: number
           total_points?: number
           total_runtime_ms?: number
@@ -587,6 +630,7 @@ export type Database = {
           school?: string | null
           solved?: number
           team_name?: string
+          tests_passed?: number
           total_memory_kb?: number
           total_points?: number
           total_runtime_ms?: number
@@ -1872,6 +1916,7 @@ export type Database = {
           school: string | null
           team_name: string
           total_points: number
+          updated_at: string
         }
         Insert: {
           competition_id: string
@@ -1881,6 +1926,7 @@ export type Database = {
           school?: string | null
           team_name: string
           total_points?: number
+          updated_at?: string
         }
         Update: {
           competition_id?: string
@@ -1890,6 +1936,7 @@ export type Database = {
           school?: string | null
           team_name?: string
           total_points?: number
+          updated_at?: string
         }
         Relationships: [
           {
@@ -2695,6 +2742,14 @@ export type Database = {
         Args: { p_kind: string; p_registration_id: string; p_seconds: number }
         Returns: boolean
       }
+      cp_take_judge_slot: {
+        Args: { p_id: string; p_lease_seconds: number; p_max: number }
+        Returns: number
+      }
+      cp_submissions_being_judged: {
+        Args: { p_competition_id: string }
+        Returns: number
+      }
       cp_access: {
         Args: never
         Returns: {
@@ -2705,6 +2760,10 @@ export type Database = {
           is_finalist: boolean
         }[]
       }
+      cp_save_finalists: {
+        Args: { p_competition_id: string; p_registration_ids: string[] }
+        Returns: undefined
+      }
       cp_start_final: {
         Args: { p_competition_id: string }
         Returns: undefined
@@ -2712,6 +2771,10 @@ export type Database = {
       cp_finish_if_time_up: {
         Args: { p_competition_id: string }
         Returns: boolean
+      }
+      cp_team_warnings: {
+        Args: { p_registration_id: string }
+        Returns: number
       }
       create_registration: {
         Args: {
@@ -3017,6 +3080,7 @@ export type Database = {
         | "accepted"
         | "wrong_answer"
         | "time_limit_exceeded"
+        | "memory_limit_exceeded"
         | "compilation_error"
         | "runtime_error_sigsegv"
         | "runtime_error_sigxfsz"
@@ -3777,6 +3841,7 @@ export const Constants = {
         "accepted",
         "wrong_answer",
         "time_limit_exceeded",
+        "memory_limit_exceeded",
         "compilation_error",
         "runtime_error_sigsegv",
         "runtime_error_sigxfsz",

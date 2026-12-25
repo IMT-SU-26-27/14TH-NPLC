@@ -1,10 +1,11 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { toast } from "sonner";
 import { saveTimelineEvent } from "@/lib/actions/admin-content";
-import { initialFormState } from "@/lib/form";
+import { keepInputOnError } from "@/lib/keep-input";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -21,7 +22,7 @@ export function TimelineEventDialog({ event }: TimelineEventDialogProps) {
   const [open, setOpen] = useState(false);
   const { t, fieldErrors } = useI18n();
   // Close and toast from the action itself, so a successful save needs no extra render pass.
-  const [state, action, pending] = useActionState(async (prev: FormState, formData: FormData) => {
+  const [state, action, pending] = useFormAction(async (prev: FormState, formData: FormData) => {
     const result = await saveTimelineEvent(prev, formData);
     if (result.status === "success" && result.message) {
       toast.success(t(result.message));
@@ -30,7 +31,7 @@ export function TimelineEventDialog({ event }: TimelineEventDialogProps) {
       toast.error(t(result.message));
     }
     return result;
-  }, initialFormState);
+  });
   const errors = state.fieldErrors ?? {};
   const competitionItems = [
     { value: "all", label: t("admin.content.forAll") },
@@ -47,8 +48,10 @@ export function TimelineEventDialog({ event }: TimelineEventDialogProps) {
         {!event && t("admin.content.addEvent")}
       </DialogTrigger>
       <DialogContent className="sm:max-w-2xl">
-        <form action={action}>
+        {/* Keyed, so that after "changed elsewhere" the inputs show the values just loaded. */}
+        <form key={event?.updated_at} action={action} onReset={keepInputOnError(state)}>
           {event && <input type="hidden" name="id" value={event.id} />}
+          {event && <input type="hidden" name="updatedAt" value={event.updated_at} />}
           <DialogHeader>
             <DialogTitle>{event ? t("admin.content.editEvent") : t("admin.content.addEvent")}</DialogTitle>
             <DialogDescription>{t("admin.content.timelineLead")}</DialogDescription>

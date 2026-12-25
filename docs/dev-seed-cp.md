@@ -9,14 +9,14 @@ Never run it against production. The script refuses to start unless you type the
 Everything is separate from real data and is removed by `--reset`:
 
 - **Competition:** `E2E Competitive Programming`, slug `e2e-cp`. It is hidden from the site (`is_active = false`), so it never shows on Home or in registration.
-- **Session:** live, started 50 minutes ago, 4 hours long by default. The leaderboard closes for participants in the last hour, as in the real contest.
+- **Session:** live, started 50 minutes ago, 4 hours long by default. The leaderboard closes for participants in the last 15 minutes, as in the real contest.
 - **Problems:** 8 problems A–H (easy, medium and hard), 100 points each. Each has 5 test cases: 2 samples and 3 hidden.
 - **Teams:** 20 accepted teams with made-up schools. Each team is one account, `e2e-cp-01@nplc.test` … `e2e-cp-20@nplc.test`, all with the password from `E2E_CP_PASSWORD`.
 - **Submissions:** about 60, spread over the first 45 minutes and scored by the database the same way as real ones. They include:
   - Accepted, plus a repeat Accepted ("Yes – Solved"): faster for team 2, not faster for team 3;
   - Wrong Answer, Time Limit Exceeded, Runtime Error and Compile Error;
   - a judge error that costs nothing (team 9);
-  - negative scores (teams 12–16);
+  - teams without an Accepted, on partial points only (teams 12–16);
   - two teams on 200 points split by total runtime (teams 5 and 6);
   - three teams with no submissions (teams 17–19);
   - a disqualified team (team 20), hidden from the participants' leaderboard.
@@ -34,7 +34,7 @@ Submissions have no per-test results (`cp_submission_results`), so the admin sub
 
    Share the password with the team privately. Do not commit it.
 
-2. Run the migrations on DEV first (`supabase/migrations`), at least up to the CP scoring migration (`20261113100000_cp_guidebook_scoring.sql`).
+2. Run every migration in `supabase/migrations` on DEV first.
 
 3. Seed. `--confirm` must be exactly the `NEXT_PUBLIC_SUPABASE_URL` from `.env.local`:
 
@@ -58,4 +58,6 @@ This deletes:
 - the `e2e-cp` competition, with its teams, problems, session, submissions and scores;
 - every `e2e-cp-NN@nplc.test` account.
 
-Nothing else is touched. The existing DEV accounts and teams (demo1, R1) stay.
+Nothing else is touched: other DEV accounts, teams and contests stay.
+
+Seeding again and `--reset` both stop without deleting anything when a real team has joined the `e2e-cp` competition (a team whose leader is not an `e2e-cp-NN@nplc.test` account), because its registration and submissions would be deleted too.

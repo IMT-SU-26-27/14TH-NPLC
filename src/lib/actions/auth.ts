@@ -4,7 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, newPasswordSchema, nextPathSchema, signInSchema, signUpSchema } from "@/lib/validations/auth";
-import { errorState, fieldErrorState, successState } from "@/lib/form";
+import { authErrorKey, errorState, fieldErrorState, successState } from "@/lib/form";
 import { localePath } from "@/lib/i18n/config";
 import { originFromHeaders } from "@/lib/request-origin";
 import { getRequestLocale } from "@/lib/i18n/server";
@@ -22,7 +22,8 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   if (error) {
     // Only accounts made while "Confirm email" was still on. No confirmation email is sent, so the committee activates them.
     if (error.code === "email_not_confirmed") return errorState("auth.errors.notActivated");
-    return errorState("auth.errors.wrongCredentials");
+    // Only 400 is about the email or password; anything else is a busy or unreachable Auth server.
+    return errorState(error.status === 400 ? "auth.errors.wrongCredentials" : authErrorKey(error));
   }
 
   // LO accounts only have the post pages. Going there directly keeps the URL right, unlike a second redirect from the proxy.
@@ -50,8 +51,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
 
   if (error) {
     if (error.code === "user_already_exists") return errorState("auth.errors.userExists");
-    if (error.code === "weak_password") return errorState("auth.errors.weakPassword");
-    return errorState(error.message);
+    return errorState(authErrorKey(error));
   }
 
   // "Confirm email" is off in Supabase Auth, so sign-up returns a session and the user is signed in straight away.
@@ -81,6 +81,8 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
     redirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(next)}`,
   });
   if (error?.code === "over_email_send_rate_limit") return errorState("auth.errors.rateLimited");
+  // Not told to the visitor (it could reveal which emails have an account), but a broken SMTP must show up in the logs.
+  if (error) console.error("[auth] password reset email failed", error.code, error.message);
 
   return { status: "success", message: "auth.resetEmailSent", params: { email: parsed.data.email } };
 }
@@ -98,12 +100,14 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return errorState("auth.recoveryLinkInvalid");
+  // Signed in with a password, not with the link: that change asks for the current password, on the profile page.
+  const { data: session } = await supabase.auth.getClaims();
+  const methods = session?.claims.amr?.map((entry) => (typeof entry === "string" ? entry : entry.method));
+  if (methods?.length && methods.every((method) => method === "password")) return errorState("auth.recoveryLinkInvalid");
 
   const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
   if (error) {
-    if (error.code === "same_password") return errorState("auth.errors.samePassword");
-    if (error.code === "weak_password") return errorState("auth.errors.weakPassword");
-    return errorState(error.message);
+    return errorState(authErrorKey(error));
   }
   return successState("auth.passwordUpdated");
 }

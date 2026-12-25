@@ -21,7 +21,7 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
   const { session } = context;
   const status = contestBarStatus(session, disqualified);
   const roundLabel = t(`cp.contest.round.${round}`);
-  // Participants lose the live leaderboard in the last hour; the link says so before they open it.
+  // Participants lose the leaderboard in the last 15 minutes; the link says so before they open it.
   const closed = session.leaderboard_frozen_at !== null;
 
   const showProblems = view !== "waiting";
@@ -29,17 +29,17 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
   const onProblems = view === "problems" || view === "problem";
   const onLeaderboard = view === "leaderboard";
   const navClass = (active: boolean) =>
-    cn(buttonVariants({ variant: active ? "secondary" : "ghost" }), "max-sm:h-11", active && "max-sm:hidden");
+    cn(buttonVariants({ variant: active ? "secondary" : "ghost" }), "max-md:h-11", active && "max-md:hidden");
 
   return (
-    <header className="bg-card border-border flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b px-3 py-2.5 sm:h-16 sm:flex-nowrap sm:px-6 sm:py-0">
-      <span className="flex shrink-0 items-center gap-1.5 max-sm:hidden">
+    <header className="bg-card border-border flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b px-3 py-2.5 md:h-16 md:flex-nowrap md:px-6 md:py-0">
+      <span className="flex shrink-0 items-center gap-1.5 max-lg:hidden">
         <Image src="/shared/logo-star.webp" alt="" aria-hidden width={18} height={22} className="h-[22px] w-auto" />
         <Image src="/shared/logo-nplc-xiv.webp" alt="NPLC XIV" width={108} height={22} className="h-[22px] w-auto" />
       </span>
-      <span aria-hidden className="bg-border h-7 w-px shrink-0 max-sm:hidden" />
+      <span aria-hidden className="bg-border h-7 w-px shrink-0 max-lg:hidden" />
 
-      <div className="order-1 flex min-w-0 flex-1 flex-col sm:order-none sm:flex-none">
+      <div className="order-1 flex min-w-0 flex-1 flex-col md:order-none md:flex-initial">
         <span className="text-muted-foreground truncate text-xs font-medium">
           <span className="max-xl:hidden">{t("cp.contest.barTitle", { round: roundLabel })}</span>
           <span className="xl:hidden">{t("cp.contest.barTitleShort", { round: roundLabel })}</span>
@@ -47,12 +47,12 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
         {context.teamName && <span className="font-heading truncate text-base leading-5 font-semibold">{context.teamName}</span>}
       </div>
 
-      <div className="order-4 sm:order-none">
+      <div className="order-4 shrink-0 md:order-none">
         <ContestStatusBadge status={status} />
       </div>
 
       {(showProblems || showLeaderboard) && (
-        <nav aria-label={t("cp.contest.nav.label")} className="order-4 flex gap-1 sm:order-none sm:ml-4">
+        <nav aria-label={t("cp.contest.nav.label")} className="order-4 flex shrink-0 gap-1 md:order-none lg:ml-4">
           {showProblems && (
             <Link href={localePath(lang, "/cp")} aria-current={onProblems ? "page" : undefined} className={navClass(onProblems)}>
               <ListIcon />
@@ -71,7 +71,7 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
               {closed && (
                 <Badge variant="secondary">
                   <LockIcon />
-                  {t("cp.contest.nav.closed")}
+                  <span className="max-lg:sr-only">{t("cp.contest.nav.closed")}</span>
                 </Badge>
               )}
             </Link>
@@ -79,9 +79,9 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
         </nav>
       )}
 
-      <span aria-hidden className="flex-1 max-sm:hidden" />
+      <span aria-hidden className="flex-1 max-md:hidden" />
 
-      <div className="order-2 sm:order-none sm:border-border sm:border-l sm:pl-3">
+      <div className="order-2 shrink-0 md:order-none md:border-border md:border-l md:pl-3">
         <ContestTimer
           competitionId={context.competitionId}
           status={session.status}
@@ -92,9 +92,9 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
       </div>
 
       {/* Phones: everything after this starts the second row. */}
-      <span aria-hidden className="order-3 basis-full sm:hidden" />
+      <span aria-hidden className="order-3 basis-full md:hidden" />
 
-      <div className="order-4 max-sm:ml-auto sm:order-none">
+      <div className="order-4 max-md:ml-auto md:order-none max-md:[&_button]:h-11 max-md:[&_button]:min-w-11">
         <Suspense fallback={null}>
           <LanguageSwitcher />
         </Suspense>

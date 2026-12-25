@@ -7,6 +7,7 @@ import { DifficultyBadge } from "@/features/cp/components/difficulty-badge";
 import { INTL_LOCALE } from "@/lib/i18n/config";
 import { CP_LANGUAGE_ORDER, languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import type { ProblemStatementProps } from "@/types/cp";
+import { formatConstraintsForDisplay } from "@/lib/cp/format-constraints";
 import { problemText, problemTitle } from "@/lib/cp/problem-text";
 
 function formatMemory(kb: number): string {
@@ -44,7 +45,7 @@ export function ProblemStatement({ problem, lang }: ProblemStatementProps) {
         {[
           { title: t("cp.inputFormat"), body: text.inputFormat },
           { title: t("cp.outputFormat"), body: text.outputFormat },
-          { title: t("cp.constraints"), body: text.constraints },
+          { title: t("cp.constraints"), body: text.constraints ? formatConstraintsForDisplay(text.constraints) : "" },
         ]
           .filter((section) => section.body)
           .map((section) => (

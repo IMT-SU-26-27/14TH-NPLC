@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import { publicEnv } from "@/lib/env";
 import { authCookieOptions } from "@/lib/supabase/cookie-options";
+import { retryFetch } from "@/lib/supabase/retry-fetch";
 import type { Database } from "@/types/database";
 
 // Refreshes the auth session cookie on every request and returns a client bound to it.
@@ -13,6 +15,7 @@ export async function updateSession(request: NextRequest) {
     publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       cookieOptions: authCookieOptions,
+      global: { fetch: retryFetch },
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -30,9 +33,11 @@ export async function updateSession(request: NextRequest) {
   // Do not run code between createServerClient and getUser: it must refresh the session first.
   const {
     data: { user },
+    error,
   } = await supabase.auth.getUser();
 
-  return { supabase, user, response: () => response };
+  // authDown: the auth server did not answer, so nobody knows whether this visitor is signed in.
+  return { supabase, user, authDown: isAuthRetryableFetchError(error), response: () => response };
 }
 
 // Redirects while keeping any refreshed auth cookies.

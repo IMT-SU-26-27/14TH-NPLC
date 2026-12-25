@@ -1,19 +1,16 @@
 import type { z } from "zod";
 import type { Database, Enums, Tables } from "@/types/database";
 import type { LangParams, Locale } from "@/types/i18n";
-import type { loAccountSchema, rallyFiltersSchema, rallyLookupSchema, rallyPostSchema, rallyRecordSchema } from "@/lib/validations/rally";
+import type { rallyFiltersSchema, rallyLookupSchema, rallyRecordSchema } from "@/lib/validations/rally";
 
 export type RallyPost = Tables<"rally_posts">;
-export type RallyPostKind = Enums<"rally_post_kind">;
-export type RallyPostInput = z.infer<typeof rallyPostSchema>;
-export type LoAccountInput = z.infer<typeof loAccountSchema>;
 
 export type RallyCompetition = Pick<Tables<"competitions">, "id" | "name">;
 export type LoAccount = Pick<Tables<"profiles">, "id" | "full_name" | "email">;
 
 export type RallyPostWithLos = Pick<
   RallyPost,
-  "id" | "name" | "kind" | "location" | "points_win" | "points_lose" | "points_draw" | "allow_draw" | "is_active"
+  "id" | "name" | "kind" | "location" | "points_win" | "points_lose" | "points_draw" | "allow_draw" | "is_active" | "updated_at"
 > & {
   assignments: { lo: Pick<LoAccount, "id" | "full_name"> | null }[];
 };
@@ -103,6 +100,7 @@ export type LoTeamStepProps = {
   post: LoPost;
   team: RallyLookup;
   saving: RallyOutcome | null;
+  undoing: boolean;
   error: string | null;
   onRecord: (outcome: RallyOutcome) => void;
   onUndo: (resultId: string) => void;
@@ -134,7 +132,6 @@ export type LoOutcomeBadgeProps = {
 };
 
 export type RallyFilters = z.infer<typeof rallyFiltersSchema>;
-export type RallyLogAction = Enums<"rally_log_action">;
 export type RallyPostOption = Pick<RallyPost, "id" | "name" | "allow_draw">;
 
 export type RallyResultRow = Pick<Tables<"rally_results">, "id" | "outcome" | "points" | "recorded_at"> & {
@@ -195,10 +192,10 @@ export type RallySession = Pick<
   Tables<"rally_sessions">,
   "competition_id" | "status" | "leaderboard_frozen_at" | "leaderboard_frozen_auto" | "scheduled_end_at"
 > & {
-  // When the participants' leaderboard closes for the last hour (null: not on its own).
+  // When the participants' leaderboard closes for the last 15 minutes (null: not on its own).
   autoFreezeAt: string | null;
 };
-export type RallyScore = Pick<Tables<"rally_scores">, "registration_id" | "team_name" | "school" | "total_points" | "posts_finished" | "last_result_at">;
+export type RallyScore = Pick<Tables<"rally_scores">, "registration_id" | "team_name" | "school" | "total_points" | "posts_finished" | "last_result_at" | "updated_at">;
 
 export type RallySessionStatusButtonProps = {
   competitionId: string;
@@ -214,7 +211,7 @@ export type RallyLeaderboardTableProps = {
   initialRows: RallyScore[];
   viewer: "admin" | "participant";
   frozenAt: string | null;
-  // The current freeze came from the last-hour cut-off, not from an admin.
+  // The current freeze came from the automatic cut-off, not from an admin.
   frozenAuto: boolean;
   autoFreezeAt: string | null;
   highlightRegistrationId?: string;

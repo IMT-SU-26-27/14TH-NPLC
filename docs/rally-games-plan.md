@@ -1,9 +1,28 @@
 # Rencana Rally Games
 
-Status: **disetujui, dikerjakan bertahap.** Main ulang ditunda sampai ada jawaban Divisi Event. Aturan rute, kehadiran, registrasi ulang, dan final mengikuti guidebook (bagian 9).
+Status: **disetujui; fase 1, 2, 3 dan 4 sudah jadi.** Main ulang ditunda sampai ada jawaban Divisi Event. Aturan rute, kehadiran, registrasi ulang, dan final mengikuti guidebook (bagian 9).
 Sumber: Website Request Guidelines NPLC 14th, Brief Fitur Rally Games, keputusan Tech per 31 Oktober 2026, dan Guidebook Kategori 2 (Canva "GUIDE BOOOOOKKK KAT2").
 
 Kalau brief dan dokumen ini berbeda, yang berlaku dokumen ini. Kalau guidebook dan dokumen ini berbeda, yang berlaku guidebook, **kecuali nilai poin per pos** yang masih memakai angka sementara (100/25/50) sampai Divisi Event memutuskan. Contoh undo oleh LO: brief hanya menyebut koreksi oleh admin.
+
+## Status sekarang (25 Desember 2026)
+
+Dokumen ini adalah rencana awal. Skema yang benar-benar dipakai ada di [`docs/database.md`](database.md), bagian "Rally Games".
+
+| Bagian | Status |
+|---|---|
+| Uji scan QR (`/admin/rally/scan-test`) | Jadi |
+| Role `lo`, akun LO, pos, penugasan, poin per pos | Jadi |
+| QR tim di dasbor, ganti QR oleh admin | Jadi |
+| Layar LO (`/lo`, `/lo/posts/[id]`): scan atau kode tim, hasil, undo 5 menit | Jadi |
+| Koreksi dan hapus hasil oleh admin, log | Jadi |
+| Sesi (`not_open`, `open`, `closed`) dan jam selesai | Jadi |
+| Leaderboard realtime (`/rally/leaderboard`), ditutup otomatis 15 menit sebelum selesai | Jadi |
+| Diskualifikasi tim | Jadi, lewat kolom di `registrations` (berlaku untuk CP dan Rally) |
+| Rute wajib, registrasi ulang, master games dan final, main ulang, notifikasi 4 besar | Belum dibuat |
+| Nusantara War (game ekonomi) | Dikerjakan di draft PR #155 |
+
+Beda utama dengan rancangan di bawah: status sesi memakai tipe sendiri dan tidak punya jeda, batas undo adalah fungsi `private.rally_undo_window()` dan bukan kolom, serta tabel `rally_team_routes`, `rally_checkins` dan `rally_disqualifications` tidak ada di database.
 
 ## 1. Ringkasan
 
@@ -238,11 +257,11 @@ Rilis terakhir dicek di npm pada 31 Oktober 2026.
 
 Untuk membuat QR: `qrcode` 1.5.4 di server, hasilnya SVG, jadi tidak menambah beban JavaScript di browser.
 
-Rekomendasi ini **belum diuji di HP sungguhan**, jadi harus dibuktikan di fase 0. Yang perlu dicek:
+Sudah lolos uji di Android Chrome. **iPhone Safari harus diuji sebelum gladi.** Yang dicek:
 
 - **iPhone Safari dan Android Chrome:** izin kamera, kamera belakang, dan kecepatan scan di ruangan redup dan di layar yang terang.
-- **File WebAssembly:** dari mana dimuat. Kalau dari CDN, sebaiknya di-host sendiri supaya tidak mengulang risiko Monaco.
-- **HTTPS:** kamera browser hanya jalan lewat HTTPS, jadi VPS UC beserta domain dan SSL harus siap sebelum gladi.
+- **File WebAssembly:** dari mana dimuat. Sudah di-host sendiri di `public/zxing/`.
+- **HTTPS:** kamera browser hanya jalan lewat HTTPS, jadi tes di HP memakai situs yang sudah ber-SSL.
 
 ## 5. Risiko
 
@@ -286,7 +305,7 @@ Kolom "Asumsi sementara" dipakai kalau pengembangan harus jalan sebelum ada jawa
 | 4 | Format hasil cukup Menang/Kalah/Seri, atau ada pos dengan skor angka? | Tanpa skor angka | Kolom dan UI input |
 | 5 | Lawan di pos: tim lain, AI, atau panitia? Kalau antar tim, satu input untuk dua tim? | Satu input per tim | Alur LO jadi dua kali scan |
 | 6 | Tie-break leaderboard kalau poin sama? | Menang terbanyak, lalu yang lebih dulu mencapai poin itu | Urutan leaderboard |
-| 7 | Kapan leaderboard dibekukan? | Admin menekan manual | Otomatis berdasarkan waktu |
+| 7 | Kapan leaderboard dibekukan? | **Dijawab:** otomatis 15 menit sebelum selesai; admin juga bisa manual | Sudah dibuat |
 | 8 | Kapan batas waktu rally? Input setelah waktu habis diterima? | Admin mengakhiri manual. Guidebook: rally dan final di hari yang sama | Akhir otomatis, seperti CP |
 | 9 | Siapa yang masuk final? 4 besar keseluruhan atau ada aturan lain? Finalnya memakai sistem ini? | **Dijawab guidebook:** 4 tim dengan poin rally tertinggi. Pemenang dari total poin master games, jadi final dicatat di sistem (fase 5). Nilai poin master games belum ada | Fitur notifikasi dan alur final |
 | 10 | Berapa jumlah pos fisik, pos digital, LO, dan tim? | Belum ada | Ukuran VPS dan jumlah akun |

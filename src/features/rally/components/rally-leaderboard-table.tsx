@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ClockIcon, SnowflakeIcon, TrophyIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -9,24 +10,40 @@ import { useI18n } from "@/hooks/use-i18n";
 import { useRallyLeaderboardRealtime } from "@/hooks/use-rally-leaderboard-realtime";
 import { useRallySessionRealtime } from "@/hooks/use-rally-session-realtime";
 import { useRefreshAt } from "@/hooks/use-refresh-at";
+import { useSpreadRefresh } from "@/hooks/use-spread-refresh";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BlurredLeaderboard } from "@/components/shared/blurred-leaderboard";
 import type { RallyLeaderboardTableProps } from "@/types/rally";
 
-export function RallyLeaderboardTable({ competitionId, initialRows, viewer, frozenAt, frozenAuto, autoFreezeAt, highlightRegistrationId }: RallyLeaderboardTableProps) {
+export function RallyLeaderboardTable({ competitionId, initialRows, viewer, autoFreezeAt, highlightRegistrationId, ...page }: RallyLeaderboardTableProps) {
   const { t, lang } = useI18n();
   const router = useRouter();
+  const { refresh, cancel } = useSpreadRefresh();
+  // The last freeze or unfreeze this phone heard about. A page from the server can be older than that (it was being made
+  // when the admin froze again), so it never opens a board that was heard closed; only the next message does.
+  const [heard, setHeard] = useState<{ frozenAt: string | null; frozenAuto: boolean } | null>(null);
+  const { frozenAt, frozenAuto } = heard?.frozenAt ? heard : page;
+
   const { rows, changedId } = useRallyLeaderboardRealtime(competitionId, initialRows, viewer === "admin" || !frozenAt);
 
-  // A freeze or unfreeze changes which standings this viewer may read, so ask the server again.
+  // A freeze or unfreeze changes which standings this viewer may read, so ask the server again. Participants closing the
+  // board need nothing from the server: 150 phones hide it at once without a single request.
   useRallySessionRealtime(competitionId, (session) => {
-    if ((session.leaderboard_frozen_at ?? null) !== (frozenAt ?? null)) router.refresh();
+    const now = session.leaderboard_frozen_at;
+    if (viewer === "admin") {
+      if (now !== frozenAt) router.refresh();
+      return;
+    }
+    setHeard({ frozenAt: now, frozenAuto: session.leaderboard_frozen_auto });
+    if (now) cancel();
+    else if (page.frozenAt) refresh();
   });
 
-  // At the last-hour cut-off the server closes the participants' leaderboard; reload then to show the snapshot.
-  useRefreshAt(frozenAt ? null : autoFreezeAt);
+  // At the cut-off the server closes the participants' leaderboard; reload then to hide it.
+  useRefreshAt(frozenAt ? null : autoFreezeAt, viewer === "admin" ? router.refresh : refresh);
 
   const notice = frozenAt ? (
     <Alert>
@@ -49,6 +66,15 @@ export function RallyLeaderboardTable({ competitionId, initialRows, viewer, froz
       </Alert>
     )
   );
+
+  if (viewer === "participant" && frozenAt) {
+    return (
+      <div className="space-y-4">
+        {notice}
+        <BlurredLeaderboard headers={["#", t("rally.results.team"), t("rally.leaderboard.totalPoints"), t("rally.leaderboard.postsFinished")]} />
+      </div>
+    );
+  }
 
   if (rows.length === 0) {
     return (

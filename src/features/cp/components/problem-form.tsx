@@ -1,12 +1,11 @@
 "use client";
 
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { CheckCircle2Icon, InfoIcon, PlusIcon, ShieldCheckIcon, Trash2Icon, XCircleIcon } from "lucide-react";
 import { toast } from "sonner";
-import { saveProblem, validateTestCases, type TestCaseValidationResult } from "@/lib/actions/admin-cp";
+import { saveProblem, validateTestCases } from "@/lib/actions/admin-cp";
 import { parseForbiddenPatterns } from "@/lib/cp/constraints";
-import { CP_LANGUAGE_ORDER, languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
+import { CP_LANGUAGE_ORDER, CP_MAX_TIME_LIMIT_MS, languageMemoryLimitKb, languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { useI18n } from "@/hooks/use-i18n";
 import { useTestCases } from "@/hooks/use-test-cases";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -26,11 +25,10 @@ import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
 import { ProblemImageButton } from "@/features/cp/components/problem-image-button";
 import { CP_DIFFICULTIES, CP_LANGUAGES, CP_ROUNDS } from "@/lib/validations/cp";
 import type { FieldErrors } from "@/types";
-import type { CpDifficulty, CpLanguage, CpRound, ProblemFormProps } from "@/types/cp";
+import type { CpDifficulty, CpLanguage, CpRound, ProblemFormProps, TestCaseValidationResult } from "@/types/cp";
 
 export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   const { t, href, fieldErrors } = useI18n();
-  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [validating, startValidating] = useTransition();
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -67,13 +65,30 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
     })),
   );
 
+  // Pasted text this long would push the form past its 1 MB request limit: it has to come in as a .txt.
+  function pastedTooLong() {
+    const tooLong = tests.cases.some((c) => c.input.length > TEST_CASE_INLINE_MAX_CHARS || c.expectedOutput.length > TEST_CASE_INLINE_MAX_CHARS);
+    if (tooLong) toast.error(t("admin.cp.form.testTooLongToPaste"));
+    return tooLong;
+  }
+
+  // A request that fails on the way (connection lost, body refused) must not replace the form with the error page.
+  const requestFailed = () => ({ ok: false as const, message: "errors.generic", params: undefined, fieldErrors: undefined });
+
   function handleValidateTests() {
+    if (pastedTooLong()) return;
     startValidating(async () => {
       const result = await validateTestCases({
+        problemId: problem?.id,
         validatorLanguage,
         validatorCode,
-        inputs: tests.cases.map((c) => c.input),
-      });
+        testCases: tests.cases.map((c) => ({
+          id: c.id,
+          input: c.input,
+          inputFile: c.inputFile?.publicId,
+          keepInput: c.inputKeptChars !== undefined,
+        })),
+      }).catch(requestFailed);
       if (result.ok) {
         setValidationResults(result.data);
         const allValid = result.data.every((r) => r.valid);
@@ -90,14 +105,16 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
     const data = new FormData(e.currentTarget);
     const maxCodeBytesRaw = String(data.get("maxCodeBytes") ?? "").trim();
     const forbiddenPatternsRaw = String(data.get("forbiddenPatterns") ?? "");
-    // Pasted text this long would push the form past its 1 MB request limit: it has to come in as a .txt.
-    if (tests.cases.some((c) => c.input.length > TEST_CASE_INLINE_MAX_CHARS || c.expectedOutput.length > TEST_CASE_INLINE_MAX_CHARS)) {
-      toast.error(t("admin.cp.form.testTooLongToPaste"));
+    // Saving now would store the old value, or an empty one, instead of the file on its way.
+    if (e.currentTarget.querySelector("[data-uploading]")) {
+      toast.error(t("admin.cp.form.testUploading"));
       return;
     }
+    if (pastedTooLong()) return;
     startTransition(async () => {
       const result = await saveProblem({
         id: problem?.id,
+        updatedAt: problem?.updated_at,
         competitionId,
         level: Number(data.get("level")),
         round,
@@ -138,11 +155,16 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
           keepOutput: c.outputKeptChars !== undefined,
           isSample: c.isSample,
         })),
-      });
+      }).catch(requestFailed);
       if (result.ok) {
         setErrors({});
         toast.success(t(result.message ?? "admin.cp.problemSaved"));
-        if (!problem) router.replace(href(`/admin/cp/problems/${result.data.id}`));
+        if (!problem) {
+          // A full load: the client router keeps this page's state, so the next "New problem" would open filled in.
+          window.location.replace(href(`/admin/cp/problems/${result.data.id}`));
+          // Stay pending until the page is gone, so a second click cannot create the problem twice.
+          await new Promise(() => {});
+        }
       } else {
         setErrors(result.fieldErrors ?? {});
         toast.error(t(result.message, result.params));
@@ -151,7 +173,8 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    // inert while saving: that can take minutes in the judge queue, and what is typed meanwhile would not be saved.
+    <form onSubmit={handleSubmit} inert={pending} className="space-y-6 inert:opacity-60">
       <Card>
         <CardHeader>
           <CardTitle>{t("admin.cp.form.details")}</CardTitle>
@@ -262,7 +285,7 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
                         name={`timeLimitMs_${lang}`}
                         type="number"
                         min={100}
-                        max={15000}
+                        max={CP_MAX_TIME_LIMIT_MS}
                         step={100}
                         defaultValue={defaultTime}
                         required
@@ -483,7 +506,7 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
                       file={c.inputFile}
                       keptChars={c.inputKeptChars}
                       onText={(input) => {
-                        tests.update(c.key, { input });
+                        tests.update(c.key, { input, inputFile: undefined, inputKeptChars: undefined });
                         setValidationResults(null);
                       }}
                       onFile={(inputFile) => {
@@ -502,7 +525,7 @@ export function ProblemForm({ competitionId, problem }: ProblemFormProps) {
                       file={c.outputFile}
                       keptChars={c.outputKeptChars}
                       required
-                      onText={(expectedOutput) => tests.update(c.key, { expectedOutput })}
+                      onText={(expectedOutput) => tests.update(c.key, { expectedOutput, outputFile: undefined, outputKeptChars: undefined })}
                       onFile={(outputFile) => tests.update(c.key, { outputFile, expectedOutput: "", outputKeptChars: undefined })}
                       onClear={() => tests.update(c.key, { outputFile: undefined, expectedOutput: "", outputKeptChars: undefined })}
                     />

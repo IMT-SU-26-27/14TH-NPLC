@@ -3,6 +3,9 @@ name: Deploy
 on:
   push:
     branches: [main]
+  # Checks only: the image is built and deployed from main.
+  pull_request:
+    branches: [main, staging]
   workflow_dispatch:
 
 concurrency:
@@ -18,6 +21,8 @@ jobs:
   check:
     name: Typecheck and lint
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -33,10 +38,12 @@ jobs:
       - run: pnpm exec next typegen
       - run: pnpm exec tsc --noEmit
       - run: pnpm lint
+      - run: pnpm test
 
   build:
     name: Build and push image
     needs: check
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -109,6 +116,9 @@ jobs:
           CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
           JUDGE0_URL: ${{ secrets.JUDGE0_URL }}
           JUDGE0_AUTH_TOKEN: ${{ secrets.JUDGE0_AUTH_TOKEN }}
+          # Not secret: repository variables. Empty = the defaults in src/lib/validations/env.ts.
+          JUDGE0_MAX_CONCURRENT: ${{ vars.JUDGE0_MAX_CONCURRENT }}
+          JUDGE_QUEUE_MAX_WAIT_SECONDS: ${{ vars.JUDGE_QUEUE_MAX_WAIT_SECONDS }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
           VAPID_SUBJECT: ${{ secrets.VAPID_SUBJECT }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -126,6 +136,7 @@ jobs:
             echo "IMAGE_TAG=$TAG"
             for k in SUPABASE_SERVICE_ROLE_KEY CLOUDINARY_CLOUD_NAME CLOUDINARY_API_KEY \
                      CLOUDINARY_API_SECRET JUDGE0_URL JUDGE0_AUTH_TOKEN \
+                     JUDGE0_MAX_CONCURRENT JUDGE_QUEUE_MAX_WAIT_SECONDS \
                      VAPID_PRIVATE_KEY VAPID_SUBJECT \
                      NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY \
                      NEXT_PUBLIC_VAPID_PUBLIC_KEY \
@@ -179,7 +190,8 @@ jobs:
           docker compose logs --tail=80 web || true
           if [ -n "${PREV:-}" ]; then
             echo "rolling back to $PREV"
-            sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=$PREV|" .env
+            # The whole file, not only the tag: the new values may be what broke it.
+            cp -a .env.prev .env
             docker compose up -d
           fi
           docker logout ghcr.io >/dev/null

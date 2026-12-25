@@ -8,8 +8,6 @@ import type { RallySessionStatus } from "@/types/rally";
 import type { TimelineEvent } from "@/types/content";
 import type { LangParams, Locale } from "@/types/i18n";
 import type {
-  createRegistrationSchema,
-  joinTeamSchema,
   PAYMENT_PROOF_FORMATS,
   submitPaymentSchema,
 } from "@/lib/validations/registration";
@@ -18,9 +16,6 @@ export type RegistrationStatus = Enums<"registration_status">;
 export type Registration = Tables<"registrations">;
 export type RegistrationMember = Tables<"registration_members">;
 export type RegistrationEvent = Tables<"registration_events">;
-
-export type CreateRegistrationInput = z.infer<typeof createRegistrationSchema>;
-export type JoinTeamInput = z.infer<typeof joinTeamSchema>;
 export type SubmitPaymentInput = z.infer<typeof submitPaymentSchema>;
 export type PaymentProofFormat = (typeof PAYMENT_PROOF_FORMATS)[number];
 
@@ -189,6 +184,8 @@ export type RallySessionRefreshProps = {
 
 export type CpContestRefreshProps = {
   competitionId: string;
+  // cp_sessions.updated_at the page was rendered with. Left out on the dashboard, which only waits for the start.
+  updatedAt?: string;
 };
 
 export type StepState = "done" | "current" | "upcoming" | "failed";

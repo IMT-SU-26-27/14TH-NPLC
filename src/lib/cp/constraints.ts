@@ -1,11 +1,4 @@
-export type CodeConstraintConfig = {
-  maxCodeBytes: number | null;
-  forbiddenPatterns: string[];
-};
-
-export type CodeConstraintViolation =
-  | { kind: "max_code_bytes"; actualBytes: number; maxBytes: number }
-  | { kind: "forbidden_pattern"; pattern: string };
+import type { CodeConstraintConfig, CodeConstraintViolation } from "@/types/cp";
 
 export function parseForbiddenPatterns(raw: string): string[] {
   return raw
