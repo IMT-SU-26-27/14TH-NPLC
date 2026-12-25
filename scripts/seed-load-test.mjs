@@ -90,10 +90,27 @@ async function removeSeed() {
     );
     const real = teams.filter((team) => !isRallySeed(team.leader?.email));
     if (real.length > 0) fail(`Nothing deleted: ${real.length} teams in "${SLUG}" were not made by this seed.`);
+    const ids = (await must("list team ids", db.from("registrations").select("id").eq("competition_id", competition.id))).map((r) => r.id);
     const game = await must("read game", db.from("nw_game").select("competition_id").eq("id", 1).maybeSingle());
     if (game?.competition_id === competition.id) {
-      await must("delete game teams", db.from("nw_teams").delete().in("registration_id", (await must("ids", db.from("registrations").select("id").eq("competition_id", competition.id))).map((r) => r.id)));
+      // Stop the round first, or pg_cron keeps ticking it every 5 seconds. nw_reset_game needs the admin's login;
+      // without this run's password, the rounds are set back to pending directly.
+      let stopped = false;
+      if (password) {
+        const client = createClient(url, anonKey, options);
+        const { error } = await client.auth.signInWithPassword({ email: `nw-admin@${DOMAIN}`, password });
+        if (!error) stopped = !(await client.rpc("nw_reset_game", { p_confirm: "RESET" })).error;
+      }
+      if (!stopped) {
+        await must("stop rounds", db.from("nw_rounds").update({ status: "pending", started_at: null, clock_anchor: null, clock_offset_sec: 0, time_up_at: null }).neq("status", "pending"));
+      }
+      if (ids.length) await must("delete game teams", db.from("nw_teams").delete().in("registration_id", ids));
       await must("release game", db.from("nw_game").update({ competition_id: null }).eq("id", 1));
+    }
+    // Classic Rally results keep the team (foreign key without cascade): remove the log and the results first.
+    if (ids.length) {
+      await must("delete Rally result log", db.from("rally_result_log").delete().in("registration_id", ids));
+      await must("delete Rally results", db.from("rally_results").delete().in("registration_id", ids));
     }
     await must("delete teams", db.from("registrations").delete().eq("competition_id", competition.id));
     await must("delete competition", db.from("competitions").delete().eq("id", competition.id));
@@ -115,7 +132,7 @@ async function createAccount(email, pw, fullName) {
   return data.user.id;
 }
 
-async function addTeam(competitionId, userId, n, teamName, email) {
+async function addTeam(competitionId, userId, n, teamName, email, nisnPrefix) {
   const registration = await must(
     `create team ${teamName}`,
     db
@@ -133,7 +150,8 @@ async function addTeam(competitionId, userId, n, teamName, email) {
       full_name: `Bot ${teamName}`,
       email,
       phone: `0811000000${pad(n)}`,
-      nisn: `98${String(n).padStart(8, "0")}`,
+      // NISN is unique across the whole database, so Rally and CP bots use different prefixes.
+      nisn: `${nisnPrefix}${String(n).padStart(8, "0")}`,
     }),
   );
   return registration.id;
@@ -171,7 +189,7 @@ async function seedRally() {
   for (let n = 1; n <= teamCount; n++) {
     const email = `nw-p${n}@${DOMAIN}`;
     const userId = await createAccount(email, password, `Bot Rally ${pad(n)}`);
-    await addTeam(competition.id, userId, n, `Rally Bot ${pad(n)}`, email);
+    await addTeam(competition.id, userId, n, `Rally Bot ${pad(n)}`, email, "98");
   }
 
   const posts = await must(
@@ -204,7 +222,7 @@ async function seedCpExtra() {
   for (let n = CP_EXTRA[0]; n <= CP_EXTRA[1]; n++) {
     const email = `e2e-cp-${pad(n)}@${DOMAIN}`;
     const userId = await createAccount(email, cpPassword, `Peserta E2E ${pad(n)}`);
-    await addTeam(competition.id, userId, n, `CP Bot ${pad(n)}`, email);
+    await addTeam(competition.id, userId, n, `CP Bot ${pad(n)}`, email, "97");
   }
   out(`Added CP teams e2e-cp-${CP_EXTRA[0]} … ${CP_EXTRA[1]} to "${CP_SLUG}".`);
 }

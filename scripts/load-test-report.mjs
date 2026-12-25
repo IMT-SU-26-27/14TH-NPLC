@@ -52,7 +52,34 @@ const cores = Number(meta.cores) || 2;
 const memTotalMiB = Number(meta.memTotalMiB) || 7900;
 
 // docker-stats.csv: epoch,name,cpu%,memUsage,mem%
-const stats = rows("docker-stats.csv").map(([t, name, cpu, mem]) => ({ t: Number(t), name, cpu: Number(String(cpu).replace("%", "")) || 0, mem: toMiB(String(mem).split("/")[0]) }));
+// Container names are replaced by their role, so the public report shows no internal names.
+const ROLES = [
+  [/^nplc-web/, "web (production)"],
+  [/^nplc-contest/, "web CP (test)"],
+  [/^nplc-test-full/, "web Rally (test)"],
+  [/^test-supabase-(?:db|postgres)/, "database (test)"],
+  [/^test-supabase-auth/, "auth (test)"],
+  [/^test-supabase-realtime|^realtime.*test/, "realtime (test)"],
+  [/^test-supabase-(?:rest|postgrest)/, "api (test)"],
+  [/^test-supabase-(?:envoy|kong)/, "gateway (test)"],
+  [/^test-supabase-/, "supabase other (test)"],
+  [/^supabase-db/, "database (production)"],
+  [/^supabase-auth/, "auth (production)"],
+  [/^realtime|^supabase-realtime/, "realtime (production)"],
+  [/^supabase-(?:rest|postgrest)/, "api (production)"],
+  [/^supabase-(?:envoy|kong)/, "gateway (production)"],
+  [/^supabase-/, "supabase other (production)"],
+  [/^judge0-(?:worker|workers)/, "judge worker"],
+  [/^judge0-server/, "judge server"],
+  [/^judge0-/, "judge other"],
+];
+const others = new Map();
+const role = (name) => {
+  for (const [pattern, label] of ROLES) if (pattern.test(name)) return label;
+  if (!others.has(name)) others.set(name, `other container ${others.size + 1}`);
+  return others.get(name);
+};
+const stats = rows("docker-stats.csv").map(([t, name, cpu, mem]) => ({ t: Number(t), name: role(name), cpu: Number(String(cpu).replace("%", "")) || 0, mem: toMiB(String(mem).split("/")[0]) }));
 // host.csv: epoch,load1,cpuBusy%,memUsedMiB,memTotalMiB
 const host = rows("host.csv").map(([t, load1, busy, used, total, bots]) => ({ t: Number(t), load1: Number(load1), busy: Number(busy), used: Number(used), total: Number(total), bots: Number(bots) || 0 }));
 // phases.csv: name,startEpoch,endEpoch

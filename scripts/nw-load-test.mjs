@@ -187,11 +187,14 @@ out(`Playing for ${seconds} s: ${stationCount} booths, one action every ${everyS
 const endAt = performance.now() + seconds * 1000;
 // Every booth and post of the game, weighted roughly like a real round. Refusals by the rules ("nw:..." such as no
 // money or region taken) are served requests, not errors.
+// The rules saying no (a team already scored at a post, a cancelled result) are answers, not failures.
+const RULE_REFUSALS = ["This team already has a result at this post", "This result was already cancelled"];
+const isRuleRefusal = (message) => message.startsWith("nw:") || RULE_REFUSALS.includes(message);
 async function timed(kind, promise) {
   const started = performance.now();
   const { data, error } = await promise;
   note(kind, performance.now() - started);
-  if (error && !error.message.startsWith("nw:")) noteError(kind, error.message);
+  if (error && !isRuleRefusal(error.message)) noteError(kind, error.message);
   return { data, error };
 }
 const ACTIONS = [

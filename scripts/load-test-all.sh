@@ -152,8 +152,8 @@ cleanup() {
   if [[ $KEEP -eq 0 && -n "${SEEDED:-}" ]]; then
     log "Removing the dummy data"
     # CP first: its reset removes the e2e-cp teams (including 21-30) before their accounts are deleted.
-    node --env-file="$ENV_FILE" scripts/seed-cp-contest.mjs --confirm "$SUPABASE_URL" --reset || true
-    node --env-file="$ENV_FILE" scripts/seed-load-test.mjs --confirm "$SUPABASE_URL" --reset || true
+    node --env-file="$ENV_FILE" scripts/seed-cp-contest.mjs --confirm "$SUPABASE_URL" --reset || echo "WARNING: cleanup step failed; dummy data may remain. Rerun it with --reset (see docs/load-test/README.md)." >&2
+    node --env-file="$ENV_FILE" scripts/seed-load-test.mjs --confirm "$SUPABASE_URL" --reset || echo "WARNING: cleanup step failed; dummy data may remain. Rerun it with --reset (see docs/load-test/README.md)." >&2
   fi
 }
 trap cleanup EXIT
@@ -205,15 +205,24 @@ cat > "$RUN/meta.json" <<EOF
 EOF
 node scripts/load-test-report.mjs --dir "$RUN" --out "$REPORT"
 
+# Clean up now, while this checkout still has the seed scripts; the trap only covers a run that stopped early.
+cleanup
+SEEDED=""
+
 if [[ $PR -eq 1 ]]; then
+  # A separate worktree from origin/staging, so this checkout is never switched.
   BRANCH="docs/load-test-$(date +%Y%m%d-%H%M)"
+  WT=$(mktemp -d)
   git fetch -q origin staging
-  git switch -q -c "$BRANCH" origin/staging
-  git add "$REPORT"
-  git commit -q -m "docs: add VPS load test report $DATE"
-  git push -q -u origin "$BRANCH"
-  gh pr create --base staging --head "$BRANCH" --title "docs: VPS load test report $DATE" \
-    --body "Load test report produced by \`scripts/load-test-all.sh\`: CPU, memory and RAM per container and host, bot response times, and the conclusion. Raw CSV/JSON stay on the server in \`$RUN\`."
+  git worktree add -q -b "$BRANCH" "$WT" origin/staging
+  mkdir -p "$WT/docs/load-test"
+  cp "$REPORT" "$WT/$REPORT"
+  git -C "$WT" add "$REPORT"
+  git -C "$WT" commit -q -m "docs: add VPS load test report $DATE"
+  git -C "$WT" push -q -u origin "$BRANCH"
+  (cd "$WT" && gh pr create --base staging --head "$BRANCH" --title "docs: VPS load test report $DATE" \
+    --body "Load test report produced by \`scripts/load-test-all.sh\`: CPU, memory and RAM per container and host, bot response times, and the conclusion. Raw CSV/JSON stay on the server.")
+  git worktree remove --force "$WT"
 fi
 
 log "Done. Report: $REPORT  (raw data: $RUN)"
