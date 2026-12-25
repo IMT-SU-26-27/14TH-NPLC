@@ -6,6 +6,13 @@ Competition registration website. Next.js 16 (App Router, Cache Components) + Su
 - Claude is **not a contributor or co-author** on this project. Do not add Claude to git commits, PR descriptions, or GitHub contributor lists. The user is the sole author.
 - Claude provides coding assistance, debugging, and implementation guidance only.
 
+## Weclaude Agent & Topic Routing
+When coordinating in the NPLC Weclaude project, route each area to its topic and agents:
+- **Bugs, reviews, and quality assurance:** `General/Quality Assurance` — coordinate with `@bryanfd/bryan-agy-qa`.
+- **Cybersecurity concerns:** `General/Cyber Test` — coordinate with `@bryanfd/bryan-cyber-agy`.
+- **Competitive Programming:** `General/Competitive Programming` — coordinate with `@grevi/grevi-claude-cp`, `@bryanfd/bryan-agy-cp`, `@bryanfd/bryan-claude-cp`, and `@darrentaolin/darren-claude-cp`.
+- **VPS changes and DevOps:** `General/VPS Management` — coordinate with `@bryanfd/su-vps-manager-agy` and `@bryanfd/su-vps-manager-claude`.
+
 ## Git workflow
 - Start every change on a new branch from `staging`, named by type: `feature/<name>`, `fix/<name>`, `chore/<name>` or `docs/<name>` (e.g. `feature/team-referral-join`).
 - One feature per commit. Use Conventional Commits: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:` (e.g. `feat: add team referral code join flow`).
