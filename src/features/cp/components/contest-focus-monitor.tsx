@@ -44,7 +44,7 @@ export function ContestFocusMonitor() {
   if (fullscreen || onResult) return null;
 
   return (
-    <Alert className="mb-6">
+    <Alert className="mx-auto mt-6 w-[calc(100%-2rem)] max-w-[70rem]">
       <ShieldAlertIcon />
       <AlertTitle>{t("cp.focus.fullscreenTitle")}</AlertTitle>
       <AlertDescription>
