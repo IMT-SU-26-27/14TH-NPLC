@@ -337,6 +337,7 @@ export type Database = {
           school: string | null
           solved: number
           team_name: string
+          tests_passed: number
           total_memory_kb: number
           total_points: number
           total_runtime_ms: number
@@ -349,6 +350,7 @@ export type Database = {
           school?: string | null
           solved?: number
           team_name: string
+          tests_passed?: number
           total_memory_kb?: number
           total_points?: number
           total_runtime_ms?: number
@@ -361,6 +363,7 @@ export type Database = {
           school?: string | null
           solved?: number
           team_name?: string
+          tests_passed?: number
           total_memory_kb?: number
           total_points?: number
           total_runtime_ms?: number
@@ -599,6 +602,7 @@ export type Database = {
           school: string | null
           solved: number
           team_name: string
+          tests_passed: number
           total_memory_kb: number
           total_points: number
           total_runtime_ms: number
@@ -612,6 +616,7 @@ export type Database = {
           school?: string | null
           solved?: number
           team_name: string
+          tests_passed?: number
           total_memory_kb?: number
           total_points?: number
           total_runtime_ms?: number
@@ -625,6 +630,7 @@ export type Database = {
           school?: string | null
           solved?: number
           team_name?: string
+          tests_passed?: number
           total_memory_kb?: number
           total_points?: number
           total_runtime_ms?: number
