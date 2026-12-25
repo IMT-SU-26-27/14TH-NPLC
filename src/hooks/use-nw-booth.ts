@@ -54,8 +54,9 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
       const { team } = view;
       if (!team) return false;
       const started = visit.current;
-      // Without the price: at a new one it is still the same deal, and the database says so if the first one went through.
-      const signature = JSON.stringify([team.registration_id, { ...deal, price: undefined }]);
+      // Without the prices and the items: a reload in between can change them on the screen, and it is still the same deal.
+      // The database says so if the first one went through.
+      const signature = JSON.stringify([team.registration_id, { ...deal, price: undefined, sellPct: undefined, items: undefined }]);
       const key = unanswered.current?.deal === signature ? unanswered.current.key : crypto.randomUUID();
       unanswered.current = { deal: signature, key };
       try {

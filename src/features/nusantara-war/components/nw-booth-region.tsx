@@ -36,7 +36,7 @@ export function NwBoothRegion({ catalog, team, disabled, onDeal }: NwBoothPanelP
                     <TableCell className="text-right tabular-nums">{sellPrice(region.value)}</TableCell>
                     <TableCell className="text-right">
                       <NwDealButton
-                        deal={{ type: "region_sell", regionId: region.id, price: region.value }}
+                        deal={{ type: "region_sell", regionId: region.id, price: region.value, sellPct: catalog.sell_pct }}
                         label={t("nw.deal.sell")}
                         description={t("nw.deal.confirm.region_sell", { team: team.name, region: region.name, amount: sellPrice(region.value) })}
                         disabled={disabled}

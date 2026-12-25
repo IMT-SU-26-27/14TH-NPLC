@@ -41,7 +41,8 @@ end;
 $$;
 
 drop function public.nw_region_sell(uuid, uuid, smallint);
-create or replace function public.nw_region_sell(p_key uuid, p_registration_id uuid, p_region_id smallint, p_expected_value integer default null)
+create or replace function public.nw_region_sell(p_key uuid, p_registration_id uuid, p_region_id smallint, p_expected_value integer default null,
+  p_expected_sell_pct integer default null)
 returns jsonb
 language plpgsql
 security definer
@@ -63,7 +64,7 @@ begin
   select * into g from public.nw_regions where id = p_region_id for update;
   if not found or g.owner_id is distinct from p_registration_id then
     perform private.nw_fail('region_lost');
-  elsif p_expected_value <> g.value then
+  elsif p_expected_value <> g.value or p_expected_sell_pct <> private.nw_setting('sell_pct') then
     perform private.nw_fail('price_changed');
   end if;
   v_amount := floor(g.value * private.nw_setting('sell_pct') / 100);
@@ -74,7 +75,8 @@ end;
 $$;
 
 drop function public.nw_item_trade(uuid, uuid, smallint, integer);
-create or replace function public.nw_item_trade(p_key uuid, p_registration_id uuid, p_item_id smallint, p_qty integer, p_expected_price integer default null)
+create or replace function public.nw_item_trade(p_key uuid, p_registration_id uuid, p_item_id smallint, p_qty integer, p_expected_price integer default null,
+  p_expected_sell_pct integer default null)
 returns jsonb
 language plpgsql
 security definer
@@ -98,7 +100,7 @@ begin
   select * into v_item from public.nw_items where id = p_item_id;
   if not found or p_qty = 0 then
     perform private.nw_fail('invalid_input');
-  elsif p_expected_price <> v_item.price then
+  elsif p_expected_price <> v_item.price or (p_qty < 0 and p_expected_sell_pct <> private.nw_setting('sell_pct')) then
     perform private.nw_fail('price_changed');
   end if;
 
@@ -122,11 +124,51 @@ begin
 end;
 $$;
 
+drop function public.nw_news_buy(uuid, uuid);
+create or replace function public.nw_news_buy(p_key uuid, p_registration_id uuid, p_expected_price integer default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_replay jsonb;
+  r public.nw_rounds;
+  v_title text;
+  v_price integer;
+begin
+  perform private.nw_assert_staff();
+  v_replay := private.nw_begin(p_key, 'news.buy', p_registration_id, '{}');
+  if v_replay is not null then
+    return v_replay;
+  end if;
+  r := private.nw_require_playable();
+  perform private.nw_require_booth('news');
+  perform private.nw_team(p_registration_id);
+  select title into v_title from public.nw_news where round = r.number;
+  if v_title is null then
+    perform private.nw_fail('news_unavailable');
+  end if;
+  if exists (select 1 from public.nw_news_purchases where registration_id = p_registration_id and round = r.number) then
+    perform private.nw_fail('news_bought');
+  end if;
+  -- Read after the game is locked: an admin may have saved a new price while this waited.
+  v_price := private.nw_setting('news_price')::integer;
+  if p_expected_price <> v_price then
+    perform private.nw_fail('price_changed');
+  end if;
+  perform private.nw_ledger(p_registration_id, 'news_buy', -v_price, p_detail => jsonb_build_object('round', r.number));
+  insert into public.nw_news_purchases (registration_id, round, price) values (p_registration_id, r.number, v_price);
+  perform private.nw_notify(p_registration_id, 'news', jsonb_build_object('round', r.number, 'title', v_title));
+  return private.nw_finish(jsonb_build_object('title', v_title, 'price', v_price));
+end;
+$$;
+
 -- A new function is open to everyone until these grants.
-revoke all on function public.nw_region_buy(uuid, uuid, smallint, integer), public.nw_region_sell(uuid, uuid, smallint, integer),
-  public.nw_item_trade(uuid, uuid, smallint, integer, integer) from public, anon;
-grant execute on function public.nw_region_buy(uuid, uuid, smallint, integer), public.nw_region_sell(uuid, uuid, smallint, integer),
-  public.nw_item_trade(uuid, uuid, smallint, integer, integer) to authenticated, service_role;
+revoke all on function public.nw_region_buy(uuid, uuid, smallint, integer), public.nw_region_sell(uuid, uuid, smallint, integer, integer),
+  public.nw_item_trade(uuid, uuid, smallint, integer, integer, integer), public.nw_news_buy(uuid, uuid, integer) from public, anon;
+grant execute on function public.nw_region_buy(uuid, uuid, smallint, integer), public.nw_region_sell(uuid, uuid, smallint, integer, integer),
+  public.nw_item_trade(uuid, uuid, smallint, integer, integer, integer), public.nw_news_buy(uuid, uuid, integer) to authenticated, service_role;
 
 -- ----- Signals -----
 
@@ -225,5 +267,31 @@ begin
       select jsonb_agg(jsonb_build_object('id', x.id, 'kind', x.kind, 'data', x.data, 'created_at', x.created_at) order by x.id desc)
       from (select * from public.nw_notifications where registration_id = v_reg order by id desc limit 30) x), '[]')
   );
+end;
+$$;
+
+-- A part that is not given stays as it is: two admins can save the length and the multiplier in the same moment.
+create or replace function public.nw_update_round(p_number smallint, p_duration_min integer default null, p_multiplier numeric default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  perform private.nw_assert_admin();
+  perform private.nw_begin(null, 'round.update', null,
+    jsonb_build_object('round', p_number, 'duration_min', p_duration_min, 'multiplier', p_multiplier));
+  if exists (
+    select 1 from public.nw_events where round = p_number and status <> 'cancelled' and start_sec >= p_duration_min * 60
+  ) then
+    perform private.nw_fail('events_after_end', jsonb_build_object('round', p_number));
+  end if;
+  update public.nw_rounds
+  set duration_sec = coalesce(p_duration_min * 60, duration_sec), value_multiplier = coalesce(p_multiplier, value_multiplier)
+  where number = p_number and status = 'pending';
+  if not found then
+    perform private.nw_fail('round_not_pending');
+  end if;
+  return private.nw_finish();
 end;
 $$;

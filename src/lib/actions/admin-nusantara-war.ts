@@ -65,13 +65,11 @@ export async function updateNwRound(loaded: Pick<NwRound, "duration_sec" | "valu
 
   const { number, durationMin, multiplier } = parsed.data;
   const supabase = await createSupabaseServerClient();
-  // The function writes both, so the one this admin left alone is read again.
-  const now = await supabase.from("nw_rounds").select("duration_sec, value_multiplier").eq("number", number).single();
-  if (now.error) return nwFailureState(now.error);
+  // The one this admin left alone is not sent, so another admin's change to it stays.
   const { error } = await supabase.rpc("nw_update_round", {
     p_number: number,
-    p_duration_min: durationMin * 60 === loaded.duration_sec ? now.data.duration_sec / 60 : durationMin,
-    p_multiplier: multiplier === loaded.value_multiplier ? now.data.value_multiplier : multiplier,
+    p_duration_min: durationMin * 60 === loaded.duration_sec ? undefined : durationMin,
+    p_multiplier: multiplier === loaded.value_multiplier ? undefined : multiplier,
   });
   if (error) return nwFailureState(error);
 
@@ -263,7 +261,7 @@ export async function saveNwNews(loadedAt: string | null, _prev: FormState, form
       ? news.insert(row).select("round")
       : (title ? news.update(row) : news.delete()).eq("round", round).eq("updated_at", loadedAt).select("round"));
     if (error && error.code !== "23505") return nwFailureState(error);
-    if (!data?.length) return errorState("errors.changedElsewhere");
+    if (!data?.length) return errorState("nw.admin.news.changedElsewhere");
   }
 
   refresh();

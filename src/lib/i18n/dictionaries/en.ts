@@ -2256,6 +2256,8 @@ export const en: Dictionary = {
         save: "Save news of round {round}",
         saved: "News saved",
         deleted: "News deleted",
+        changedElsewhere: "Another admin just changed this news. Copy your changes, then press Load the newest news.",
+        loadNewest: "Load the newest news",
       },
       corrections: {
         title: "Post correction requests",
@@ -2375,6 +2377,7 @@ export const en: Dictionary = {
       resultOf: "Result of {team}",
       addOpponent: "Scan the opponent",
       alreadyHere: "This team is already at this post. Scan the other team.",
+      saveFirst: "The last result may not be saved. Press Save once more first.",
       playAlone: "Continue without an opponent",
       rewards: "Win {win} · Lose {lose} · Surrender Rp 0",
       save: "Save result",

@@ -87,13 +87,19 @@ async function runDeal(deal: NwDeal, key: string, team: string) {
     case "region_buy":
       return supabase.rpc("nw_region_buy", { ...who, p_region_id: deal.regionId, p_expected_value: deal.price });
     case "region_sell":
-      return supabase.rpc("nw_region_sell", { ...who, p_region_id: deal.regionId, p_expected_value: deal.price });
+      return supabase.rpc("nw_region_sell", { ...who, p_region_id: deal.regionId, p_expected_value: deal.price, p_expected_sell_pct: deal.sellPct });
     case "item_trade":
-      return supabase.rpc("nw_item_trade", { ...who, p_item_id: deal.itemId, p_qty: deal.qty, p_expected_price: deal.price });
+      return supabase.rpc("nw_item_trade", {
+        ...who,
+        p_item_id: deal.itemId,
+        p_qty: deal.qty,
+        p_expected_price: deal.price,
+        p_expected_sell_pct: deal.sellPct,
+      });
     case "asset_trade":
       return supabase.rpc("nw_asset_trade", { ...who, p_asset_id: deal.assetId, p_units: deal.units, p_expected_price: deal.price });
     case "news_buy":
-      return supabase.rpc("nw_news_buy", who);
+      return supabase.rpc("nw_news_buy", { ...who, p_expected_price: deal.price });
     case "attack_team":
       return supabase.rpc("nw_attack_team", { ...who, p_target_id: deal.targetId, p_items: deal.items });
     case "attack_region":

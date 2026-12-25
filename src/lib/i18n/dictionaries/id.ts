@@ -2258,6 +2258,8 @@ export const id = {
         save: "Simpan berita ronde {round}",
         saved: "Berita disimpan",
         deleted: "Berita dihapus",
+        changedElsewhere: "Berita ini baru diubah admin lain. Salin dulu perubahanmu, lalu tekan Muat berita terbaru.",
+        loadNewest: "Muat berita terbaru",
       },
       corrections: {
         title: "Permintaan koreksi pos",
@@ -2377,6 +2379,7 @@ export const id = {
       resultOf: "Hasil {team}",
       addOpponent: "Scan tim lawan",
       alreadyHere: "Tim ini sudah ada di pos ini. Scan tim lawannya.",
+      saveFirst: "Hasil terakhir belum tentu tersimpan. Tekan Simpan sekali lagi dulu.",
       playAlone: "Lanjut tanpa lawan",
       rewards: "Menang {win} · Kalah {lose} · Surrender Rp 0",
       save: "Simpan hasil",

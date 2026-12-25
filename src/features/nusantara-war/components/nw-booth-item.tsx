@@ -25,7 +25,7 @@ export function NwBoothItem({ catalog, team, disabled, onDeal }: NwBoothPanelPro
           maxBuy={catalog.items.includes(item) ? Math.min(free, item.price > 0 ? Math.floor(team.cash / item.price) : free) : 0}
           teamName={team.name}
           disabled={disabled}
-          dealFor={(qty) => ({ type: "item_trade", itemId: item.id, qty, price: item.price })}
+          dealFor={(qty) => ({ type: "item_trade", itemId: item.id, qty, price: item.price, sellPct: catalog.sell_pct })}
           onDeal={onDeal}
         />
       ))}

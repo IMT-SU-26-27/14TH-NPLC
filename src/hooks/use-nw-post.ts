@@ -19,7 +19,8 @@ export function useNwPost(initial: NwPosState) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   // Kept until a clear answer arrives, so saving again after a lost connection cannot pay twice. "errors.generic" also
-  // means that the site lost the database's answer.
+  // means that the site lost the database's answer. Until then the slots also stay as they were sent: emptied by a reload,
+  // the LO would scan the same teams again and pay them twice.
   const key = useRef<string | null>(null);
   const postId = initial.post.id;
 
@@ -36,8 +37,7 @@ export function useNwPost(initial: NwPosState) {
         else {
           feedbackError();
           setError(t(result.message, result.params));
-          const now = await loadNwPost(postId);
-          if (now) setState(now);
+          show(await loadNwPost(postId));
         }
       } catch {
         feedbackError();
@@ -47,7 +47,14 @@ export function useNwPost(initial: NwPosState) {
   }
 
   const show = (next: NwPosState | null) => {
-    if (next) setState(next);
+    const unanswered = key.current !== null;
+    if (next) setState((now) => (unanswered ? { ...next, slots: now.slots } : next));
+  };
+
+  // Until the last save has a clear answer, only saving again is safe: a team scanned or taken out now could be paid twice.
+  const saveFirst = () => {
+    if (key.current) setError(t("nw.post.saveFirst"));
+    return key.current !== null;
   };
 
   // Next.js keeps this page in memory after the LO leaves it: back on it, the slots are read again and nothing is chosen.
@@ -56,6 +63,7 @@ export function useNwPost(initial: NwPosState) {
     if (left.current) void loadNwPost(postId).then(show, () => {});
     return () => {
       left.current = true;
+      key.current = null;
       setChosen({});
       setSaved(null);
       setError(null);
@@ -69,7 +77,7 @@ export function useNwPost(initial: NwPosState) {
     error,
     pending,
     claim(code: string) {
-      if (pending) return;
+      if (pending || saveFirst()) return;
       feedbackRead();
       run(
         () => claimNwTeam(postId, code),
@@ -80,14 +88,16 @@ export function useNwPost(initial: NwPosState) {
         },
       );
     },
-    release: (registrationId: string) =>
+    release(registrationId: string) {
+      if (saveFirst()) return;
       run(
         () => releaseNwTeam(postId, registrationId),
         (next) => {
           setChosen(Object.fromEntries(Object.entries(outcomes).filter(([id]) => id !== registrationId)));
           show(next);
         },
-      ),
+      );
+    },
     // With two teams, choosing one fills in the other when it is still empty or was filled in this way.
     choose(registrationId: string, outcome: NwPosOutcome) {
       const other = state.slots.find((s) => s.registration_id !== registrationId)?.registration_id;

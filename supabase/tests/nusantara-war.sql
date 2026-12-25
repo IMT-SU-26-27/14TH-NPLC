@@ -235,6 +235,9 @@ delete from public.nw_news where round = 4;
 select public.nw_save_settings('{"round_count": 3}');
 select public.nw_save_settings('{"round_count": 4}');
 select public.nw_update_round(3::smallint, 30, 2);
+select public.nw_update_round(3::smallint, p_multiplier => 3);
+select public.nw_update_round(3::smallint, p_duration_min => 30);
+select pg_temp.check((select duration_sec = 1800 and value_multiplier = 3 from public.nw_rounds where number = 3), 'a round keeps the part that is not given');
 select public.nw_save_settings('{"team_max_hp": 200}');
 select pg_temp.check((select duration_sec from public.nw_rounds where number = 3) = 1800, 'saving a setting keeps a round''s own length');
 select public.nw_schedule_event(4::smallint, 'system_attack', 1500, '{"damage": 5}', false, '');
@@ -398,10 +401,15 @@ select public.nw_run_event(gen_random_uuid(), 'region_value', '{"pct": 50, "scop
 select pg_temp.check((select version from public.nw_live where id = pg_temp.reg('T03')::text) = 1
   and (select version from public.nw_live where id = pg_temp.reg('T01')::text) = 0, 'only owners hear about an unannounced value change');
 select pg_temp.fails(format($$select public.nw_region_sell(null, %L, (select id from public.nw_regions where owner_id is not null), 100000)$$, pg_temp.reg('T03')), 'price_changed');
-select public.nw_region_sell(null, pg_temp.reg('T03'), (select id from public.nw_regions where owner_id is not null), 150000);
+select pg_temp.fails(format($$select public.nw_region_sell(null, %L, (select id from public.nw_regions where owner_id is not null), 150000, 1)$$, pg_temp.reg('T03')), 'price_changed');
+select public.nw_region_sell(null, pg_temp.reg('T03'), (select id from public.nw_regions where owner_id is not null), 150000, private.nw_setting('sell_pct')::integer);
 select pg_temp.fails(format($$select public.nw_region_buy(null, %L, (select id from public.nw_regions where size = 'small' order by id limit 1), 100000)$$, pg_temp.reg('T03')), 'price_changed');
 select pg_temp.fails(format($$select public.nw_item_trade(null, %L, (select id from public.nw_items where name = 'Attack 50'), 1, 84900)$$, pg_temp.reg('T03')), 'price_changed');
-select public.nw_item_trade(null, pg_temp.reg('T03'), (select id from public.nw_items where name = 'Attack 50'), 1, 85000);
+select public.nw_item_trade(null, pg_temp.reg('T03'), (select id from public.nw_items where name = 'Attack 50'), 1, 85000, 1);
+select pg_temp.fails(format($$select public.nw_item_trade(null, %L, (select id from public.nw_items where name = 'Attack 50'), -1, 85000, 1)$$, pg_temp.reg('T03')), 'price_changed');
+insert into public.nw_news (round, title) select (private.nw_current_round()).number, 'Test' on conflict (round) do nothing;
+select pg_temp.fails(format($$select public.nw_news_buy(null, %L, 1)$$, pg_temp.reg('T03')), 'price_changed');
+select public.nw_news_buy(null, pg_temp.reg('T03'), private.nw_setting('news_price')::integer);
 select public.nw_pos_claim('00000000-0000-4000-8000-0000000000f1', 'T02');
 update public.nw_pos_slots set claimed_at = now() - interval '1 day' where true;
 select private.nw_tick();
