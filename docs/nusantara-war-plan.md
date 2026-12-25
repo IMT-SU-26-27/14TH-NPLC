@@ -50,8 +50,23 @@ Kalau dokumen v3 dan dokumen ini berbeda, yang berlaku dokumen v3. Detail tabel 
 
 Semua layar juga sudah dicoba di browser dengan database lokal berisi 50 tim: satu ronde penuh dari mulai sampai tutup ronde, lalu ulang permainan.
 
+### Uji beban 50 tim (25 Desember 2026, laptop, database lokal)
+
+`scripts/nw-load-test.mjs` (`pnpm load:nw`) membuka 50 tim × 3 HP dan 2 layar besar lewat halaman yang asli, dengan 25 booth yang masing-masing melakukan satu aksi tiap 8 detik. Di tengahnya satu event menyentuh semua tim, jadi semua HP memuat ulang bersamaan.
+
+| Yang diukur | Tengah (p50) | p95 | Paling lama |
+|---|---|---|---|
+| Aksi booth di database | 10 ms | 12 ms | 14 ms |
+| Tanda event sampai ke HP (150 dari 150) | 263 ms | 269 ms | 269 ms |
+| Halaman HP dimuat ulang | 169 ms | 1.080 ms | 1.423 ms |
+| Layar besar dimuat ulang | 166 ms | 236 ms | 1.138 ms |
+
+Tidak ada error, dan uang semua tim sama dengan jumlah di buku kasnya. HP menunggu acak 0–6 detik sebelum memuat ulang, jadi perubahan terlihat paling lama sekitar 7 detik setelah event.
+
+Yang paling sibuk saat puncak adalah database (sekitar 1,6 core) dan Auth (1,2 core) selama beberapa detik. Laptop ini lebih kuat dari VPS (2 vCPU), jadi angka di VPS akan lebih lambat dan perlu diukur sendiri sebelum hari lomba. Aksi booth diukur langsung ke database, tanpa Server Action.
+
 Belum diuji:
 
-- Beban 50 tim yang membuka layar bersamaan.
+- Beban yang sama di server yang dipakai saat lomba.
 - Scan QR dengan iPhone.
 - DEV, karena migration-nya belum dijalankan di sana. Jalankan migration dulu, baru merge kodenya.
