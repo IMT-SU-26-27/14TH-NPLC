@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { redirectWithCookies, updateSession } from "@/lib/supabase/proxy";
 import { DEFAULT_LOCALE, isLocale, LOCALE_COOKIE } from "@/lib/i18n/config";
 import { rallyLeaderboardOpen } from "@/lib/rally/session-visibility";
+import { CONTEST_SITE_PATHS, isContestSite } from "@/lib/site-mode";
 
 const SIGNED_IN_ONLY = ["/dashboard", "/register", "/join", "/admin", "/cp", "/lo", "/rally", "/reset-password", "/profile"];
 // LO accounts run posts only: they never register, compete or administer.
@@ -35,6 +36,11 @@ export async function proxy(request: NextRequest) {
 
   const lang = first;
   const path = `/${rest.join("/")}`;
+  const contestSite = isContestSite();
+  // Contest-only site: no home page, registration, dashboard, Rally or admin. Everything else goes to the contest.
+  if (contestSite && !matches(path, CONTEST_SITE_PATHS)) {
+    return NextResponse.redirect(new URL(`/${lang}/cp`, request.url), redirectStatus);
+  }
   const { supabase, user, authDown, response } = await updateSession(request);
 
   const withLocale = (res: NextResponse) => {
@@ -58,7 +64,12 @@ export async function proxy(request: NextRequest) {
     return withLocale(response());
   }
 
-  if (matches(path, SIGNED_OUT_ONLY)) return to("/dashboard");
+  // Where a signed-in user goes when a page is not for them. The contest site has no dashboard, so it uses the
+  // waiting room, which also explains a missing team or a contest that has not started; it must not redirect again.
+  const home = (params?: Record<string, string>) =>
+    !contestSite ? to("/dashboard", params) : path === "/cp/waiting" ? withLocale(response()) : to("/cp/waiting");
+
+  if (matches(path, SIGNED_OUT_ONLY)) return contestSite ? to("/cp") : to("/dashboard");
 
   if (matches(path, [...NOT_FOR_LO, "/lo"])) {
     const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
@@ -66,7 +77,7 @@ export async function proxy(request: NextRequest) {
     const isAdmin = profile?.role === "admin";
     const isLo = profile?.role === "lo";
 
-    if (isLo && matches(path, NOT_FOR_LO)) return to("/lo");
+    if (isLo && matches(path, NOT_FOR_LO)) return contestSite ? home() : to("/lo");
     if (matches(path, ["/lo"]) && !isLo && !isAdmin) return to("/dashboard");
     if (matches(path, ["/admin"]) && !isAdmin) return to("/dashboard");
 
@@ -78,7 +89,7 @@ export async function proxy(request: NextRequest) {
     if (matches(path, ["/cp"]) && !isAdmin) {
       const { data: access, error: accessError } = await supabase.rpc("cp_access");
       if (accessError) return withLocale(response());
-      if (!access || access.length === 0) return to("/dashboard", { notice: "cp-not-registered" });
+      if (!access || access.length === 0) return home({ notice: "cp-not-registered" });
 
       // A disqualified team sees only the results page with the committee's reason, in every contest state.
       const onResult = path === "/cp/result";
@@ -121,7 +132,7 @@ export async function proxy(request: NextRequest) {
         if (announced && announced.length > 0) return to("/cp/result");
         if (!onWaiting) return to("/cp/waiting");
       }
-      if (status === "scheduled") return to("/dashboard");
+      if (status === "scheduled") return home();
     }
 
     // /rally (the participant leaderboard): closed until the admin starts the Rally session. LOs never get here
