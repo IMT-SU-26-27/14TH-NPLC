@@ -1,9 +1,13 @@
-import { CircleOffIcon } from "lucide-react";
+import Link from "next/link";
+import { CircleOffIcon, ClipboardListIcon } from "lucide-react";
 import { requireAdmin } from "@/lib/data/auth";
 import { getNwAdminState } from "@/lib/data/nusantara-war";
+import { localePath } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n/get-dictionary";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { NwBoothsCard } from "@/features/nusantara-war/components/nw-booths-card";
+import { NwLeaderboardCard } from "@/features/nusantara-war/components/nw-leaderboard-card";
 import { NwResetCard } from "@/features/nusantara-war/components/nw-reset-card";
 import { NwRoundControl } from "@/features/nusantara-war/components/nw-round-control";
 import { NwRoundsTable } from "@/features/nusantara-war/components/nw-rounds-table";
@@ -34,10 +38,20 @@ export async function NwAdminSection({ lang }: LangProps) {
 
   return (
     <div className="space-y-6">
+      {state.pendingCorrections > 0 && (
+        <Alert>
+          <ClipboardListIcon />
+          <AlertTitle>{t("nw.admin.corrections.waiting", { count: state.pendingCorrections })}</AlertTitle>
+          <AlertDescription>
+            <Link href={localePath(lang, "/admin/rally/nusantara-war/corrections")}>{t("nw.admin.corrections.open")}</Link>
+          </AlertDescription>
+        </Alert>
+      )}
       <div className="grid gap-6 lg:grid-cols-2">
         <NwRoundControl rounds={state.rounds} currentRound={state.currentRound} />
         <NwRoundsTable rounds={state.rounds} />
       </div>
+      <NwLeaderboardCard mode={state.leaderboardMode} freezeMin={state.settings.freeze_min} />
       <NwTeamsCard teams={state.teams} started={started} maxHp={state.settings.team_max_hp} lang={lang} />
       <NwBoothsCard rounds={state.rounds} closedBooths={state.closedBooths} />
       <NwSettingsForm settings={state.settings} />
