@@ -105,15 +105,14 @@ export async function getCpTeamResult(): Promise<CpTeamResult | null> {
   };
 }
 
-// Only the problems of the session's current round (participants are also limited by RLS). Null when they could not be
-// loaded, so the page can say so instead of showing an empty contest or a team without results.
+// Only the problems of the session's current round (participants are also limited by RLS).
 export async function listContestProblems(
   competitionId: string,
   registrationId: string | null,
   round: CpRound,
-): Promise<ContestProblemListItem[] | null> {
+): Promise<ContestProblemListItem[]> {
   const supabase = await createSupabaseServerClient();
-  const [{ data: problems, error: problemsError }, { data: scores, error: scoresError }] = await Promise.all([
+  const [{ data: problems }, { data: scores }] = await Promise.all([
     supabase
       .from("cp_problems")
       .select("id, level, difficulty, title, title_en, points")
@@ -135,10 +134,8 @@ export async function listContestProblems(
             best_time_ms: number | null;
             best_memory_kb: number | null;
           }[],
-          error: null,
         }),
   ]);
-  if (problemsError || scoresError) return null;
   const byProblem = new Map((scores ?? []).map((s) => [s.problem_id, s]));
   return (problems ?? []).map((p) => {
     const score = byProblem.get(p.id);

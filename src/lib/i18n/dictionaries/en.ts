@@ -1450,7 +1450,6 @@ export const en: Dictionary = {
         totalRuntimeHint: "Sum of the best runtime for each Accepted problem",
         closed: "Closed",
         empty: "No problems yet",
-        loadError: "Couldn't load problems",
         reload: "Reload",
       },
       waiting: {

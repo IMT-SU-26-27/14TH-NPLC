@@ -488,8 +488,7 @@ export type ContestClockProps = {
 };
 
 export type ProblemListProps = {
-  // null: the problems could not be loaded.
-  problems: ContestProblemListItem[] | null;
+  problems: ContestProblemListItem[];
   lang: Locale;
 };
 

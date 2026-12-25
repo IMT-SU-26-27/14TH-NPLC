@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRightIcon, FileCodeIcon, TriangleAlertIcon } from "lucide-react";
+import { ChevronRightIcon, FileCodeIcon } from "lucide-react";
 import { localePath } from "@/lib/i18n/config";
 import { formatMegabytes, formatSeconds, formatSignedScore } from "@/lib/format";
 import { getT } from "@/lib/i18n/get-dictionary";
@@ -7,10 +7,9 @@ import { problemLetter } from "@/lib/cp/problem-letter";
 import { problemTitle } from "@/lib/cp/problem-text";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Empty, EmptyContent, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemGroup, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { RefreshButton } from "@/components/shared/refresh-button";
 import { ProblemStatusBadge } from "@/features/cp/components/problem-status-badge";
 import type { ProblemListProps } from "@/types/cp";
 
@@ -18,19 +17,15 @@ import type { ProblemListProps } from "@/types/cp";
 export function ProblemList({ problems, lang }: ProblemListProps) {
   const t = getT(lang);
 
-  if (problems === null || problems.length === 0) {
-    const failed = problems === null;
+  if (problems.length === 0) {
     return (
       <Empty className="bg-card border">
         <EmptyHeader>
-          <EmptyMedia variant="icon">{failed ? <TriangleAlertIcon /> : <FileCodeIcon />}</EmptyMedia>
-          <EmptyTitle>{t(failed ? "cp.contest.list.loadError" : "cp.contest.list.empty")}</EmptyTitle>
+          <EmptyMedia variant="icon">
+            <FileCodeIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("cp.contest.list.empty")}</EmptyTitle>
         </EmptyHeader>
-        {failed && (
-          <EmptyContent>
-            <RefreshButton />
-          </EmptyContent>
-        )}
       </Empty>
     );
   }

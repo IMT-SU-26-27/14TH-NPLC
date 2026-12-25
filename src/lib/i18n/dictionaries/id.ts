@@ -1451,7 +1451,6 @@ export const id = {
         totalRuntimeHint: "Jumlah runtime terbaik tiap soal Accepted",
         closed: "Ditutup",
         empty: "Soal belum tersedia",
-        loadError: "Daftar soal gagal dimuat",
         reload: "Muat ulang",
       },
       waiting: {
