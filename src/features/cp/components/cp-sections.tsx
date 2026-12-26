@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { CodeIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
-import { getContestContext, getCpSessionStatus, getCpTeamResult, getFinalistPicks, getLeaderboard, getProblemView, getRecentSubmissions, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
+import { getContestContext, getCpTeamResult, getFinalistPicks, getLeaderboard, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { localePath } from "@/lib/i18n/config";
 import { resolveLang } from "@/lib/i18n/server";
@@ -10,17 +11,16 @@ import { finalistCutoff } from "@/lib/cp/finalist-cutoff";
 import { CP_FINALIST_COUNT } from "@/lib/validations/cp";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { CpContestRefresh } from "@/components/shared/cp-contest-refresh";
-import { ContestHeader } from "@/features/cp/components/contest-header";
+import { ContestProblemBody } from "@/features/cp/components/contest-problem-body";
 import { ContestShell } from "@/features/cp/components/contest-shell";
 import { DisqualifiedResult } from "@/features/cp/components/disqualified-result";
 import { QualificationResult } from "@/features/cp/components/qualification-result";
 import { ContestLiveGuard } from "@/features/cp/components/contest-live-guard";
 import { LeaderboardTable } from "@/features/cp/components/leaderboard-table";
 import { ProblemList } from "@/features/cp/components/problem-list";
-import { ProblemStatement } from "@/features/cp/components/problem-statement";
-import { ProblemWorkspace } from "@/features/cp/components/problem-workspace";
 import { TeamStandingSummary } from "@/features/cp/components/team-standing-summary";
 import { WaitingRoom } from "@/features/cp/components/waiting-room";
+import { WorkspaceSkeleton } from "@/features/cp/components/workspace-skeleton";
 import type { CpProblemPageProps } from "@/types/cp";
 import type { LangProps } from "@/types/i18n";
 
@@ -146,32 +146,30 @@ export async function ContestLeaderboard({ lang }: LangProps) {
   );
 }
 
+// Screens 1 and 2: the problem beside the editor and its results.
 export async function ContestProblem({ params }: CpProblemPageProps) {
   const lang = await resolveLang(params);
   const { id } = await params;
   if (!uuidSchema.safeParse(id).success) notFound();
 
   const { user, context, empty } = await loadContext(lang);
-  if (!context) return empty;
-  const problem = await getProblemView(id);
-  if (!problem) {
-    // Paused or ended while this page was opening: RLS hides the problem, but it still exists.
-    if (user.role !== "admin" && (await getCpSessionStatus(context.competitionId)) !== "live") redirect(localePath(lang, "/cp/waiting"));
-    notFound();
-  }
-  const recent = context.registrationId ? await getRecentSubmissions(problem.id, context.registrationId) : [];
+  if (!context) return <ContestShell lang={lang} context={null} view="problem">{empty}</ContestShell>;
+  const { session } = context;
+  const isAdmin = user.role === "admin";
 
   return (
-    <div className="space-y-6">
-      <ContestHeader lang={lang} context={context} showBackToProblems />
-      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} updatedAt={context.session.status === "live" ? context.session.updated_at : undefined} refreshAt={context.session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
-      <ProblemWorkspace
-        problemId={problem.id}
-        team={context.registrationId ?? user.id}
-        statement={<ProblemStatement problem={problem} lang={lang} />}
-        recent={recent}
-        cooldownSeconds={context.session.submission_cooldown_seconds}
-      />
-    </div>
+    <ContestShell lang={lang} context={context} view="problem">
+      {!isAdmin && (
+        <ContestLiveGuard
+          competitionId={context.competitionId}
+          updatedAt={session.status === "live" ? session.updated_at : undefined}
+          refreshAt={session.leaderboard_frozen_at ? null : context.autoFreezeAt}
+          stayAtEnd
+        />
+      )}
+      <Suspense fallback={<WorkspaceSkeleton />}>
+        <ContestProblemBody id={id} lang={lang} context={context} isAdmin={isAdmin} userId={user.id} />
+      </Suspense>
+    </ContestShell>
   );
 }

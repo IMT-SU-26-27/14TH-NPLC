@@ -352,13 +352,17 @@ async function submitSolutionNow(input: CodeSubmissionInput, user: CurrentUser, 
   // The submission and its score are saved; only the detail per test is missing for the admin.
   if (resultsError) console.error("[cp] test results not saved", submission.id, resultsError.message);
 
-  const { count } = await admin
-    .from("cp_submissions")
-    .select("id", { count: "exact", head: true })
-    .eq("registration_id", registrationId)
-    .eq("problem_id", problem.id);
+  const [{ count }, { data: now }] = await Promise.all([
+    admin
+      .from("cp_submissions")
+      .select("id", { count: "exact", head: true })
+      .eq("registration_id", registrationId)
+      .eq("problem_id", problem.id),
+    admin.from("cp_sessions").select("status").eq("competition_id", problem.competition_id).single(),
+  ]);
 
-  refresh();
+  // Judged after the contest ended: rendering the page again would send the team away before it can read this result.
+  if (now?.status !== "ended") refresh();
   return {
     ok: true,
     data: {

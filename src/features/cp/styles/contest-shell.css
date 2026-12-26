@@ -4,3 +4,20 @@ body:has(.cp-shell) > header,
 body:has(.cp-shell) > footer {
   display: none;
 }
+
+/* The problem page works like an app: from 1024px it is as tall as the window and its panels scroll, not the page.
+   Its results panel opens the verdict guide itself, so the floating button does not cover the test table. */
+.cp-frame:has(.cp-shell--workspace) {
+  padding-bottom: 0;
+}
+
+.cp-frame:has(.cp-shell--workspace) ~ .cp__guide {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .cp-frame:has(.cp-shell--workspace) {
+    height: 100dvh;
+    flex: none;
+  }
+}

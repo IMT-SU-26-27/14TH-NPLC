@@ -29,7 +29,7 @@ export type CpOutcome =
   | "compileError"
   | "judgeError";
 // Everything a VerdictBadge shows: a guidebook response, or a state around judging that never carries a score.
-export type VerdictBadgeKind = CpOutcome | "judging" | "run" | "lateRejected";
+export type VerdictBadgeKind = CpOutcome | "judging" | "run" | "lateRejected" | "runRefused" | "notJudged";
 export type VerdictBadgeLook = { variant: ComponentProps<typeof Badge>["variant"]; className?: string; icon: ReactNode };
 
 // Per-language limits as a problem stores them ({cpp, java, python}); a missing language uses the fallback.
@@ -273,6 +273,8 @@ export type ContestShellProps = {
 
 export type ContestShellSkeletonProps = {
   children: ReactNode;
+  // The problem page uses the full width.
+  wide?: boolean;
 };
 
 export type TeamStandingSummaryProps = {
@@ -350,16 +352,101 @@ export type CpProblemPageProps = {
 
 export type ProblemWorkspaceProps = {
   problemId: string;
+  // "C" for the third problem of the round; null when an admin opens one that is not in the round's list.
+  letter: string | null;
   // Whose code drafts to open: teams may share a computer.
   team: string;
-  statement: React.ReactNode;
+  // Above the panels from 1024px; on phones the tabs come between the two.
+  switcher: ReactNode;
+  warnings: ReactNode;
+  statement: ReactNode;
   recent: RecentSubmission[];
   cooldownSeconds: number;
+  // This problem's own limits for each language, for the Time and Memory Limit explanations.
+  limits: ProblemLimits;
+  // The team's score on this problem, to say when a submission was not better; null before the first one.
+  bestPoints: number | null;
+  // When Run and Submit close; null for an admin's preview, which never closes.
+  endsAt: string | null;
+};
+
+export type ProblemLimits = Record<CpLanguage, { timeMs: number; memoryKb: number }>;
+
+// Why Run and Submit are closed on the open problem page: its clock ran out, the server ended the contest, or the team
+// is disqualified.
+export type ContestClosed = "timeUp" | "ended" | "disqualified";
+
+export type ContestProblemBodyProps = {
+  id: string;
+  lang: Locale;
+  context: ContestContext;
+  isAdmin: boolean;
+  userId: string;
 };
 
 export type ProblemStatementProps = {
   problem: ProblemView;
   lang: Locale;
+  // Both only on the contest page: the admin preview has no team and shows the level instead.
+  letter?: string | null;
+  progress?: ContestProblemListItem | null;
+};
+
+export type ProblemProgressProps = {
+  progress: ContestProblemListItem;
+};
+
+export type SampleValueProps = {
+  label: string;
+  value: string;
+};
+
+export type ProblemSwitcherProps = {
+  problems: ContestProblemListItem[];
+  currentId: string;
+  lang: Locale;
+};
+
+export type ProblemSwitcherItemProps = {
+  href: string;
+  letter: string;
+  title: string;
+  label: string;
+  current: boolean;
+  solved: boolean;
+  wrongAttempts: number;
+};
+
+export type WarningCountProps = {
+  count: number;
+  // false for an admin's preview: nothing is recorded, so fullscreen is not asked for.
+  monitored: boolean;
+};
+
+export type ContestNoticeProps = {
+  tone: "default" | "warning" | "destructive";
+  icon: ReactNode;
+  lead: string;
+  action?: ReactNode;
+  quiet?: boolean;
+  children: ReactNode;
+};
+
+export type FullscreenNoticeProps = {
+  // Seconds left before being out of fullscreen counts as a warning; null when nothing is counting.
+  secondsLeft: number | null;
+  onEnter: () => void;
+};
+
+// A warning the team just got. away is null when the page was closed while away, so its length is not known here.
+export type FocusWarning = {
+  count: number;
+  away: { kind: CpFocusKind; ms: number; returnedAt: number } | null;
+};
+
+export type FocusWarningBannerProps = {
+  warning: FocusWarning;
+  onDismiss: () => void;
 };
 
 export type CodeEditorPanelProps = {
@@ -367,19 +454,121 @@ export type CodeEditorPanelProps = {
   onLanguageChange: (language: CpLanguage) => void;
   code: string;
   onCodeChange: (code: string) => void;
+  letter: string | null;
   onReset: () => void;
   onRun: () => void;
   onSubmit: () => void;
-  running: boolean;
-  submitting: boolean;
+  pending: JudgeKind | null;
   cooldownLeft: number;
+  cooldownSeconds: number;
+  // The statement is hidden and the editor fills the page. onToggleEnlarged is left out on phones, which use tabs.
+  enlarged?: boolean;
+  onToggleEnlarged?: () => void;
+  // Set: the editor is read-only and Run and Submit are disabled.
+  closed: ContestClosed | null;
+};
+
+export type JudgeButtonsProps = Pick<CodeEditorPanelProps, "pending" | "cooldownLeft" | "onRun" | "onSubmit"> & {
+  closed: boolean;
+};
+
+export type ResetCodeButtonProps = {
+  letter: string | null;
+  language: CpLanguage;
+  className?: string;
+  labelClassName?: string;
+  disabled?: boolean;
+  onReset: () => void;
+};
+
+export type JudgeKind = "run" | "submit";
+
+// A Run or Submit on its way. number is the "Submit #n" it will get; sentAt is on this browser's clock.
+export type JudgeRequest = { kind: JudgeKind; number: number; language: CpLanguage; sentAt: number };
+
+export type JudgingProgressProps = {
+  request: JudgeRequest;
+  closed: boolean;
+};
+
+export type ResultHeaderProps = {
+  title: string;
+  sentAt: string;
+  language: CpLanguage;
+  // The verdict badge and score change.
+  children?: ReactNode;
+};
+
+export type ClosedNoticeProps = {
+  closed: ContestClosed;
+  short?: boolean;
+};
+
+// What the last Run or Submit gave: a judged result, or the reason it was refused (dictionary key). afterEnd: the result
+// came in after the contest time ran out. waitedMs: how long the refusal took.
+export type JudgeReport =
+  | { ok: true; outcome: SubmissionOutcome; language: CpLanguage; sentAt: string; afterEnd: boolean }
+  | { ok: false; request: JudgeRequest; waitedMs: number; message: string; params?: Record<string, string | number> };
+
+export type ResultNote = { key: string; params?: Record<string, string | number> };
+
+// Turns the numbers in a ResultNote into the page's language. where: "hidden test #6 and #8".
+export type NoteFormat = {
+  seconds: (ms: number) => string;
+  score: (value: number) => string;
+  timeLimit: string;
+  memoryLimit: string;
+  where: (kind: "hidden" | "sample" | "mixed", tests: string[]) => string;
 };
 
 export type ResultsPanelProps = {
-  result: SubmissionOutcome | null;
+  report: JudgeReport | null;
   recent: RecentSubmission[];
-  pending: boolean;
+  pending: JudgeRequest | null;
+  limits: ProblemLimits;
+  bestPoints: number | null;
+  closed: ContestClosed | null;
+  // The wait after a submit, which a busy judge does not start.
+  cooldownSeconds: number;
+  onSubmitAgain: () => void;
 };
+
+export type SubmissionResultProps = {
+  report: Extract<JudgeReport, { ok: true }>;
+  recent: RecentSubmission[];
+  limits: ProblemLimits;
+  bestPoints: number | null;
+};
+
+export type RefusedNoticeProps = {
+  report: Extract<JudgeReport, { ok: false }>;
+  closed: boolean;
+  cooldownSeconds: number;
+  onSubmitAgain: () => void;
+};
+
+export type TestResultsTableProps = {
+  tests: TestOutcome[];
+  timeLimitMs: number;
+};
+
+export type FailedSampleProps = {
+  test: TestOutcome;
+  heading: boolean;
+};
+
+export type CompilerOutputProps = {
+  output: string;
+  // false: the code compiled and these are only warnings.
+  failed: boolean;
+};
+
+export type SubmissionHistoryProps = {
+  recent: RecentSubmission[];
+};
+
+// The phone tabs of the problem page.
+export type WorkspaceTab = "problem" | "code" | "result";
 
 export type DifficultyBadgeProps = {
   difficulty: CpDifficulty;
@@ -458,6 +647,8 @@ export type ContestStatusProps = {
   updatedAt: string | undefined;
   // When the participants' leaderboard closes for the last 15 minutes (null once frozen).
   refreshAt: string | null;
+  // The problem page: when the contest ends it stays open, read-only, so a last result can still be read.
+  stayAtEnd?: boolean;
 };
 
 export type WaitingRoomProps = {
@@ -469,12 +660,6 @@ export type WaitingRoomProps = {
   scheduledStartAt: string | null;
   durationSeconds: number | null;
   teamName: string | null;
-};
-
-export type ContestHeaderProps = {
-  lang: Locale;
-  context: ContestContext;
-  showBackToProblems?: boolean;
 };
 
 export type ContestClockProps = {

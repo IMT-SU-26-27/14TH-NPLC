@@ -38,6 +38,17 @@ export function formatWibTime(value: string, lang: Locale): string {
   );
 }
 
+// With seconds and without the zone label, e.g. "10.38.02" (id) / "10:38:02" (en).
+export function formatWibClock(value: string, lang: Locale): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[lang], {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Asia/Jakarta",
+  }).format(new Date(value));
+}
+
 // With seconds, for judging records where the order of submissions matters.
 export function formatTimestamp(value: string, lang: Locale): string {
   const formatted = new Intl.DateTimeFormat(INTL_LOCALE[lang], {

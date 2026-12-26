@@ -5,6 +5,7 @@ import { InfoIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatClock, formatWibTime } from "@/lib/format";
 import { finishContestIfTimeUp } from "@/lib/actions/cp-clock";
+import { useContestClosed } from "@/hooks/use-contest-closed";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useI18n } from "@/hooks/use-i18n";
 import { useServerClockOffset } from "@/hooks/use-server-clock-offset";
@@ -16,7 +17,7 @@ import type { ContestTimerProps } from "@/types/cp";
 // contest; Realtime then moves every page on.
 export function ContestTimer({
   competitionId,
-  status,
+  status: rendered,
   scheduledStartAt,
   endsAt,
   pausedAt,
@@ -25,6 +26,8 @@ export function ContestTimer({
 }: ContestTimerProps) {
   const { t, lang } = useI18n();
   const offset = useServerClockOffset();
+  // The problem page stays open when the server ends the contest, so the status it was rendered with is out of date.
+  const status = useContestClosed() === "ended" ? "ended" : rendered;
   const live = status === "live";
   const target = live ? endsAt : status === "scheduled" ? scheduledStartAt : null;
   const left = useCountdown(target, offset);
