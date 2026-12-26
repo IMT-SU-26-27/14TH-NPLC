@@ -27,10 +27,12 @@ function LiveRound({ round, serverNow }: NwRoundClockProps) {
       <CardFooter className="mt-auto flex flex-wrap gap-2">
         {timeUp ? (
           <NwRoundStepButton step="convert" round={round.number} />
-        ) : round.status === "paused" ? (
-          <NwRoundStepButton step="resume" />
         ) : (
-          <NwRoundStepButton step="pause" variant="outline" />
+          // Both stay in place: one button that swaps would resume under a second admin who also pressed pause.
+          <>
+            <NwRoundStepButton step="pause" variant="outline" disabled={round.status === "paused"} />
+            <NwRoundStepButton step="resume" disabled={round.status !== "paused"} />
+          </>
         )}
       </CardFooter>
     </>

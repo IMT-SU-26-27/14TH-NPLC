@@ -2024,7 +2024,7 @@ export const en: Dictionary = {
       teams: {
         title: "Teams ({count})",
         lead: "Accepted Rally teams join with codes T01, T02 and so on, full HP and the starting money.",
-        leadStarted: "The game has started, so no new teams can join.",
+        leadStarted: "The game has started, so no new teams can join. Cash, HP and shield here do not update by themselves: reload the page for the latest numbers.",
         cards: "Team cards",
         setup: {
           label: "Add teams",

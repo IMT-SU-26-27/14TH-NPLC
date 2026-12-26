@@ -2026,7 +2026,7 @@ export const id = {
       teams: {
         title: "Tim ({count})",
         lead: "Tim yang diterima di Rally masuk dengan kode T01, T02, dan seterusnya, HP penuh, dan uang awal.",
-        leadStarted: "Permainan sudah dimulai, jadi tim baru tidak bisa ditambahkan lagi.",
+        leadStarted: "Permainan sudah dimulai, jadi tim baru tidak bisa ditambahkan lagi. Uang, HP, dan shield di sini tidak berubah sendiri: muat ulang halaman untuk angka terbaru.",
         cards: "Kartu tim",
         setup: {
           label: "Masukkan tim",

@@ -51,6 +51,7 @@ export type NwRoundStepButtonProps = {
   step: "start" | "pause" | "resume" | "convert";
   round?: number;
   variant?: "default" | "outline";
+  disabled?: boolean;
 };
 
 // ----- What the nw_* functions return -----

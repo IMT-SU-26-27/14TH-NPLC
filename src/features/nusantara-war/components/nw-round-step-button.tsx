@@ -10,7 +10,7 @@ import type { NwRoundStepButtonProps } from "@/types/nusantara-war";
 
 // Start and convert change every team's money, so they ask first. Pause and resume act at once: they are pressed
 // when something goes wrong on the floor and must not wait for a second click.
-export function NwRoundStepButton({ step, round, variant = "default" }: NwRoundStepButtonProps) {
+export function NwRoundStepButton({ step, round, variant = "default", disabled = false }: NwRoundStepButtonProps) {
   const { t } = useI18n();
   const { pending, run } = useConfirmAction();
   const texts = `nw.admin.round.step.${step}`;
@@ -20,7 +20,7 @@ export function NwRoundStepButton({ step, round, variant = "default" }: NwRoundS
     return <NwConfirmButton texts={texts} params={{ round: round ?? "" }} action={act} variant={variant} size="default" />;
   }
   return (
-    <Button variant={variant} disabled={pending} onClick={() => run(act, `${texts}.done`)}>
+    <Button variant={variant} disabled={pending || disabled} onClick={() => run(act, `${texts}.done`)}>
       {pending && <Spinner />}
       {t(`${texts}.label`)}
     </Button>
