@@ -58,7 +58,7 @@ export function AdminDeleteButton({ id, label, name, target }: AdminDeleteButton
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t(config.title)}</AlertDialogTitle>
-          <AlertDialogDescription>
+          <AlertDialogDescription className="wrap-anywhere">
             {name && `${name} · `}
             {t(config.description)}
           </AlertDialogDescription>

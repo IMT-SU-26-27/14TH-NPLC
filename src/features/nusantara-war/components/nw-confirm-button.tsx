@@ -29,7 +29,7 @@ export function NwConfirmButton({ texts, params, action, variant = "outline", si
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{label}?</AlertDialogTitle>
-          <AlertDialogDescription>{t(`${texts}.confirm`, params)}</AlertDialogDescription>
+          <AlertDialogDescription className="wrap-anywhere">{t(`${texts}.confirm`, params)}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>

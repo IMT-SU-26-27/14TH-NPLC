@@ -38,7 +38,7 @@ export function NwDealButton({ deal, label, description, disabled, onDeal, onDon
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{asked.label}?</AlertDialogTitle>
-          <AlertDialogDescription>{asked.description}</AlertDialogDescription>
+          <AlertDialogDescription className="wrap-anywhere">{asked.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
