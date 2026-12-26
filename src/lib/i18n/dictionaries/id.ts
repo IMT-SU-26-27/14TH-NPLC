@@ -2337,7 +2337,7 @@ export const id = {
       team_busy: "Tim ini masih tercatat di {post}. Simpan hasil di pos itu dulu",
       slots_full: "Slot pos sudah penuh (2 tim)",
       invalid_slots: "Isi 1 atau 2 tim",
-      team_not_in_slot: "Tim {code} tidak ada di slot pos ini. Scan ulang timnya",
+      team_not_in_slot: "Tim {code} tidak ada di slot pos ini. Cek hasil terbaru dulu, scan ulang hanya kalau hasilnya belum tercatat",
       result_not_found: "Hasil pos tidak ditemukan",
       correction_pending: "Hasil ini sudah punya permintaan koreksi yang menunggu admin",
       region_not_found: "Wilayah tidak ditemukan",

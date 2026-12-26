@@ -2335,7 +2335,7 @@ export const en: Dictionary = {
       team_busy: "This team is still at {post}. Save the result there first",
       slots_full: "The post's slots are full (2 teams)",
       invalid_slots: "Fill in 1 or 2 teams",
-      team_not_in_slot: "Team {code} is not in this post's slot. Scan the team again",
+      team_not_in_slot: "Team {code} is not in this post's slot. Check the latest results first, and scan again only if this one is not recorded",
       result_not_found: "Post result not found",
       correction_pending: "This result already has a correction waiting for an admin",
       region_not_found: "Region not found",

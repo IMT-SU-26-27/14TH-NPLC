@@ -175,13 +175,15 @@ export async function saveNwEvent(_prev: FormState, formData: FormData): Promise
     ...(event.type === "investment" ? { p_duration_sec: event.durationMin * 60 } : {}),
   };
   const supabase = await createSupabaseServerClient();
-  const { error } =
+  const { data, error } =
     event.when === "now"
       ? await supabase.rpc("nw_run_event", shared)
       : await supabase.rpc("nw_schedule_event", { p_round: event.round, p_start_sec: Math.round(event.minute * 60), ...shared });
   if (error) return nwFailureState(error);
 
   refresh();
+  // This key was saved before and only its answer was lost: what the form holds now was not saved.
+  if ((data as { replayed?: boolean }).replayed) return successState("nw.errors.already_sent");
   return successState(event.when === "now" ? "nw.admin.events.ran" : "nw.admin.events.scheduled");
 }
 
@@ -287,7 +289,7 @@ export async function adjustNwItems(_prev: FormState, formData: FormData): Promi
   if (!parsed.success) return fieldErrorState(parsed.error);
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.rpc("nw_adjust_items", {
+  const { data, error } = await supabase.rpc("nw_adjust_items", {
     p_key: parsed.data.key,
     p_registration_id: parsed.data.registrationId,
     p_item_id: parsed.data.itemId,
@@ -297,5 +299,6 @@ export async function adjustNwItems(_prev: FormState, formData: FormData): Promi
   if (error) return nwFailureState(error);
 
   refresh();
+  if ((data as { replayed?: boolean }).replayed) return successState("nw.errors.already_sent");
   return successState("nw.admin.adjust.saved");
 }

@@ -73,7 +73,7 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
         feedbackError();
         toast.error(t(result.message, result.params));
         // The price, the owner or the money is not what this screen shows any more.
-        await load(team.code);
+        if (visit.current === started) await load(team.code);
       } catch {
         feedbackError();
         toast.error(t("rally.lo.connectionError"));
