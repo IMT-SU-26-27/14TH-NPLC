@@ -50,7 +50,7 @@ export function RallyResultActions({ result }: RallyResultActionsProps) {
                 <Textarea id={`correct-reason-${result.id}`} name="reason" rows={3} maxLength={500} aria-invalid={!!correctErrors.reason} required />
                 <FieldError errors={fieldErrors(correctErrors.reason)} />
               </Field>
-              {correct.state.status === "error" && correct.state.message && !correct.state.fieldErrors && (
+              {correct.state.status === "error" && correct.state.message && (
                 <Alert variant="destructive">
                   <AlertDescription>{t(correct.state.message)}</AlertDescription>
                 </Alert>
@@ -85,7 +85,7 @@ export function RallyResultActions({ result }: RallyResultActionsProps) {
                 <Textarea id={`delete-reason-${result.id}`} name="reason" rows={3} maxLength={500} aria-invalid={!!deleteErrors.reason} required />
                 <FieldError errors={fieldErrors(deleteErrors.reason)} />
               </Field>
-              {remove.state.status === "error" && remove.state.message && !remove.state.fieldErrors && (
+              {remove.state.status === "error" && remove.state.message && (
                 <Alert variant="destructive">
                   <AlertDescription>{t(remove.state.message)}</AlertDescription>
                 </Alert>
