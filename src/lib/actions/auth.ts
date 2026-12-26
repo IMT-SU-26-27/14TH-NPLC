@@ -62,7 +62,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
 
 export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  // This device only: the default signs the account out everywhere, and a hall screen would drop to the login page.
+  await supabase.auth.signOut({ scope: "local" });
   redirect(localePath(await getRequestLocale(), "/"));
 }
 
