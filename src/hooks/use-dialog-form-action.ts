@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { toast } from "sonner";
+import { initialFormState } from "@/lib/form";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import type { FormState } from "@/types";
@@ -10,6 +11,8 @@ import type { FormState } from "@/types";
 export function useDialogFormAction(serverAction: (prev: FormState, formData: FormData) => Promise<FormState>) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  // The answer that was already there when the dialog opened: its error belongs to the last time.
+  const [old, setOld] = useState<FormState | null>(null);
   const [state, action, pending] = useFormAction(async (prev: FormState, formData: FormData) => {
     const next = await serverAction(prev, formData);
     if (next.status === "success" && next.message) {
@@ -19,5 +22,10 @@ export function useDialogFormAction(serverAction: (prev: FormState, formData: Fo
     return next;
   });
 
-  return { open, setOpen, state, action, pending };
+  function changeOpen(next: boolean) {
+    if (next) setOld(state);
+    setOpen(next);
+  }
+
+  return { open, setOpen: changeOpen, state: state === old ? initialFormState : state, action, pending };
 }
