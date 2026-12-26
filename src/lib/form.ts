@@ -108,6 +108,7 @@ export function databaseErrorMessage(error: { code?: string; message: string }):
     if (error.message.includes("round_level")) return "errors.duplicateLevel";
     if (error.message.includes("slug")) return "errors.duplicateSlug";
     if (error.message.includes("rally_posts_competition_name")) return "errors.duplicateRallyPost";
+    if (error.message.includes("nw_items_name")) return "errors.duplicateNwItem";
     if (error.message.includes("members_user") || error.message.includes("competition_leader")) return "errors.alreadyOnTeam";
   }
   if (error.code === "42501") return "errors.permission";

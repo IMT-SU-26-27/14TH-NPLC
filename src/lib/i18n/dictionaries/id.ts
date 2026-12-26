@@ -1926,6 +1926,7 @@ export const id = {
     teamRemoved: "Tim ini sudah dihapus. Muat ulang halaman.",
     loCannotJoin: "Akun LO tidak bisa mendaftar atau bergabung ke tim",
     duplicateRallyPost: "Sudah ada pos dengan nama ini",
+    duplicateNwItem: "Sudah ada item dengan nama ini. Kalau belum terlihat di daftar, muat ulang halaman",
     twibbonRequired: "Tempel link postingan twibbon kamu",
     generic: "Terjadi kesalahan. Coba lagi.",
     permission: "Kamu tidak punya izin untuk melakukan ini",

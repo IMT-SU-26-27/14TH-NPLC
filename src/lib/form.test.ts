@@ -29,3 +29,8 @@ test("a signed-out press says so, and keeps the request key", () => {
   assert.ok(!isUnsettled("nw.errors.team_not_in_slot"));
   assert.ok(!isUnsettled(undefined));
 });
+
+test("a war item sent again after a lost answer says that it already exists", () => {
+  const error = { code: "23505", message: 'duplicate key value violates unique constraint "nw_items_name_key"' };
+  assert.equal(databaseErrorMessage(error), "errors.duplicateNwItem");
+});

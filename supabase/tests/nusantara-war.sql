@@ -361,6 +361,18 @@ select public.nw_set_leaderboard('open');
 select pg_temp.check(jsonb_array_length(public.nw_monitor() -> 'leaderboard') > 0, 'an admin opens it for the announcement');
 select pg_temp.fails($$select public.nw_set_leaderboard('x')$$, 'invalid_input');
 
+-- ----- An item sent twice is made once -----
+
+do $$ begin
+  insert into public.nw_items (name, kind, amount, price) values ('Test item', 'attack', 1, 1);
+  begin
+    insert into public.nw_items (name, kind, amount, price) values (' test ITEM ', 'attack', 1, 1);
+    raise exception 'the same item was made twice';
+  exception when unique_violation then null;
+  end;
+  delete from public.nw_items where name = 'Test item';
+end $$;
+
 -- ----- A shorter game still pays out investments -----
 
 select public.nw_reset_game('RESET');

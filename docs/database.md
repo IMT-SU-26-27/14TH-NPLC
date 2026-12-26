@@ -87,6 +87,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261226140000_nw_admin_signal_and_team_guard.sql` | The `admin` signal in `nw_live`; a team in a started game cannot be rejected or deleted, and a team rejected before the start leaves the game (`private.nw_keep_team`); a replaced QR reaches the team's phone; `rally_refresh_score` locks the registration; a repeated `rally_record_result` with another outcome is refused |
 | `20261226150000_nw_confirmed_prices_and_signals.sql` | Region and item deals take the price the booth showed and are refused at another one (`price_changed`); the big screens hear about every change while no round runs, and about a disqualification; the ticker releases slots nobody saved; open booths hear about changed settings; `nw_my_team` returns `disqualified` |
 | `20261226160000_nw_shorter_game_keeps_investments.sql` | `nw_save_settings` refuses to end the game at a round already converted while teams still hold investments (`investments_not_converted`), because only the last round always pays them out |
+| `20261226170000_nw_item_names_unique.sql` | Item names are unique (case and outer spaces ignored), so a new item sent again after a lost answer is refused instead of made twice |
 
 Where migrations are applied, and how each database keeps track:
 

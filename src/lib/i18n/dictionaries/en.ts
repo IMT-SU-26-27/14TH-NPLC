@@ -1924,6 +1924,7 @@ export const en: Dictionary = {
     teamRemoved: "This team has been deleted. Reload the page.",
     loCannotJoin: "LO accounts can't register or join a team",
     duplicateRallyPost: "A post with this name already exists",
+    duplicateNwItem: "An item with this name already exists. If the list does not show it, reload the page",
     twibbonRequired: "Paste the link to your twibbon post",
     generic: "Something went wrong. Try again.",
     permission: "You don't have permission to do that",
