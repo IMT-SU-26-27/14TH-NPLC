@@ -184,6 +184,13 @@ export async function getRecentSubmissions(problemId: string, registrationId: st
   return (data ?? []).map((row, i) => ({ ...row, number: total - i }));
 }
 
+// The team's own warnings for leaving the contest page. RLS lets only admins read the events, so this uses the service
+// role: pass only the registration id from getContestContext, which is the signed-in participant's own team.
+export async function getOwnWarningCount(registrationId: string): Promise<number> {
+  const { data } = await createSupabaseAdminClient().rpc("cp_team_warnings", { p_registration_id: registrationId }).throwOnError();
+  return data ?? 0;
+}
+
 // The team's score, totals and rank for the problem list summary. While the leaderboard is closed, participants can
 // read only their own line of the snapshot: the score is the one at the moment it closed, and there is no rank.
 export async function getTeamStanding(context: ContestContext, viewer: "admin" | "participant"): Promise<TeamStanding | null> {

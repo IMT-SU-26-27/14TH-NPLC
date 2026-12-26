@@ -273,6 +273,8 @@ export type ContestShellProps = {
 
 export type ContestShellSkeletonProps = {
   children: ReactNode;
+  // The problem page uses the full width.
+  wide?: boolean;
 };
 
 export type TeamStandingSummaryProps = {
@@ -350,15 +352,43 @@ export type CpProblemPageProps = {
 
 export type ProblemWorkspaceProps = {
   problemId: string;
+  // "C" for the third problem of the round; null when an admin opens one that is not in the round's list.
+  letter: string | null;
   // Whose code drafts to open: teams may share a computer.
   team: string;
-  statement: React.ReactNode;
+  statement: ReactNode;
   recent: RecentSubmission[];
   cooldownSeconds: number;
+  // This problem's own limit for each language, for the Time Limit explanation.
+  timeLimitsMs: Record<CpLanguage, number>;
 };
 
 export type ProblemStatementProps = {
   problem: ProblemView;
+  lang: Locale;
+  // Both only on the contest page: the admin preview has no team and shows the level instead.
+  letter?: string | null;
+  progress?: ContestProblemListItem | null;
+};
+
+export type ProblemProgressProps = {
+  progress: ContestProblemListItem;
+  lang: Locale;
+};
+
+export type SampleValueProps = {
+  label: string;
+  value: string;
+};
+
+export type ProblemSwitcherProps = {
+  problems: ContestProblemListItem[];
+  currentId: string;
+  lang: Locale;
+};
+
+export type WarningCountProps = {
+  count: number;
   lang: Locale;
 };
 
@@ -367,19 +397,70 @@ export type CodeEditorPanelProps = {
   onLanguageChange: (language: CpLanguage) => void;
   code: string;
   onCodeChange: (code: string) => void;
+  letter: string | null;
   onReset: () => void;
   onRun: () => void;
   onSubmit: () => void;
-  running: boolean;
-  submitting: boolean;
+  pending: JudgeKind | null;
   cooldownLeft: number;
+  // The statement is hidden and the editor fills the page. onToggleEnlarged is left out on phones, which use tabs.
+  enlarged?: boolean;
+  onToggleEnlarged?: () => void;
 };
 
-export type ResultsPanelProps = {
-  result: SubmissionOutcome | null;
-  recent: RecentSubmission[];
-  pending: boolean;
+export type ResetCodeButtonProps = {
+  letter: string | null;
+  language: CpLanguage;
+  disabled: boolean;
+  onReset: () => void;
 };
+
+export type JudgeKind = "run" | "submit";
+
+// What the last Run or Submit gave: a judged result, or the reason it was refused (dictionary key).
+export type JudgeReport =
+  | { ok: true; outcome: SubmissionOutcome; language: CpLanguage; sentAt: string }
+  | { ok: false; kind: JudgeKind; message: string; params?: Record<string, string | number> };
+
+export type ResultNote = { key: string; params?: Record<string, string | number> };
+
+export type ResultsPanelProps = {
+  report: JudgeReport | null;
+  recent: RecentSubmission[];
+  pending: JudgeKind | null;
+  timeLimitsMs: Record<CpLanguage, number>;
+};
+
+export type SubmissionResultProps = {
+  report: Extract<JudgeReport, { ok: true }>;
+  recent: RecentSubmission[];
+  timeLimitsMs: Record<CpLanguage, number>;
+};
+
+export type RefusedNoticeProps = {
+  report: Extract<JudgeReport, { ok: false }>;
+};
+
+export type TestResultsTableProps = {
+  tests: TestOutcome[];
+};
+
+export type FailedSampleProps = {
+  test: TestOutcome;
+};
+
+export type CompilerOutputProps = {
+  output: string;
+  // false: the code compiled and these are only warnings.
+  failed: boolean;
+};
+
+export type SubmissionHistoryProps = {
+  recent: RecentSubmission[];
+};
+
+// The phone tabs of the problem page.
+export type WorkspaceTab = "problem" | "code" | "result";
 
 export type DifficultyBadgeProps = {
   difficulty: CpDifficulty;
@@ -469,12 +550,6 @@ export type WaitingRoomProps = {
   scheduledStartAt: string | null;
   durationSeconds: number | null;
   teamName: string | null;
-};
-
-export type ContestHeaderProps = {
-  lang: Locale;
-  context: ContestContext;
-  showBackToProblems?: boolean;
 };
 
 export type ContestClockProps = {

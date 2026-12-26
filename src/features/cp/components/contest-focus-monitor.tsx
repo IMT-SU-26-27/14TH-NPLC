@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ExpandIcon, ShieldAlertIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useFocusMonitor } from "@/hooks/use-focus-monitor";
@@ -17,6 +17,7 @@ const PROBLEM_PATH = /\/cp\/problems\/([0-9a-f-]{36})/;
 export function ContestFocusMonitor() {
   const { t, lang } = useI18n();
   const pathname = usePathname();
+  const router = useRouter();
   const onResult = pathname.includes("/cp/result");
   const enabled = /\/cp(\/|$)/.test(pathname) && !pathname.includes("/cp/waiting") && !onResult;
   const problemId = PROBLEM_PATH.exec(pathname)?.[1] ?? null;
@@ -24,6 +25,8 @@ export function ContestFocusMonitor() {
   const { fullscreen, enterFullscreen } = useFocusMonitor(enabled, problemId, (kind, ms, result) => {
     const duration = ms === null ? null : formatDuration(Math.max(1, Math.round(ms / 1000)), lang);
     if (result?.warned) {
+      // The problem page shows the number of warnings.
+      router.refresh();
       const reached = result.warnings >= CP_FOCUS_WARNING_LIMIT;
       (reached ? toast.error : toast.warning)(t("cp.focus.warningTitle", { count: result.warnings, limit: CP_FOCUS_WARNING_LIMIT }), {
         description: [

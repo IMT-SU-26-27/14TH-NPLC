@@ -1,87 +1,139 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { toast } from "sonner";
 import { runSamples, submitSolution } from "@/lib/actions/cp";
-import { openVerdictGuide } from "@/lib/cp/verdict-guide";
+import { cn } from "@/lib/utils";
 import { useCodeEditor } from "@/hooks/use-code-editor";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { useI18n } from "@/hooks/use-i18n";
+import { useMediaQuery } from "@/hooks/use-media-query";
+import { useProblemPanelWidth } from "@/hooks/use-problem-panel-width";
+import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeEditorPanel } from "@/features/cp/components/code-editor-panel";
 import { ResultsPanel } from "@/features/cp/components/results-panel";
 import type { ActionResult } from "@/types";
-import type { ProblemWorkspaceProps, SubmissionOutcome } from "@/types/cp";
+import type { JudgeKind, JudgeReport, ProblemWorkspaceProps, SubmissionOutcome, WorkspaceTab } from "@/types/cp";
 
-// Left column: the statement (server-rendered) above the editor. Right column: results and history.
-// The right column's sticky position lives in features/cp/styles/problem.css.
-export function ProblemWorkspace({ problemId, team, statement, recent, cooldownSeconds }: ProblemWorkspaceProps) {
+const TABS: WorkspaceTab[] = ["problem", "code", "result"];
+
+// From 1024px: the statement (server-rendered) on the left, the editor above the results on the right, with a divider
+// to drag between them. "Enlarge" only hides the statement in this tab: the browser's own fullscreen is the contest's
+// (leaving it counts as a warning), so neither that API nor the Esc key is used here. Below 1024px: three tabs.
+export function ProblemWorkspace({ problemId, letter, team, statement, recent, cooldownSeconds, timeLimitsMs }: ProblemWorkspaceProps) {
   const { t } = useI18n();
   const editor = useCodeEditor(problemId, team);
   const cooldown = useCooldown();
-  const [result, setResult] = useState<SubmissionOutcome | null>(null);
+  const desktop = useMediaQuery("(min-width: 1024px)", true);
+  const { panelRef, defaultWidth, onLayoutChanged, reset } = useProblemPanelWidth(desktop);
+  const [report, setReport] = useState<JudgeReport | null>(null);
+  const [enlarged, setEnlarged] = useState(false);
+  const [tab, setTab] = useState<WorkspaceTab>("problem");
   const [running, startRun] = useTransition();
   const [submitting, startSubmit] = useTransition();
-
-  // Every verdict is explained in a toast; the panel keeps the details.
-  function report(outcome: SubmissionOutcome) {
-    setResult(outcome);
-    const title = t(`cp.verdict.${outcome.verdict}.title`);
-    const description = `${t("cp.passed", { passed: outcome.passed, total: outcome.total })}. ${t(`cp.verdict.${outcome.verdict}.description`)}`;
-    if (outcome.verdict === "accepted") toast.success(title, { description });
-    else
-      toast.error(title, {
-        description,
-        duration: 10000,
-        action: { label: t("cp.viewGuide"), onClick: () => openVerdictGuide(outcome.verdict) },
-      });
-  }
+  const pending: JudgeKind | null = running ? "run" : submitting ? "submit" : null;
 
   // Uncaught, a dropped connection would replace the editor, the timer and the monitor with the error page.
   const connectionLost = (): ActionResult<SubmissionOutcome> => ({ ok: false, message: "cp.errors.connectionLost" });
 
+  function show(kind: JudgeKind, response: ActionResult<SubmissionOutcome>, sentAt: number) {
+    setReport(
+      response.ok
+        ? { ok: true, outcome: response.data, language: editor.language, sentAt: new Date(sentAt).toISOString() }
+        : { ok: false, kind, message: response.message, params: response.params },
+    );
+  }
+
   function run() {
+    setTab("result");
     startRun(async () => {
-      const response = await runSamples({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost);
-      if (response.ok) report(response.data);
-      else toast.error(t(response.message, response.params), { duration: 10000 });
+      const sentAt = Date.now();
+      show("run", await runSamples({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost), sentAt);
     });
   }
 
   function submit() {
+    setTab("result");
     startSubmit(async () => {
       const sentAt = Date.now();
       const response = await submitSolution({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost);
+      show("submit", response, sentAt);
       if (response.ok) {
-        report(response.data);
         // The server counts from arrival, so the time spent judging is already part of the wait.
         cooldown.start(Math.max(0, cooldownSeconds - Math.floor((Date.now() - sentAt) / 1000)));
-      } else {
-        toast.error(t(response.message, response.params), { duration: 10000 });
-        if (response.message === "cp.errors.cooldown" && response.params?.seconds) cooldown.start(Number(response.params.seconds));
+      } else if (response.message === "cp.errors.cooldown" && response.params?.seconds) {
+        cooldown.start(Number(response.params.seconds));
       }
     });
   }
 
+  const codePanel = (
+    <CodeEditorPanel
+      language={editor.language}
+      onLanguageChange={editor.setLanguage}
+      code={editor.code}
+      onCodeChange={editor.setCode}
+      letter={letter}
+      onReset={editor.reset}
+      onRun={run}
+      onSubmit={submit}
+      pending={pending}
+      cooldownLeft={cooldown.left}
+      enlarged={enlarged}
+      onToggleEnlarged={desktop ? () => setEnlarged((value) => !value) : undefined}
+    />
+  );
+  const resultsPanel = <ResultsPanel report={report} recent={recent} pending={pending} timeLimitsMs={timeLimitsMs} />;
+
+  if (!desktop) {
+    return (
+      <Tabs value={tab} onValueChange={(value) => setTab(value as WorkspaceTab)} className="gap-3">
+        <TabsList aria-label={t("cp.contest.tabs.label")} className="h-11! w-full">
+          {TABS.map((value) => (
+            <TabsTrigger key={value} value={value}>
+              {t(`cp.contest.tabs.${value}`)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="problem">{statement}</TabsContent>
+        {/* Kept mounted, so the editor keeps its undo history and cursor while the problem is read. */}
+        <TabsContent value="code" keepMounted className="h-[70dvh] min-h-96 flex-none">
+          {codePanel}
+        </TabsContent>
+        <TabsContent value="result">{resultsPanel}</TabsContent>
+      </Tabs>
+    );
+  }
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-      <div className="min-w-0 space-y-6">
+    <ResizablePanelGroup
+      disabled={enlarged}
+      onLayoutChanged={onLayoutChanged}
+      className={cn("min-h-0 flex-1", enlarged && "[&>#cp-code-panel]:flex-1! [&>#cp-problem-divider]:hidden [&>#cp-problem-panel]:hidden!")}
+    >
+      <ResizablePanel
+        id="cp-problem-panel"
+        panelRef={panelRef}
+        defaultSize={defaultWidth}
+        minSize={320}
+        groupResizeBehavior="preserve-pixel-size"
+        className="p-px"
+      >
         {statement}
-        <CodeEditorPanel
-          language={editor.language}
-          onLanguageChange={editor.setLanguage}
-          code={editor.code}
-          onCodeChange={editor.setCode}
-          onReset={editor.reset}
-          onRun={run}
-          onSubmit={submit}
-          running={running}
-          submitting={submitting}
-          cooldownLeft={cooldown.left}
-        />
-      </div>
-      <div className="cp-problem__aside lg:self-start">
-        <ResultsPanel result={result} recent={recent} pending={running || submitting} />
-      </div>
-    </div>
+      </ResizablePanel>
+      {/* The six dots are a background, because the shadcn handle draws a bar and takes no children. */}
+      <ResizableHandle
+        id="cp-problem-divider"
+        aria-label={t("cp.contest.code.resize")}
+        title={t("cp.contest.code.resize")}
+        disableDoubleClick
+        onDoubleClick={reset}
+        className="before:text-muted-foreground w-3 rounded-sm bg-transparent before:h-[15px] before:w-[10px] before:bg-[radial-gradient(circle,currentColor_1.25px,transparent_1.6px)] before:bg-size-[5px_5px] hover:before:text-primary after:hidden"
+      />
+      <ResizablePanel id="cp-code-panel" minSize={440} className="grid grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3 p-px">
+        {codePanel}
+        {resultsPanel}
+      </ResizablePanel>
+    </ResizablePanelGroup>
   );
 }
