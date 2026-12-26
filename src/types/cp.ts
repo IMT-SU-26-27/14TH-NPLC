@@ -373,7 +373,6 @@ export type ProblemStatementProps = {
 
 export type ProblemProgressProps = {
   progress: ContestProblemListItem;
-  lang: Locale;
 };
 
 export type SampleValueProps = {
@@ -389,7 +388,17 @@ export type ProblemSwitcherProps = {
 
 export type WarningCountProps = {
   count: number;
-  lang: Locale;
+};
+
+// A warning the team just got. away is null when the page was closed while away, so its length is not known here.
+export type FocusWarning = {
+  count: number;
+  away: { kind: CpFocusKind; ms: number; returnedAt: number } | null;
+};
+
+export type FocusWarningBannerProps = {
+  warning: FocusWarning;
+  onDismiss: () => void;
 };
 
 export type CodeEditorPanelProps = {
@@ -403,6 +412,7 @@ export type CodeEditorPanelProps = {
   onSubmit: () => void;
   pending: JudgeKind | null;
   cooldownLeft: number;
+  cooldownSeconds: number;
   // The statement is hidden and the editor fills the page. onToggleEnlarged is left out on phones, which use tabs.
   enlarged?: boolean;
   onToggleEnlarged?: () => void;
@@ -411,11 +421,19 @@ export type CodeEditorPanelProps = {
 export type ResetCodeButtonProps = {
   letter: string | null;
   language: CpLanguage;
-  disabled: boolean;
+  // Icon only sooner, to leave room for the cooldown.
+  compact: boolean;
   onReset: () => void;
 };
 
 export type JudgeKind = "run" | "submit";
+
+// A Run or Submit on its way. number is the "Submit #n" it will get; sentAt is on this browser's clock.
+export type JudgeRequest = { kind: JudgeKind; number: number; language: CpLanguage; sentAt: number };
+
+export type JudgingProgressProps = {
+  request: JudgeRequest;
+};
 
 // What the last Run or Submit gave: a judged result, or the reason it was refused (dictionary key).
 export type JudgeReport =
@@ -427,7 +445,7 @@ export type ResultNote = { key: string; params?: Record<string, string | number>
 export type ResultsPanelProps = {
   report: JudgeReport | null;
   recent: RecentSubmission[];
-  pending: JudgeKind | null;
+  pending: JudgeRequest | null;
   timeLimitsMs: Record<CpLanguage, number>;
 };
 

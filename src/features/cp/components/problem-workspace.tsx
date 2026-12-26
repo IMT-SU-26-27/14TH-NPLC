@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { runSamples, submitSolution } from "@/lib/actions/cp";
+import { JudgingContext } from "@/lib/cp/judging-context";
 import { cn } from "@/lib/utils";
 import { useCodeEditor } from "@/hooks/use-code-editor";
 import { useCooldown } from "@/hooks/use-cooldown";
@@ -13,7 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeEditorPanel } from "@/features/cp/components/code-editor-panel";
 import { ResultsPanel } from "@/features/cp/components/results-panel";
 import type { ActionResult } from "@/types";
-import type { JudgeKind, JudgeReport, ProblemWorkspaceProps, SubmissionOutcome, WorkspaceTab } from "@/types/cp";
+import type { JudgeKind, JudgeReport, JudgeRequest, ProblemWorkspaceProps, SubmissionOutcome, WorkspaceTab } from "@/types/cp";
 
 const TABS: WorkspaceTab[] = ["problem", "code", "result"];
 
@@ -27,11 +28,12 @@ export function ProblemWorkspace({ problemId, letter, team, statement, recent, c
   const desktop = useMediaQuery("(min-width: 1024px)", true);
   const { panelRef, defaultWidth, onLayoutChanged, reset } = useProblemPanelWidth(desktop);
   const [report, setReport] = useState<JudgeReport | null>(null);
+  const [request, setRequest] = useState<JudgeRequest | null>(null);
   const [enlarged, setEnlarged] = useState(false);
   const [tab, setTab] = useState<WorkspaceTab>("problem");
   const [running, startRun] = useTransition();
   const [submitting, startSubmit] = useTransition();
-  const pending: JudgeKind | null = running ? "run" : submitting ? "submit" : null;
+  const pending = running || submitting ? request : null;
 
   // Uncaught, a dropped connection would replace the editor, the timer and the monitor with the error page.
   const connectionLost = (): ActionResult<SubmissionOutcome> => ({ ok: false, message: "cp.errors.connectionLost" });
@@ -44,29 +46,40 @@ export function ProblemWorkspace({ problemId, letter, team, statement, recent, c
     );
   }
 
-  function run() {
+  function begin(kind: JudgeKind): number {
+    const sentAt = Date.now();
     setTab("result");
+    setRequest({ kind, number: (recent[0]?.number ?? 0) + 1, language: editor.language, sentAt });
+    return sentAt;
+  }
+
+  function run() {
+    const sentAt = begin("run");
     startRun(async () => {
-      const sentAt = Date.now();
       show("run", await runSamples({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost), sentAt);
     });
   }
 
   function submit() {
-    setTab("result");
+    const sentAt = begin("submit");
+    // The server counts the wait from when the code arrives, so it runs while the code is judged.
+    cooldown.start(cooldownSeconds);
     startSubmit(async () => {
-      const sentAt = Date.now();
       const response = await submitSolution({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost);
       show("submit", response, sentAt);
       if (response.ok) {
-        // The server counts from arrival, so the time spent judging is already part of the wait.
+        // Set again from the clock: timers slow down in a page left in the background.
         cooldown.start(Math.max(0, cooldownSeconds - Math.floor((Date.now() - sentAt) / 1000)));
       } else if (response.message === "cp.errors.cooldown" && response.params?.seconds) {
         cooldown.start(Number(response.params.seconds));
+      } else if (response.message !== "cp.errors.connectionLost") {
+        // Refused without being judged, so the server does not hold the team to a wait.
+        cooldown.start(0);
       }
     });
   }
 
+  const problemPanel = <JudgingContext value={pending?.kind === "submit" ? pending.number : null}>{statement}</JudgingContext>;
   const codePanel = (
     <CodeEditorPanel
       language={editor.language}
@@ -77,8 +90,9 @@ export function ProblemWorkspace({ problemId, letter, team, statement, recent, c
       onReset={editor.reset}
       onRun={run}
       onSubmit={submit}
-      pending={pending}
+      pending={pending?.kind ?? null}
       cooldownLeft={cooldown.left}
+      cooldownSeconds={cooldownSeconds}
       enlarged={enlarged}
       onToggleEnlarged={desktop ? () => setEnlarged((value) => !value) : undefined}
     />
@@ -95,7 +109,7 @@ export function ProblemWorkspace({ problemId, letter, team, statement, recent, c
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="problem">{statement}</TabsContent>
+        <TabsContent value="problem">{problemPanel}</TabsContent>
         {/* Kept mounted, so the editor keeps its undo history and cursor while the problem is read. */}
         <TabsContent value="code" keepMounted className="h-[70dvh] min-h-96 flex-none">
           {codePanel}
@@ -119,7 +133,7 @@ export function ProblemWorkspace({ problemId, letter, team, statement, recent, c
         groupResizeBehavior="preserve-pixel-size"
         className="p-px"
       >
-        {statement}
+        {problemPanel}
       </ResizablePanel>
       {/* The six dots are a background, because the shadcn handle draws a bar and takes no children. */}
       <ResizableHandle

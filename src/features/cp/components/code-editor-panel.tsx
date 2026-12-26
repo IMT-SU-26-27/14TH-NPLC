@@ -1,6 +1,7 @@
 "use client";
 
-import { Maximize2Icon, Minimize2Icon, PlayIcon, SendIcon } from "lucide-react";
+import { Maximize2Icon, Minimize2Icon, PlayIcon, SendIcon, TimerIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { MONACO_LANGUAGE } from "@/lib/cp/templates";
 import { defineMonacoTheme, MONACO_THEME } from "@/lib/cp/monaco-theme";
 import { CP_LANGUAGE_ORDER } from "@/lib/cp/time-limit";
@@ -27,6 +28,7 @@ export function CodeEditorPanel({
   onSubmit,
   pending,
   cooldownLeft,
+  cooldownSeconds,
   enlarged = false,
   onToggleEnlarged,
 }: CodeEditorPanelProps) {
@@ -41,13 +43,14 @@ export function CodeEditorPanel({
       </>
     ),
   }));
+  const toggleLabel = t(enlarged ? "cp.contest.code.shrink" : "cp.contest.code.enlarge");
   const busy = pending !== null;
   const wait = `${Math.floor(cooldownLeft / 60)}:${String(cooldownLeft % 60).padStart(2, "0")}`;
 
   return (
     <Card className="h-full gap-0 py-0">
       <CardHeader className="flex flex-row flex-wrap items-center gap-2 border-b px-2.5 py-2">
-        <Select items={items} value={language} onValueChange={(value) => onLanguageChange(value as CpLanguage)} disabled={busy}>
+        <Select items={items} value={language} onValueChange={(value) => onLanguageChange(value as CpLanguage)}>
           <SelectTrigger className="w-44 max-md:min-w-0 max-md:flex-1 max-md:data-[size=default]:h-11" aria-label={t("cp.contest.code.language")}>
             <SelectValue />
           </SelectTrigger>
@@ -59,25 +62,29 @@ export function CodeEditorPanel({
             ))}
           </SelectContent>
         </Select>
-        <ResetCodeButton letter={letter} language={language} disabled={busy} onReset={onReset} />
+        <ResetCodeButton letter={letter} language={language} compact={cooldownLeft > 0} onReset={onReset} />
         {onToggleEnlarged && (
-          <Button variant="ghost" onClick={onToggleEnlarged}>
+          <Button variant="ghost" onClick={onToggleEnlarged} aria-label={toggleLabel} title={toggleLabel}>
             {enlarged ? <Minimize2Icon /> : <Maximize2Icon />}
-            {t(enlarged ? "cp.contest.code.shrink" : "cp.contest.code.enlarge")}
+            {/* Icon only while the toolbar is narrow, or has the cooldown to show too. */}
+            <span className={cn("@max-[39rem]/card-header:hidden", cooldownLeft > 0 && "@max-[48rem]/card-header:hidden")}>{toggleLabel}</span>
           </Button>
         )}
-        <div className="ml-auto flex gap-2 max-md:w-full max-md:*:h-11 max-md:*:flex-1">
+        <div className="ml-auto flex items-center gap-2 max-md:w-full max-md:[&>button]:h-11 max-md:[&>button]:flex-1">
+          {cooldownLeft > 0 && (
+            <span className="text-muted-foreground text-xs @max-[46rem]/card-header:hidden">
+              {t("cp.contest.code.cooldown", { seconds: cooldownSeconds })}
+            </span>
+          )}
           <Button variant="outline" className="bg-card" onClick={onRun} disabled={busy}>
             {pending === "run" ? <Spinner /> : <PlayIcon />}
             {t("cp.contest.code.run")}
           </Button>
           <Button onClick={onSubmit} disabled={busy || cooldownLeft > 0} className="tabular-nums">
-            {pending === "submit" ? <Spinner /> : cooldownLeft === 0 && <SendIcon />}
-            {pending === "submit"
-              ? t("cp.contest.code.sending")
-              : cooldownLeft > 0
-                ? t("cp.contest.code.cooldownButton", { time: wait })
-                : t("cp.contest.code.submit")}
+            {cooldownLeft > 0 ? <TimerIcon /> : pending === "submit" ? <Spinner /> : <SendIcon />}
+            {cooldownLeft > 0
+              ? t("cp.contest.code.cooldownButton", { time: wait })
+              : t(pending === "submit" ? "cp.contest.code.sending" : "cp.contest.code.submit")}
           </Button>
         </div>
       </CardHeader>

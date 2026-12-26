@@ -30,43 +30,45 @@ export function SubmissionHistory({ recent }: SubmissionHistoryProps) {
     );
   }
 
-  const head = "text-muted-foreground h-8 px-3 text-xs";
-  const cell = "px-3 py-1.5 text-xs";
+  const head = "h-8 px-2 text-xs";
+  const cell = "px-2 py-1.5 text-xs";
   const number = cn(cell, "text-right font-mono tabular-nums");
   return (
     <div className="space-y-2">
-      <div className="overflow-hidden rounded-lg border">
-        <Table aria-label={t("cp.contest.panel.historyTitle")}>
-          <TableHeader className="bg-card-muted">
-            <TableRow>
-              <TableHead className={head}>{t("cp.contest.panel.historyNumber")}</TableHead>
-              <TableHead className={head}>{t("cp.contest.panel.historyTime")}</TableHead>
-              <TableHead className={head}>{t("cp.contest.panel.historyLanguage")}</TableHead>
-              <TableHead className={head}>{t("cp.contest.panel.historyVerdict")}</TableHead>
-              <TableHead className={cn(head, "text-right")}>{t("cp.contest.panel.historyScore")}</TableHead>
-              <TableHead className={cn(head, "text-right")}>{t("cp.contest.panel.historyRuntime")}</TableHead>
-              <TableHead className={cn(head, "text-right")}>{t("cp.contest.panel.historyMemory")}</TableHead>
+      <Table aria-label={t("cp.contest.panel.historyTitle")}>
+        <TableHeader>
+          <TableRow>
+            <TableHead className={head}>{t("cp.contest.panel.historyNumber")}</TableHead>
+            <TableHead className={head}>{t("cp.contest.panel.historyTime")}</TableHead>
+            <TableHead className={head}>{t("cp.contest.panel.historyLanguage")}</TableHead>
+            <TableHead className={head}>{t("cp.contest.panel.historyVerdict")}</TableHead>
+            <TableHead className={cn(head, "text-right")}>{t("cp.contest.panel.historyPassed")}</TableHead>
+            <TableHead className={cn(head, "text-right")}>{t("cp.contest.panel.historyScore")}</TableHead>
+            <TableHead className={cn(head, "text-right")}>{t("cp.contest.panel.historyRuntime")}</TableHead>
+            <TableHead className={cn(head, "text-right")}>{t("cp.contest.panel.historyMemory")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {recent.map((s) => (
+            <TableRow key={s.id}>
+              <TableCell className={cn(cell, "font-mono")}>#{s.number}</TableCell>
+              <TableCell className={cn(cell, "font-mono")}>{formatWibClock(s.created_at, lang)}</TableCell>
+              <TableCell className={cell}>{t(`cp.contest.code.languages.${s.language}`)}</TableCell>
+              <TableCell className={cell}>
+                <VerdictBadge kind={submissionOutcome(s.verdict, s.already_solved)} />
+              </TableCell>
+              <TableCell className={number}>
+                {s.passed}/{s.total}
+              </TableCell>
+              <TableCell className={number}>
+                <ScoreDelta score={isJudgeFailure(s.verdict) ? null : Number(s.score)} />
+              </TableCell>
+              <TableCell className={number}>{s.max_time_ms === null ? "–" : formatSeconds(s.max_time_ms, lang)}</TableCell>
+              <TableCell className={number}>{s.max_memory_kb === null ? "–" : formatMegabytes(s.max_memory_kb, lang)}</TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {recent.map((s) => (
-              <TableRow key={s.id}>
-                <TableCell className={cn(cell, "font-mono")}>{s.number}</TableCell>
-                <TableCell className={cn(cell, "font-mono")}>{formatWibClock(s.created_at, lang)}</TableCell>
-                <TableCell className={cell}>{t(`cp.contest.code.languages.${s.language}`)}</TableCell>
-                <TableCell className={cell}>
-                  <VerdictBadge kind={submissionOutcome(s.verdict, s.already_solved)} />
-                </TableCell>
-                <TableCell className={number}>
-                  <ScoreDelta score={isJudgeFailure(s.verdict) ? null : Number(s.score)} />
-                </TableCell>
-                <TableCell className={number}>{s.max_time_ms === null ? "–" : formatSeconds(s.max_time_ms, lang)}</TableCell>
-                <TableCell className={number}>{s.max_memory_kb === null ? "–" : formatMegabytes(s.max_memory_kb, lang)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
+          ))}
+        </TableBody>
+      </Table>
       <p className="text-muted-foreground text-xs">{t("cp.contest.panel.historyNote")}</p>
     </div>
   );

@@ -59,9 +59,9 @@ export function ProblemStatement({ problem, lang, letter, progress }: ProblemSta
           <span className={mono}>{problem.points}</span>
           {` · ${t("cp.contest.problem.partial")}`}
         </p>
-        {progress && <ProblemProgress progress={progress} lang={lang} />}
+        {progress && <ProblemProgress progress={progress} />}
       </CardHeader>
-      <CardContent className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4">
+      <CardContent className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 [&_:not(pre)>code]:bg-transparent [&_:not(pre)>code]:p-0 [&_ul]:list-['–_'] [&_ul]:pl-3.5">
         <Markdown>{text.statement}</Markdown>
         {[
           { title: t("cp.contest.problem.inputFormat"), body: text.inputFormat },

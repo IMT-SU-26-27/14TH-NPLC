@@ -7,17 +7,18 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { JudgingProgress } from "@/features/cp/components/judging-progress";
 import { RefusedNotice } from "@/features/cp/components/refused-notice";
 import { SubmissionHistory } from "@/features/cp/components/submission-history";
 import { SubmissionResult } from "@/features/cp/components/submission-result";
-import { VerdictBadge } from "@/features/cp/components/verdict-badge";
 import type { ResultsPanelProps } from "@/types/cp";
 
 // Fills its parent; the tab contents scroll. The verdict guide's floating button would cover the tables here, so the
 // problem page hides it (contest-shell.css) and opens the guide from this header.
 export function ResultsPanel({ report, recent, pending, timeLimitsMs }: ResultsPanelProps) {
   const { t } = useI18n();
-  const count = recent[0]?.number ?? 0;
+  // The one being judged counts already; it drops out again if it is refused.
+  const count = pending?.kind === "submit" ? pending.number : (recent[0]?.number ?? 0);
   const content = "min-h-0 overflow-y-auto p-4";
 
   return (
@@ -47,13 +48,7 @@ export function ResultsPanel({ report, recent, pending, timeLimitsMs }: ResultsP
         <TabsContent value="result" className={content}>
           <div aria-live="polite" aria-busy={pending !== null}>
             {pending ? (
-              <div className="space-y-2">
-                <VerdictBadge kind={pending === "run" ? "run" : "judging"} />
-                <h3 className="font-heading font-semibold">
-                  {t(pending === "run" ? "cp.contest.panel.runningTitle" : "cp.contest.panel.judgingTitle")}
-                </h3>
-                <p className="text-muted-foreground max-w-prose">{t("cp.contest.panel.judgingLead")}</p>
-              </div>
+              <JudgingProgress key={pending.sentAt} request={pending} />
             ) : !report ? (
               <Empty>
                 <EmptyHeader>

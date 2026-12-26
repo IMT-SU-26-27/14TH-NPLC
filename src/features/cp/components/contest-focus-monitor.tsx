@@ -5,6 +5,7 @@ import { ExpandIcon, ShieldAlertIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useFocusMonitor } from "@/hooks/use-focus-monitor";
 import { useI18n } from "@/hooks/use-i18n";
+import { announceFocusWarning } from "@/lib/cp/focus-warning";
 import { formatDuration } from "@/lib/format";
 import { CP_FOCUS_WARNING_LIMIT } from "@/lib/validations/cp";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -22,11 +23,15 @@ export function ContestFocusMonitor() {
   const enabled = /\/cp(\/|$)/.test(pathname) && !pathname.includes("/cp/waiting") && !onResult;
   const problemId = PROBLEM_PATH.exec(pathname)?.[1] ?? null;
 
-  const { fullscreen, enterFullscreen } = useFocusMonitor(enabled, problemId, (kind, ms, result) => {
+  const { fullscreen, enterFullscreen } = useFocusMonitor(enabled, problemId, (kind, ms, result, returnedAt) => {
     const duration = ms === null ? null : formatDuration(Math.max(1, Math.round(ms / 1000)), lang);
     if (result?.warned) {
-      // The problem page shows the number of warnings.
+      // The problem page shows the number of warnings, and a new one in its own banner.
       router.refresh();
+      if (problemId) {
+        announceFocusWarning({ count: result.warnings, away: kind === null || ms === null ? null : { kind, ms, returnedAt } });
+        return;
+      }
       const reached = result.warnings >= CP_FOCUS_WARNING_LIMIT;
       (reached ? toast.error : toast.warning)(t("cp.focus.warningTitle", { count: result.warnings, limit: CP_FOCUS_WARNING_LIMIT }), {
         description: [

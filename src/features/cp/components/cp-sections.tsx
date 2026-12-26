@@ -177,7 +177,7 @@ export async function ContestProblem({ params }: CpProblemPageProps) {
       {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} updatedAt={session.status === "live" ? session.updated_at : undefined} refreshAt={session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
       <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2">
         <ProblemSwitcher problems={problems} currentId={problem.id} lang={lang} />
-        <WarningCount count={warnings} lang={lang} />
+        <WarningCount count={warnings} />
       </div>
       <ProblemWorkspace
         key={problem.id}
