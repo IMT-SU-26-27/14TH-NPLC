@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
-import { toast } from "sonner";
 import { updateNwRound } from "@/lib/actions/admin-nusantara-war";
 import { keepInputOnError } from "@/lib/keep-input";
+import { useActionToast } from "@/hooks/use-action-toast";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button } from "@/components/ui/button";
@@ -21,11 +20,7 @@ export function NwRoundRow({ round }: NwRoundRowProps) {
   const editable = round.status === "pending";
   const errors = state.fieldErrors ?? {};
 
-  useEffect(() => {
-    if (state.status === "success" && state.message) toast.success(t(state.message));
-    if (state.status === "error" && state.message) toast.error(t(state.message, state.params));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
-  }, [state]);
+  useActionToast(state, { withFieldErrors: true });
 
   return (
     <TableRow>

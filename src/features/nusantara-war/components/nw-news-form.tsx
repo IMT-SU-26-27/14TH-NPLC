@@ -40,7 +40,8 @@ export function NwNewsForm({ round, news }: NwNewsFormProps) {
   return (
     <form key={loaded?.updated_at ?? ""} action={action} onChange={() => setTyped(true)} onReset={keepInputOnError(state)}>
       <input type="hidden" name="round" value={round} />
-      <FieldSet>
+      {/* After the save the form shows what was saved: a word typed meanwhile would vanish. */}
+      <FieldSet disabled={pending}>
         <FieldLegend>{t("nw.news.ofRound", { round })}</FieldLegend>
         <FieldGroup>
           <NwInputField
