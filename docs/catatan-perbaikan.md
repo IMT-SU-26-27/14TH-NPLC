@@ -217,6 +217,17 @@ Bagian ini kebalikannya: sistem **sudah** mengikuti keputusan baru, tapi guidebo
 - **Kenapa tidak sekarang:** Butuh dua kejadian bersamaan, dan data yang sudah disimpan aman. Memperbaikinya berarti menyimpan draft di setiap form admin.
 - **Tahun depan:** Pakai penyimpanan draft yang sudah ada di form daftar akun untuk form admin yang panjang.
 
+### C17. Layar besar berhenti di halaman 502 setelah situs mati sebentar
+
+- **Cerita:** Simulasi 26 Desember 2026: situs mati 20 detik di saat acak, dan 2 dari 48 layar besar tetap di halaman 502 setelah situs hidup lagi. Itu terjadi kalau situs mati di antara pengecekan dan pemuatan ulang. Halaman 502 berasal dari Nginx Proxy Manager, jadi tidak ada script situs yang bisa mencoba lagi.
+- **Kenapa tidak sekarang:** Perbaikannya di pengaturan proxy pada VPS, bukan di kode. Sampai itu dipasang, muat ulang layar secara manual setelah situs mati atau setelah deploy.
+- **Usulan:** Halaman 502/504 yang memuat ulang dirinya sendiri. Halamannya sudah diuji lewat proxy tiruan (0 dari 48 layar berhenti), tetapi baris nginx ini belum pernah dijalankan:
+
+  ```nginx
+  error_page 502 504 @down;
+  location @down { internal; default_type text/html; return 502 '<meta http-equiv="refresh" content="5"><p>Situs sedang dimulai ulang</p>'; }
+  ```
+
 ## Checklist sebelum guidebook tahun depan dipublish
 
 - [ ] Versi compiler, standar C++, dan perintah compile sudah dites di server lomba
