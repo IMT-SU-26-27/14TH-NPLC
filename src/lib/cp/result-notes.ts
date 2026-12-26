@@ -1,47 +1,65 @@
 import { isJudgeFailure } from "../judge0/verdict.ts";
-import type { ResultNote, SubmissionOutcome, TestOutcome } from "@/types/cp";
+import type { CpVerdict, NoteFormat, ResultNote, SubmissionOutcome, TestOutcome } from "@/types/cp";
 
 const PANEL = "cp.contest.panel";
 
-// "#6 and #8" or, from three in a row, "#7–#10". list joins them in the page's language.
-export function testList(ordinals: number[], list: (items: string[]) => string): string {
+// The exit code a signal gives (128 + its number). Other crashes carry no code we could name for a hidden test.
+const EXIT_CODE: Partial<Record<CpVerdict, string>> = {
+  runtime_error_sigsegv: "139 (Segmentation fault)",
+  runtime_error_sigfpe: "136 (Floating point exception)",
+  runtime_error_sigabrt: "134 (Aborted)",
+  runtime_error_sigxfsz: "153 (File size limit exceeded)",
+};
+
+// ["#6", "#8"] or, from three in a row, ["#7–#10"].
+export function testList(ordinals: number[]): string[] {
   const groups: number[][] = [];
   for (const n of [...ordinals].sort((a, b) => a - b)) {
     const last = groups.at(-1);
     if (last && last.at(-1) === n - 1) last.push(n);
     else groups.push([n]);
   }
-  return list(groups.flatMap((g) => (g.length > 2 ? [`#${g[0]}–#${g.at(-1)}`] : g.map((n) => `#${n}`))));
+  return groups.flatMap((g) => (g.length > 2 ? [`#${g[0]}–#${g.at(-1)}`] : g.map((n) => `#${n}`)));
+}
+
+// "hidden test #6 and #8"
+function where(tests: TestOutcome[], format: NoteFormat): string {
+  const samples = tests.filter((test) => test.isSample).length;
+  const kind = samples === 0 ? "hidden" : samples === tests.length ? "sample" : "mixed";
+  return format.where(kind, testList(tests.map((test) => test.ordinal)));
 }
 
 // Why it failed, from the verdict of the whole result (the first test that did not pass).
-function reason(outcome: SubmissionOutcome, limit: string, list: (items: string[]) => string): ResultNote {
-  const failed: TestOutcome[] = outcome.tests.filter((test) => test.verdict === outcome.verdict);
+function reason(outcome: SubmissionOutcome, format: NoteFormat): ResultNote {
+  const failed = outcome.tests.filter((test) => test.verdict === outcome.verdict);
   if (outcome.verdict === "wrong_answer") {
     const sample = failed.find((test) => test.isSample);
     if (sample) return { key: `${PANEL}.wrongSample`, params: { test: sample.ordinal } };
-    return { key: `${PANEL}.wrongHidden`, params: { tests: testList(failed.map((test) => test.ordinal), list) } };
+    return { key: `${PANEL}.wrongHidden`, params: { where: where(failed, format) } };
   }
   if (outcome.verdict === "time_limit_exceeded") {
-    return { key: `${PANEL}.timeLimit`, params: { limit, tests: testList(failed.map((test) => test.ordinal), list) } };
+    return { key: `${PANEL}.timeLimit`, params: { limit: format.timeLimit, where: where(failed, format) } };
   }
-  return { key: `cp.verdict.${outcome.verdict}.description` };
+  if (outcome.verdict === "memory_limit_exceeded") {
+    return { key: `${PANEL}.memoryLimit`, params: { limit: format.memoryLimit, where: where(failed, format) } };
+  }
+  const code = EXIT_CODE[outcome.verdict];
+  if (code) return { key: `${PANEL}.runtimeError`, params: { where: where(failed, format), code } };
+  return { key: `${PANEL}.runtimeErrorPlain`, params: { where: where(failed, format) } };
 }
 
-// The sentences under a result: why it failed and what it did to the team score. format turns numbers into the page's
-// language; timeLimitMs is the problem's limit for the language used.
-export function resultNotes(
-  outcome: SubmissionOutcome,
-  timeLimitMs: number,
-  format: { seconds: (ms: number) => string; score: (value: number) => string; list: (items: string[]) => string },
-): ResultNote[] {
+// The sentences under a result: why it failed and what it did to the team score. bestPoints is the team's score on this
+// problem; format turns numbers into the page's language.
+export function resultNotes(outcome: SubmissionOutcome, bestPoints: number | null, format: NoteFormat): ResultNote[] {
   const { verdict, score, points } = outcome;
   if (isJudgeFailure(verdict)) return [{ key: `${PANEL}.judgeError` }];
 
   if (outcome.submissionId === null) {
-    if (verdict === "compilation_error") return [{ key: `${PANEL}.compileFailed` }, { key: `${PANEL}.runUnchanged` }];
+    if (verdict === "compilation_error") return [{ key: `${PANEL}.runCompileNote` }];
     if (verdict === "accepted") return [{ key: `${PANEL}.runNoteSubmit` }];
-    return [reason(outcome, format.seconds(timeLimitMs), format.list), { key: `${PANEL}.runUnchanged` }];
+    // The expected and actual output are shown right above, so a wrong answer needs no more words.
+    if (verdict === "wrong_answer") return [{ key: `${PANEL}.runUnchanged` }];
+    return [reason(outcome, format), { key: `${PANEL}.runUnchanged` }];
   }
 
   if (verdict === "accepted") {
@@ -56,11 +74,16 @@ export function resultNotes(
     return [{ key: `${PANEL}.noPenalty` }];
   }
 
-  const why = verdict === "compilation_error" ? { key: `${PANEL}.compileFailedNoTests` } : reason(outcome, format.seconds(timeLimitMs), format.list);
+  // A build that failed is already named above its compiler message.
+  const compileFailed = verdict === "compilation_error";
+  const why = compileFailed ? [] : [reason(outcome, format)];
   if (score > 0) {
     const value = format.score((points * outcome.passed) / outcome.total);
-    return [why, { key: `${PANEL}.scoreUpPartial`, params: { points: format.score(score), value, max: format.score(points) } }];
+    return [...why, { key: `${PANEL}.scoreUpPartial`, params: { points: format.score(score), value, max: format.score(points) } }];
   }
-  if (score < 0) return [why, { key: `${PANEL}.scoreDown`, params: { penalty: format.score(-score) } }];
-  return [why, { key: `${PANEL}.noPenalty` }];
+  if (score < 0) return [...why, { key: `${PANEL}.scoreDown`, params: { penalty: format.score(-score) } }];
+  if (!compileFailed && bestPoints !== null && bestPoints > 0) {
+    return [...why, { key: `${PANEL}.notBetter`, params: { best: format.score(bestPoints), max: format.score(points) } }];
+  }
+  return [...why, { key: `${PANEL}.noPenalty` }];
 }

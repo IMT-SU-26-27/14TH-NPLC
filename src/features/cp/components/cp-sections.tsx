@@ -1,29 +1,26 @@
+import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { CodeIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
-import { getContestContext, getCpSessionStatus, getCpTeamResult, getFinalistPicks, getLeaderboard, getOwnWarningCount, getProblemView, getRecentSubmissions, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
+import { getContestContext, getCpTeamResult, getFinalistPicks, getLeaderboard, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { localePath } from "@/lib/i18n/config";
 import { resolveLang } from "@/lib/i18n/server";
 import { uuidSchema } from "@/lib/validations/admin";
-import { problemLetter } from "@/lib/cp/problem-letter";
-import { languageTimeLimitMs } from "@/lib/cp/time-limit";
 import { finalistCutoff } from "@/lib/cp/finalist-cutoff";
 import { CP_FINALIST_COUNT } from "@/lib/validations/cp";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { CpContestRefresh } from "@/components/shared/cp-contest-refresh";
+import { ContestProblemBody } from "@/features/cp/components/contest-problem-body";
 import { ContestShell } from "@/features/cp/components/contest-shell";
 import { DisqualifiedResult } from "@/features/cp/components/disqualified-result";
 import { QualificationResult } from "@/features/cp/components/qualification-result";
 import { ContestLiveGuard } from "@/features/cp/components/contest-live-guard";
 import { LeaderboardTable } from "@/features/cp/components/leaderboard-table";
 import { ProblemList } from "@/features/cp/components/problem-list";
-import { ProblemStatement } from "@/features/cp/components/problem-statement";
-import { ProblemSwitcher } from "@/features/cp/components/problem-switcher";
-import { ProblemWorkspace } from "@/features/cp/components/problem-workspace";
 import { TeamStandingSummary } from "@/features/cp/components/team-standing-summary";
 import { WaitingRoom } from "@/features/cp/components/waiting-room";
-import { WarningCount } from "@/features/cp/components/warning-count";
+import { WorkspaceSkeleton } from "@/features/cp/components/workspace-skeleton";
 import type { CpProblemPageProps } from "@/types/cp";
 import type { LangProps } from "@/types/i18n";
 
@@ -157,40 +154,22 @@ export async function ContestProblem({ params }: CpProblemPageProps) {
 
   const { user, context, empty } = await loadContext(lang);
   if (!context) return <ContestShell lang={lang} context={null} view="problem">{empty}</ContestShell>;
-  const { registrationId, session } = context;
-  const [problem, problems, recent, warnings] = await Promise.all([
-    getProblemView(id),
-    listContestProblems(context.competitionId, registrationId, session.round),
-    registrationId ? getRecentSubmissions(id, registrationId) : [],
-    registrationId ? getOwnWarningCount(registrationId) : 0,
-  ]);
-  if (!problem) {
-    // Paused or ended while this page was opening: RLS hides the problem, but it still exists.
-    if (user.role !== "admin" && (await getCpSessionStatus(context.competitionId)) !== "live") redirect(localePath(lang, "/cp/waiting"));
-    notFound();
-  }
-  const index = problems.findIndex((p) => p.id === problem.id);
-  const letter = index >= 0 ? problemLetter(index) : null;
+  const { session } = context;
+  const isAdmin = user.role === "admin";
 
   return (
     <ContestShell lang={lang} context={context} view="problem">
-      {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} updatedAt={session.status === "live" ? session.updated_at : undefined} refreshAt={session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
-      <ProblemWorkspace
-        key={problem.id}
-        problemId={problem.id}
-        letter={letter}
-        team={registrationId ?? user.id}
-        switcher={<ProblemSwitcher problems={problems} currentId={problem.id} lang={lang} />}
-        warnings={<WarningCount count={warnings} />}
-        statement={<ProblemStatement problem={problem} lang={lang} letter={letter} progress={registrationId ? problems[index] : null} />}
-        recent={recent}
-        cooldownSeconds={session.submission_cooldown_seconds}
-        timeLimitsMs={{
-          cpp: languageTimeLimitMs(problem, "cpp"),
-          java: languageTimeLimitMs(problem, "java"),
-          python: languageTimeLimitMs(problem, "python"),
-        }}
-      />
+      {!isAdmin && (
+        <ContestLiveGuard
+          competitionId={context.competitionId}
+          updatedAt={session.status === "live" ? session.updated_at : undefined}
+          refreshAt={session.leaderboard_frozen_at ? null : context.autoFreezeAt}
+          stayAtEnd
+        />
+      )}
+      <Suspense fallback={<WorkspaceSkeleton />}>
+        <ContestProblemBody id={id} lang={lang} context={context} isAdmin={isAdmin} userId={user.id} />
+      </Suspense>
     </ContestShell>
   );
 }

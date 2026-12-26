@@ -6,9 +6,13 @@ import { formatMegabytes, formatSeconds } from "@/lib/format";
 import { isJudgeFailure } from "@/lib/judge0/verdict";
 import { useI18n } from "@/hooks/use-i18n";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { TestResultsTableProps } from "@/types/cp";
+import { submissionOutcome } from "@/lib/cp/outcome";
+import type { CpOutcome, TestResultsTableProps } from "@/types/cp";
 
-export function TestResultsTable({ tests }: TestResultsTableProps) {
+// Which failure it was, beside "Failed"; a wrong answer needs no code.
+const CODE: Partial<Record<CpOutcome, string>> = { runtimeError: "RE", timeLimit: "TLE", memoryLimit: "MLE" };
+
+export function TestResultsTable({ tests, timeLimitMs }: TestResultsTableProps) {
   const { t, lang } = useI18n();
   const head = "text-muted-foreground h-7 px-3 text-xs max-md:h-auto max-md:px-2 max-md:py-1 max-md:whitespace-normal";
   const cell = "px-3 py-0.5 text-xs max-md:px-2";
@@ -28,6 +32,8 @@ export function TestResultsTable({ tests }: TestResultsTableProps) {
           {tests.map((test) => {
             const passed = test.verdict === "accepted";
             const unknown = isJudgeFailure(test.verdict);
+            const failure = CODE[submissionOutcome(test.verdict, false)];
+            const tooSlow = test.verdict === "time_limit_exceeded";
             return (
               <TableRow key={test.testCaseId} className={cn(!passed && !unknown && "bg-destructive/10 hover:bg-destructive/15")}>
                 <TableCell className={cn(cell, "text-muted-foreground")}>
@@ -38,19 +44,19 @@ export function TestResultsTable({ tests }: TestResultsTableProps) {
                   <span
                     className={cn(
                       "inline-flex items-center gap-1",
+                      !unknown && "whitespace-nowrap",
                       passed ? "text-success" : unknown ? "text-muted-foreground" : "text-destructive",
                     )}
                   >
                     {passed ? <CheckIcon className="size-3.5" /> : unknown ? <InfoIcon className="size-3.5" /> : <XIcon className="size-3.5" />}
-                    {/* Other verdicts keep their name: the row is the only place that says which test hit which. */}
                     {passed
                       ? t("cp.contest.panel.testPassed")
-                      : test.verdict === "wrong_answer"
-                        ? t("cp.contest.panel.testFailed")
-                        : t(`cp.verdict.${test.verdict}.title`)}
+                      : unknown
+                        ? t(`cp.verdict.${test.verdict}.title`)
+                        : t("cp.contest.panel.testFailed") + (failure ? ` · ${failure}` : "")}
                   </span>
                 </TableCell>
-                <TableCell className={number}>{test.timeMs === null ? "–" : formatSeconds(test.timeMs, lang)}</TableCell>
+                <TableCell className={number}>{tooSlow ? `>${formatSeconds(timeLimitMs, lang)}` : test.timeMs === null ? "–" : formatSeconds(test.timeMs, lang)}</TableCell>
                 <TableCell className={number}>{test.memoryKb === null ? "–" : formatMegabytes(test.memoryKb, lang)}</TableCell>
               </TableRow>
             );

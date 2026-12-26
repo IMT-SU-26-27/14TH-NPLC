@@ -2,9 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { runSamples, submitSolution } from "@/lib/actions/cp";
+import { getContestClosed, setContestClosed } from "@/lib/cp/contest-closed";
 import { JudgingContext } from "@/lib/cp/judging-context";
 import { cn } from "@/lib/utils";
 import { useCodeEditor } from "@/hooks/use-code-editor";
+import { useContestClosed } from "@/hooks/use-contest-closed";
+import { useContestEnd } from "@/hooks/use-contest-end";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { useI18n } from "@/hooks/use-i18n";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -22,10 +25,12 @@ const TABS: WorkspaceTab[] = ["problem", "code", "result"];
 // From 1024px: the statement (server-rendered) on the left, the editor above the results on the right, with a divider
 // to drag between them. "Enlarge" only hides the statement in this tab: the browser's own fullscreen is the contest's
 // (leaving it counts as a warning), so neither that API nor the Esc key is used here. Below 1024px: three tabs.
-export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, statement, recent, cooldownSeconds, timeLimitsMs }: ProblemWorkspaceProps) {
+export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, statement, recent, cooldownSeconds, limits, bestPoints, endsAt }: ProblemWorkspaceProps) {
   const { t } = useI18n();
   const editor = useCodeEditor(problemId, team);
   const cooldown = useCooldown();
+  useContestEnd(endsAt);
+  const closed = useContestClosed();
   const desktop = useMediaQuery("(min-width: 1024px)", true);
   const { panelRef, defaultWidth, onLayoutChanged, reset } = useProblemPanelWidth(desktop);
   const [report, setReport] = useState<JudgeReport | null>(null);
@@ -39,38 +44,45 @@ export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, 
   // Uncaught, a dropped connection would replace the editor, the timer and the monitor with the error page.
   const connectionLost = (): ActionResult<SubmissionOutcome> => ({ ok: false, message: "cp.errors.connectionLost" });
 
-  function show(kind: JudgeKind, response: ActionResult<SubmissionOutcome>, sentAt: number) {
+  function show(sent: JudgeRequest, response: ActionResult<SubmissionOutcome>) {
+    if (!response.ok && response.message === "cp.errors.disqualified") setContestClosed("disqualified");
     setReport(
       response.ok
-        ? { ok: true, outcome: response.data, language: editor.language, sentAt: new Date(sentAt).toISOString() }
-        : { ok: false, kind, message: response.message, params: response.params },
+        ? {
+            ok: true,
+            outcome: response.data,
+            language: sent.language,
+            sentAt: new Date(sent.sentAt).toISOString(),
+            afterEnd: getContestClosed() !== null,
+          }
+        : { ok: false, request: sent, waitedMs: Date.now() - sent.sentAt, message: response.message, params: response.params },
     );
   }
 
-  function begin(kind: JudgeKind): number {
-    const sentAt = Date.now();
+  function begin(kind: JudgeKind): JudgeRequest {
+    const sent = { kind, number: (recent[0]?.number ?? 0) + 1, language: editor.language, sentAt: Date.now() };
     setTab("result");
-    setRequest({ kind, number: (recent[0]?.number ?? 0) + 1, language: editor.language, sentAt });
-    return sentAt;
+    setRequest(sent);
+    return sent;
   }
 
   function run() {
-    const sentAt = begin("run");
+    const sent = begin("run");
     startRun(async () => {
-      show("run", await runSamples({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost), sentAt);
+      show(sent, await runSamples({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost));
     });
   }
 
   function submit() {
-    const sentAt = begin("submit");
+    const sent = begin("submit");
     // The server counts the wait from when the code arrives, so it runs while the code is judged.
     cooldown.start(cooldownSeconds);
     startSubmit(async () => {
       const response = await submitSolution({ problemId, language: editor.language, sourceCode: editor.code }).catch(connectionLost);
-      show("submit", response, sentAt);
+      show(sent, response);
       if (response.ok) {
         // Set again from the clock: timers slow down in a page left in the background.
-        cooldown.start(Math.max(0, cooldownSeconds - Math.floor((Date.now() - sentAt) / 1000)));
+        cooldown.start(Math.max(0, cooldownSeconds - Math.floor((Date.now() - sent.sentAt) / 1000)));
       } else if (response.message === "cp.errors.cooldown" && response.params?.seconds) {
         cooldown.start(Number(response.params.seconds));
       } else if (response.message !== "cp.errors.connectionLost") {
@@ -95,10 +107,11 @@ export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, 
       cooldownLeft={cooldown.left}
       cooldownSeconds={cooldownSeconds}
       enlarged={enlarged}
+      closed={closed}
       onToggleEnlarged={desktop ? () => setEnlarged((value) => !value) : undefined}
     />
   );
-  const results = { report, recent, pending, timeLimitsMs };
+  const results = { report, recent, pending, limits, bestPoints, closed, cooldownSeconds, onSubmitAgain: submit };
 
   if (!desktop) {
     return (
@@ -129,7 +142,7 @@ export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, 
 
   return (
     <>
-      <div className="flex shrink-0 items-center gap-x-6">
+      <div className="flex min-h-10 shrink-0 items-center gap-x-6">
         {switcher}
         {warnings}
       </div>

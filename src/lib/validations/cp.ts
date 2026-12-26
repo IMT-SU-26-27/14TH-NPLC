@@ -166,6 +166,8 @@ export const CP_FOCUS_KINDS = Constants.public.Enums.cp_focus_kind;
 export const CP_FOCUS_MIN_SECONDS = [0, 5, 30, 120] as const;
 // Warnings after which an admin may disqualify the team (Kenneth, 18 Nov 2026). Never automatic.
 export const CP_FOCUS_WARNING_LIMIT = 3;
+// Seconds outside fullscreen before it becomes a warning, for the countdown (the database decides: cp_focus_events).
+export const CP_FULLSCREEN_GRACE_SECONDS = 30;
 
 export const focusLeaveSchema = z.object({
   kind: z.enum(CP_FOCUS_KINDS),

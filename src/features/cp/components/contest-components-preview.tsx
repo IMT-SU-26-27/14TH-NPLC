@@ -35,6 +35,8 @@ const KINDS: VerdictBadgeKind[] = [
   "judging",
   "run",
   "lateRejected",
+  "runRefused",
+  "notJudged",
 ];
 const SCORE_FOR: Partial<Record<VerdictBadgeKind, number>> = {
   accepted: 100,

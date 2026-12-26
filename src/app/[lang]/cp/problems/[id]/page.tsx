@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { resolveLang } from "@/lib/i18n/server";
-import { Skeleton } from "@/components/ui/skeleton";
 import { ContestShellSkeleton } from "@/features/cp/components/contest-shell-skeleton";
 import { ContestProblem } from "@/features/cp/components/cp-sections";
+import { WorkspaceSkeleton } from "@/features/cp/components/workspace-skeleton";
 import type { CpProblemPageProps } from "@/types/cp";
 
 export async function generateMetadata({ params }: CpProblemPageProps): Promise<Metadata> {
@@ -17,8 +17,7 @@ export default function ProblemPage({ params }: CpProblemPageProps) {
     <Suspense
       fallback={
         <ContestShellSkeleton wide>
-          <Skeleton className="h-8 max-w-md" />
-          <Skeleton className="h-[40rem]" />
+          <WorkspaceSkeleton />
         </ContestShellSkeleton>
       }
     >

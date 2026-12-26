@@ -16,12 +16,12 @@ import { Button } from "@/components/ui/button";
 import type { ResetCodeButtonProps } from "@/types/cp";
 
 // Puts the starter code back, after asking: the draft cannot be recovered.
-export function ResetCodeButton({ letter, language, className, labelClassName, onReset }: ResetCodeButtonProps) {
+export function ResetCodeButton({ letter, language, className, labelClassName, disabled, onReset }: ResetCodeButtonProps) {
   const { t } = useI18n();
   return (
     <AlertDialog>
       <AlertDialogTrigger
-        render={<Button variant="ghost" className={className} aria-label={t("cp.contest.code.reset")} title={t("cp.contest.code.reset")} />}
+        render={<Button variant="ghost" className={className} disabled={disabled} aria-label={t("cp.contest.code.reset")} title={t("cp.contest.code.reset")} />}
       >
         <RotateCcwIcon />
         <span className={labelClassName}>{t("cp.contest.code.reset")}</span>
@@ -36,6 +36,7 @@ export function ResetCodeButton({ letter, language, className, labelClassName, o
         <AlertDialogFooter>
           <AlertDialogCancel>{t("cp.contest.code.cancel")}</AlertDialogCancel>
           <AlertDialogCancel variant="destructive" onClick={onReset}>
+            <RotateCcwIcon />
             {t("cp.contest.code.reset")}
           </AlertDialogCancel>
         </AlertDialogFooter>

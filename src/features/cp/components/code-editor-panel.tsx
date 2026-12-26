@@ -1,6 +1,6 @@
 "use client";
 
-import { Maximize2Icon, Minimize2Icon } from "lucide-react";
+import { LockIcon, Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MONACO_LANGUAGE } from "@/lib/cp/templates";
 import { defineMonacoTheme, MONACO_THEME } from "@/lib/cp/monaco-theme";
@@ -31,6 +31,7 @@ export function CodeEditorPanel({
   cooldownSeconds,
   enlarged = false,
   onToggleEnlarged,
+  closed,
 }: CodeEditorPanelProps) {
   const { t } = useI18n();
   const { cursor, onMount } = useEditorCursor();
@@ -45,7 +46,7 @@ export function CodeEditorPanel({
   }));
   const toggleLabel = t(enlarged ? "cp.contest.code.shrink" : "cp.contest.code.enlarge");
   const phone = !onToggleEnlarged;
-  const buttons = <JudgeButtons pending={pending} cooldownLeft={cooldownLeft} onRun={onRun} onSubmit={onSubmit} />;
+  const buttons = <JudgeButtons pending={pending} cooldownLeft={cooldownLeft} onRun={onRun} onSubmit={onSubmit} closed={closed !== null} />;
 
   const editor = (
     <Card className={cn("gap-0 py-0", phone ? "min-h-0 flex-1" : "h-full")}>
@@ -68,6 +69,7 @@ export function CodeEditorPanel({
           className={phone ? "h-11" : undefined}
           // Icon only while the toolbar is narrow, so Run and Submit stay on its line.
           labelClassName={phone ? undefined : cn("@max-[28rem]/card-header:hidden", cooldownLeft > 0 && "@max-[39rem]/card-header:hidden")}
+          disabled={closed !== null}
           onReset={onReset}
         />
         {onToggleEnlarged && (
@@ -79,7 +81,7 @@ export function CodeEditorPanel({
         )}
         {!phone && (
           <div className="ml-auto flex items-center gap-2">
-            {cooldownLeft > 0 && (
+            {cooldownLeft > 0 && !closed && (
               <span className="text-muted-foreground text-xs @max-[46rem]/card-header:hidden">
                 {t("cp.contest.code.cooldown", { seconds: cooldownSeconds })}
               </span>
@@ -88,6 +90,12 @@ export function CodeEditorPanel({
           </div>
         )}
       </CardHeader>
+      {closed && (
+        <p role="status" className="bg-accent flex shrink-0 items-center gap-1.5 border-b px-3 py-1.5 text-xs">
+          <LockIcon aria-hidden className="size-3.5" />
+          {t(closed === "disqualified" ? "cp.contest.code.readOnlyDisqualified" : "cp.contest.code.readOnly")}
+        </p>
+      )}
       <CardContent className="relative min-h-0 flex-1 px-0">
         <div className="absolute inset-0">
           <MonacoEditor
@@ -100,6 +108,7 @@ export function CodeEditorPanel({
             onChange={(value) => onCodeChange(value ?? "")}
             loading={<Skeleton className="m-4 h-[calc(100%-2rem)] w-full" />}
             options={{
+              readOnly: closed !== null,
               minimap: { enabled: false },
               fontSize: 13,
               lineHeight: 21,

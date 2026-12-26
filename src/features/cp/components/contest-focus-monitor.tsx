@@ -49,7 +49,8 @@ export function ContestFocusMonitor() {
 
   // Shown in the waiting room too, so teams can switch to fullscreen before the start; only recorded once live.
   // The results page is not part of the contest, so it has no fullscreen reminder.
-  if (fullscreen || onResult) return null;
+  // The problem page asks in its own slot beside the problem switcher (warning-count.tsx).
+  if (fullscreen || onResult || problemId) return null;
 
   return (
     <Alert className="mx-auto mt-6 w-[calc(100%-2rem)] max-w-[70rem]">

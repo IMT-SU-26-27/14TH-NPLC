@@ -29,7 +29,7 @@ export type CpOutcome =
   | "compileError"
   | "judgeError";
 // Everything a VerdictBadge shows: a guidebook response, or a state around judging that never carries a score.
-export type VerdictBadgeKind = CpOutcome | "judging" | "run" | "lateRejected";
+export type VerdictBadgeKind = CpOutcome | "judging" | "run" | "lateRejected" | "runRefused" | "notJudged";
 export type VerdictBadgeLook = { variant: ComponentProps<typeof Badge>["variant"]; className?: string; icon: ReactNode };
 
 // Per-language limits as a problem stores them ({cpp, java, python}); a missing language uses the fallback.
@@ -362,8 +362,26 @@ export type ProblemWorkspaceProps = {
   statement: ReactNode;
   recent: RecentSubmission[];
   cooldownSeconds: number;
-  // This problem's own limit for each language, for the Time Limit explanation.
-  timeLimitsMs: Record<CpLanguage, number>;
+  // This problem's own limits for each language, for the Time and Memory Limit explanations.
+  limits: ProblemLimits;
+  // The team's score on this problem, to say when a submission was not better; null before the first one.
+  bestPoints: number | null;
+  // When Run and Submit close; null for an admin's preview, which never closes.
+  endsAt: string | null;
+};
+
+export type ProblemLimits = Record<CpLanguage, { timeMs: number; memoryKb: number }>;
+
+// Why Run and Submit are closed on the open problem page: its clock ran out, the server ended the contest, or the team
+// is disqualified.
+export type ContestClosed = "timeUp" | "ended" | "disqualified";
+
+export type ContestProblemBodyProps = {
+  id: string;
+  lang: Locale;
+  context: ContestContext;
+  isAdmin: boolean;
+  userId: string;
 };
 
 export type ProblemStatementProps = {
@@ -389,8 +407,35 @@ export type ProblemSwitcherProps = {
   lang: Locale;
 };
 
+export type ProblemSwitcherItemProps = {
+  href: string;
+  letter: string;
+  title: string;
+  label: string;
+  current: boolean;
+  solved: boolean;
+  wrongAttempts: number;
+};
+
 export type WarningCountProps = {
   count: number;
+  // false for an admin's preview: nothing is recorded, so fullscreen is not asked for.
+  monitored: boolean;
+};
+
+export type ContestNoticeProps = {
+  tone: "default" | "warning" | "destructive";
+  icon: ReactNode;
+  lead: string;
+  action?: ReactNode;
+  quiet?: boolean;
+  children: ReactNode;
+};
+
+export type FullscreenNoticeProps = {
+  // Seconds left before being out of fullscreen counts as a warning; null when nothing is counting.
+  secondsLeft: number | null;
+  onEnter: () => void;
 };
 
 // A warning the team just got. away is null when the page was closed while away, so its length is not known here.
@@ -419,15 +464,20 @@ export type CodeEditorPanelProps = {
   // The statement is hidden and the editor fills the page. onToggleEnlarged is left out on phones, which use tabs.
   enlarged?: boolean;
   onToggleEnlarged?: () => void;
+  // Set: the editor is read-only and Run and Submit are disabled.
+  closed: ContestClosed | null;
 };
 
-export type JudgeButtonsProps = Pick<CodeEditorPanelProps, "pending" | "cooldownLeft" | "onRun" | "onSubmit">;
+export type JudgeButtonsProps = Pick<CodeEditorPanelProps, "pending" | "cooldownLeft" | "onRun" | "onSubmit"> & {
+  closed: boolean;
+};
 
 export type ResetCodeButtonProps = {
   letter: string | null;
   language: CpLanguage;
   className?: string;
   labelClassName?: string;
+  disabled?: boolean;
   onReset: () => void;
 };
 
@@ -438,38 +488,73 @@ export type JudgeRequest = { kind: JudgeKind; number: number; language: CpLangua
 
 export type JudgingProgressProps = {
   request: JudgeRequest;
+  closed: boolean;
 };
 
-// What the last Run or Submit gave: a judged result, or the reason it was refused (dictionary key).
+export type ResultHeaderProps = {
+  title: string;
+  sentAt: string;
+  language: CpLanguage;
+  // The verdict badge and score change.
+  children?: ReactNode;
+};
+
+export type ClosedNoticeProps = {
+  closed: ContestClosed;
+  short?: boolean;
+};
+
+// What the last Run or Submit gave: a judged result, or the reason it was refused (dictionary key). afterEnd: the result
+// came in after the contest time ran out. waitedMs: how long the refusal took.
 export type JudgeReport =
-  | { ok: true; outcome: SubmissionOutcome; language: CpLanguage; sentAt: string }
-  | { ok: false; kind: JudgeKind; message: string; params?: Record<string, string | number> };
+  | { ok: true; outcome: SubmissionOutcome; language: CpLanguage; sentAt: string; afterEnd: boolean }
+  | { ok: false; request: JudgeRequest; waitedMs: number; message: string; params?: Record<string, string | number> };
 
 export type ResultNote = { key: string; params?: Record<string, string | number> };
+
+// Turns the numbers in a ResultNote into the page's language. where: "hidden test #6 and #8".
+export type NoteFormat = {
+  seconds: (ms: number) => string;
+  score: (value: number) => string;
+  timeLimit: string;
+  memoryLimit: string;
+  where: (kind: "hidden" | "sample" | "mixed", tests: string[]) => string;
+};
 
 export type ResultsPanelProps = {
   report: JudgeReport | null;
   recent: RecentSubmission[];
   pending: JudgeRequest | null;
-  timeLimitsMs: Record<CpLanguage, number>;
+  limits: ProblemLimits;
+  bestPoints: number | null;
+  closed: ContestClosed | null;
+  // The wait after a submit, which a busy judge does not start.
+  cooldownSeconds: number;
+  onSubmitAgain: () => void;
 };
 
 export type SubmissionResultProps = {
   report: Extract<JudgeReport, { ok: true }>;
   recent: RecentSubmission[];
-  timeLimitsMs: Record<CpLanguage, number>;
+  limits: ProblemLimits;
+  bestPoints: number | null;
 };
 
 export type RefusedNoticeProps = {
   report: Extract<JudgeReport, { ok: false }>;
+  closed: boolean;
+  cooldownSeconds: number;
+  onSubmitAgain: () => void;
 };
 
 export type TestResultsTableProps = {
   tests: TestOutcome[];
+  timeLimitMs: number;
 };
 
 export type FailedSampleProps = {
   test: TestOutcome;
+  heading: boolean;
 };
 
 export type CompilerOutputProps = {
@@ -562,6 +647,8 @@ export type ContestStatusProps = {
   updatedAt: string | undefined;
   // When the participants' leaderboard closes for the last 15 minutes (null once frozen).
   refreshAt: string | null;
+  // The problem page: when the contest ends it stays open, read-only, so a last result can still be read.
+  stayAtEnd?: boolean;
 };
 
 export type WaitingRoomProps = {

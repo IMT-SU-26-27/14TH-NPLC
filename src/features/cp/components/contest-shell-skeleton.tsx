@@ -11,7 +11,7 @@ export function ContestShellSkeleton({ children, wide = false }: ContestShellSke
         <Skeleton className="h-8 w-40 md:w-72" />
         <Skeleton className="h-8 w-32" />
       </div>
-      <main aria-busy className={cn("w-full flex-1 px-4", wide ? "space-y-3 py-4 lg:px-6" : "mx-auto max-w-6xl space-y-6 py-6 sm:py-8")}>
+      <main aria-busy className={cn("w-full flex-1 px-4", wide ? "flex flex-col py-4 lg:px-6" : "mx-auto max-w-6xl space-y-6 py-6 sm:py-8")}>
         {children}
       </main>
     </div>
