@@ -21,7 +21,7 @@ export default async function AdminRallyLeaderboardPage({ params }: RallyLeaderb
 
   return (
     <div className="space-y-6">
-      <Link href={localePath(lang, "/admin/rally")} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
+      <Link prefetch={false} href={localePath(lang, "/admin/rally")} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
         <ArrowLeftIcon />
         {t("rally.admin.title")}
       </Link>

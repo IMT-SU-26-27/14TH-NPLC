@@ -10,7 +10,7 @@ import type { MarkdownProps } from "@/types/content";
 // formula in red instead of breaking the page.
 export function Markdown({ children }: MarkdownProps) {
   return (
-    <div className="text-foreground space-y-3 text-sm leading-relaxed [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1">
+    <div className="text-foreground space-y-3 text-sm leading-relaxed wrap-break-word [&_.katex-display]:overflow-x-auto [&_.katex-display]:overflow-y-hidden [&_.katex-display]:py-1">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
         rehypePlugins={[[rehypeKatex, { throwOnError: false, strict: "ignore" }]]}
@@ -31,7 +31,11 @@ export function Markdown({ children }: MarkdownProps) {
           // A plain <img>: next/image would need every host an admin might link to in next.config.
           // eslint-disable-next-line @next/next/no-img-element
           img: ({ src, alt }) => (typeof src === "string" ? <img src={src} alt={alt ?? ""} loading="lazy" className="mx-auto h-auto max-w-full rounded-md border" /> : null),
-          table: ({ children }) => <table className="w-full border-collapse text-left text-sm [&_td]:border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:px-2 [&_th]:py-1">{children}</table>,
+          table: ({ children }) => (
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm [&_td]:border [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:px-2 [&_th]:py-1">{children}</table>
+            </div>
+          ),
         }}
       >
         {children}

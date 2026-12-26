@@ -30,6 +30,18 @@ begin
   if first_id is distinct from second_id then
     raise exception 'FAILED: repeating a save gives the same result';
   end if;
+  begin
+    perform public.rally_record_result(p, r, 'lose', request);
+    raise exception 'FAILED: repeating a save with another outcome is refused' using errcode = 'P0002';
+  exception when unique_violation then
+    null;
+  end;
+  update public.rally_sessions set status = 'closed' where competition_id = c;
+  select result_id into second_id from public.rally_record_result(p, r, 'win', request);
+  if first_id is distinct from second_id then
+    raise exception 'FAILED: a save is still answered after the session closed';
+  end if;
+  update public.rally_sessions set status = 'open' where competition_id = c;
 
   update public.rally_results set voided_at = now() where id = first_id;
   begin

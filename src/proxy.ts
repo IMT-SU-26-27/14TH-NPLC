@@ -57,7 +57,9 @@ export async function proxy(request: NextRequest) {
 
   // Supabase did not answer: let the request through. The page checks the user again and shows "Try again" when it still
   // cannot; sending everyone to the login page or the dashboard would throw teams out in the middle of a contest.
-  if (authDown) return withLocale(response());
+  // Page loads only: a Server Action checks the person itself and says what is wrong. Sent to another page it may never
+  // run, and the open page then blames the connection.
+  if (authDown || redirectStatus === 307) return withLocale(response());
 
   if (!user) {
     if (matches(path, SIGNED_IN_ONLY)) return to("/login", { next: `${pathname}${search}` });

@@ -22,7 +22,7 @@ export async function NwWorldSection({ lang }: LangProps) {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-2">
-        <Link href={localePath(lang, "/nusantara-war")} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
+        <Link prefetch={false} href={localePath(lang, "/nusantara-war")} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
           <ArrowLeftIcon />
           {t("nw.world.back")}
         </Link>

@@ -32,7 +32,7 @@ export function LoAccountsCard({ accounts, lang }: LoAccountsCardProps) {
                     <TableCell className="font-medium">{account.full_name}</TableCell>
                     <TableCell>{account.email}</TableCell>
                     <TableCell className="text-right">
-                      <AdminDeleteButton id={account.id} label={t("rally.admin.deleteLo")} target="loAccount" />
+                      <AdminDeleteButton id={account.id} label={t("rally.admin.deleteLo")} name={account.full_name} target="loAccount" />
                     </TableCell>
                   </TableRow>
                 ))}

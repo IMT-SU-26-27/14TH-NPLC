@@ -8,9 +8,9 @@ import { NwRoundStatusBadge } from "@/features/nusantara-war/components/nw-round
 import { NwRoundStepButton } from "@/features/nusantara-war/components/nw-round-step-button";
 import type { NwRoundClockProps, NwRoundControlProps } from "@/types/nusantara-war";
 
-function LiveRound({ round }: NwRoundClockProps) {
+function LiveRound({ round, serverNow }: NwRoundClockProps) {
   const { t } = useI18n();
-  const left = useNwRoundClock(round);
+  const left = useNwRoundClock(round, serverNow);
   // The database turns a running round into time_up lazily; converting settles it first, so 0 left is enough.
   const timeUp = round.status === "time_up" || left === 0;
 
@@ -27,17 +27,19 @@ function LiveRound({ round }: NwRoundClockProps) {
       <CardFooter className="mt-auto flex flex-wrap gap-2">
         {timeUp ? (
           <NwRoundStepButton step="convert" round={round.number} />
-        ) : round.status === "paused" ? (
-          <NwRoundStepButton step="resume" />
         ) : (
-          <NwRoundStepButton step="pause" variant="outline" />
+          // Both stay in place: one button that swaps would resume under a second admin who also pressed pause.
+          <>
+            <NwRoundStepButton step="pause" variant="outline" disabled={round.status === "paused"} />
+            <NwRoundStepButton step="resume" disabled={round.status !== "paused"} />
+          </>
         )}
       </CardFooter>
     </>
   );
 }
 
-export function NwRoundControl({ rounds, currentRound }: NwRoundControlProps) {
+export function NwRoundControl({ rounds, currentRound, serverNow }: NwRoundControlProps) {
   const { t } = useI18n();
   const current = rounds.find((r) => r.number === currentRound && r.status !== "converted");
   const next = rounds.find((r) => r.status === "pending");
@@ -54,7 +56,7 @@ export function NwRoundControl({ rounds, currentRound }: NwRoundControlProps) {
         )}
       </CardHeader>
       {current ? (
-        <LiveRound round={current} />
+        <LiveRound round={current} serverNow={serverNow} />
       ) : (
         <>
           <CardContent>

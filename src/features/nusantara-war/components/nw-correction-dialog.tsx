@@ -45,7 +45,7 @@ export function NwCorrectionDialog({ result, onChanged }: NwCorrectionDialogProp
               <Textarea id={`reason-${result.id}`} name="reason" rows={3} maxLength={300} aria-invalid={!!errors.reason} required />
               <FieldError errors={fieldErrors(errors.reason)} />
             </Field>
-            {state.status === "error" && state.message && !state.fieldErrors && (
+            {state.status === "error" && state.message && (
               <Alert variant="destructive">
                 <AlertDescription>{t(state.message, state.params)}</AlertDescription>
               </Alert>

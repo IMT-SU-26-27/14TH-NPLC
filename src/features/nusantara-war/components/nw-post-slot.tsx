@@ -14,7 +14,7 @@ export function NwPostSlot({ slot, outcome, disabled, onOutcome, onRelease }: Nw
   return (
     <Card size="sm">
       <CardHeader>
-        <CardTitle className="text-xl break-words">{slot.name}</CardTitle>
+        <CardTitle className="text-xl wrap-anywhere">{slot.name}</CardTitle>
         <CardDescription className="font-mono">{slot.code}</CardDescription>
         <CardAction>
           <Button variant="ghost" size="sm" disabled={disabled} onClick={onRelease}>

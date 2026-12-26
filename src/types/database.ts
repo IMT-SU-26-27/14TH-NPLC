@@ -2905,6 +2905,8 @@ export type Database = {
       }
       nw_item_trade: {
         Args: {
+          p_expected_price?: number
+          p_expected_sell_pct?: number
           p_item_id: number
           p_key: string
           p_qty: number
@@ -2915,7 +2917,7 @@ export type Database = {
       nw_monitor: { Args: never; Returns: Json }
       nw_my_team: { Args: never; Returns: Json }
       nw_news_buy: {
-        Args: { p_key: string; p_registration_id: string }
+        Args: { p_expected_price?: number; p_key: string; p_registration_id: string }
         Returns: Json
       }
       nw_pause_round: { Args: never; Returns: Json }
@@ -2941,11 +2943,22 @@ export type Database = {
       }
       nw_pos_state: { Args: { p_post_id: string }; Returns: Json }
       nw_region_buy: {
-        Args: { p_key: string; p_region_id: number; p_registration_id: string }
+        Args: {
+          p_expected_value?: number
+          p_key: string
+          p_region_id: number
+          p_registration_id: string
+        }
         Returns: Json
       }
       nw_region_sell: {
-        Args: { p_key: string; p_region_id: number; p_registration_id: string }
+        Args: {
+          p_expected_sell_pct?: number
+          p_expected_value?: number
+          p_key: string
+          p_region_id: number
+          p_registration_id: string
+        }
         Returns: Json
       }
       nw_reset_game: { Args: { p_confirm: string }; Returns: Json }
@@ -2971,6 +2984,7 @@ export type Database = {
           p_announce: boolean
           p_announcement: string
           p_duration_sec?: number
+          p_key?: string
           p_payload: Json
           p_round: number
           p_start_sec: number
@@ -3001,7 +3015,7 @@ export type Database = {
       nw_status: { Args: never; Returns: Json }
       nw_stop_event: { Args: { p_event_id: number }; Returns: Json }
       nw_update_round: {
-        Args: { p_duration_min: number; p_multiplier: number; p_number: number }
+        Args: { p_duration_min?: number; p_multiplier?: number; p_number: number }
         Returns: Json
       }
       nw_world: { Args: never; Returns: Json }

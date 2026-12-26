@@ -13,7 +13,7 @@ const IDLE = { status: "pending", duration_sec: 0, clock_offset_sec: 0, clock_an
 // Round, status and time left, for every screen of the game.
 export function NwClock({ clock, size = "default" }: NwClockProps) {
   const { t } = useI18n();
-  const left = useNwRoundClock(clock.round === null ? IDLE : clockRound(clock));
+  const left = useNwRoundClock(clock.round === null ? IDLE : clockRound(clock), clock.server_now);
   const big = size === "lg";
 
   return (

@@ -59,6 +59,7 @@ export async function HeaderActions({ lang, sections }: HeaderActionsProps) {
       <div className="flex items-center gap-1">
         <LanguageSwitcher />
         <Link
+          prefetch={false}
           href={localePath(lang, user.role === "lo" ? "/lo" : "/dashboard")}
           className={buttonVariants({ variant: "ghost", size: "sm", className: "max-sm:hidden" })}
         >

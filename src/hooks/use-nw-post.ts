@@ -1,8 +1,9 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { claimNwTeam, loadNwPost, releaseNwTeam, saveNwPost } from "@/lib/actions/nusantara-war";
-import { feedbackError, feedbackRead, feedbackSaved } from "@/lib/rally/feedback";
+import { isUnsettled } from "@/lib/form";
+import { feedbackError, feedbackRead, feedbackSaved, sayWhenSlow } from "@/lib/rally/feedback";
 import { useI18n } from "@/hooks/use-i18n";
 import type { ActionResult } from "@/types";
 import type { NwOutcomes, NwPosOutcome, NwPosSaved, NwPosState } from "@/types/nusantara-war";
@@ -18,7 +19,8 @@ export function useNwPost(initial: NwPosState) {
   const [saved, setSaved] = useState<NwPosSaved[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // Kept until an answer arrives, so saving again after a lost connection cannot pay twice.
+  // Kept until a clear answer arrives, so saving again after a lost connection cannot pay twice. Until then the
+  // slots also stay as they were sent: emptied by a reload, the LO would scan the same teams again and pay them twice.
   const key = useRef<string | null>(null);
   const postId = initial.post.id;
 
@@ -29,14 +31,13 @@ export function useNwPost(initial: NwPosState) {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await action();
-        key.current = null;
+        const result = await sayWhenSlow(t("rally.lo.noAnswer"), action());
+        if (result.ok || !isUnsettled(result.message)) key.current = null;
         if (result.ok) onOk(result.data);
         else {
           feedbackError();
           setError(t(result.message, result.params));
-          const now = await loadNwPost(postId);
-          if (now) setState(now);
+          show(await loadNwPost(postId));
         }
       } catch {
         feedbackError();
@@ -46,8 +47,28 @@ export function useNwPost(initial: NwPosState) {
   }
 
   const show = (next: NwPosState | null) => {
-    if (next) setState(next);
+    const unanswered = key.current !== null;
+    if (next) setState((now) => (unanswered ? { ...next, slots: now.slots } : next));
   };
+
+  // Until the last save has a clear answer, only saving again is safe: a team scanned or taken out now could be paid twice.
+  const saveFirst = () => {
+    if (key.current) setError(t("nw.post.saveFirst"));
+    return key.current !== null;
+  };
+
+  // Next.js keeps this page in memory after the LO leaves it: back on it, the slots are read again and nothing is chosen.
+  const left = useRef(false);
+  useEffect(() => {
+    if (left.current) void loadNwPost(postId).then(show, () => {});
+    return () => {
+      left.current = true;
+      key.current = null;
+      setChosen({});
+      setSaved(null);
+      setError(null);
+    };
+  }, [postId]);
 
   return {
     state,
@@ -56,15 +77,33 @@ export function useNwPost(initial: NwPosState) {
     error,
     pending,
     claim(code: string) {
-      if (pending) return;
+      if (pending || saveFirst()) return;
       feedbackRead();
-      run(() => claimNwTeam(postId, code), show);
+      run(
+        () => claimNwTeam(postId, code),
+        (next) => {
+          show(next);
+          const same = next?.slots.length === state.slots.length && next.slots.every((s) => state.slots.some((x) => x.registration_id === s.registration_id));
+          if (same) setError(t("nw.post.alreadyHere"));
+        },
+      );
     },
-    release: (registrationId: string) => run(() => releaseNwTeam(postId, registrationId), show),
-    // With two teams, choosing one fills in the other when it is still empty.
+    release(registrationId: string) {
+      if (saveFirst()) return;
+      run(
+        () => releaseNwTeam(postId, registrationId),
+        (next) => {
+          setChosen(Object.fromEntries(Object.entries(outcomes).filter(([id]) => id !== registrationId)));
+          show(next);
+        },
+      );
+    },
+    // With two teams, choosing one fills in the other when it is still empty or was filled in this way.
     choose(registrationId: string, outcome: NwPosOutcome) {
       const other = state.slots.find((s) => s.registration_id !== registrationId)?.registration_id;
-      setChosen({ ...outcomes, [registrationId]: outcome, ...(other && !outcomes[other] ? { [other]: OPPOSITE[outcome] } : {}) });
+      const previous = outcomes[registrationId];
+      const fill = other && (!outcomes[other] || (previous && outcomes[other] === OPPOSITE[previous]));
+      setChosen({ ...outcomes, [registrationId]: outcome, ...(fill ? { [other]: OPPOSITE[outcome] } : {}) });
     },
     save() {
       const requestKey = (key.current ??= crypto.randomUUID());

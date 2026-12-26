@@ -68,7 +68,7 @@ Catatan: QR tim di dasbor hanya tampil saat sesi Rally lama dibuka ([session-vis
 - [x] Migration ke DEV (25 Desember 2026)
 - [x] Uji beban 50 tim × 3 HP, 25 booth, dan 2 layar besar di laptop: tanpa error (`pnpm load:nw`)
 - [ ] Uji beban yang sama di server yang dipakai saat lomba
-- [ ] Coba satu ronde penuh di nplc14
+- [x] Coba satu permainan penuh (4 ronde) di nplc14, 25 Desember 2026
 - [ ] Screenshot tiap layar di PR #155
 - [ ] Satu device per tim untuk halaman Rally. Untuk CP sudah ada, lihat 3.2
 - [ ] Scan QR di iPhone Safari dan di ruangan redup

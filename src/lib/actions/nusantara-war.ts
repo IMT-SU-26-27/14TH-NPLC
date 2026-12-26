@@ -85,15 +85,21 @@ async function runDeal(deal: NwDeal, key: string, team: string) {
   const who = { p_key: key, p_registration_id: team };
   switch (deal.type) {
     case "region_buy":
-      return supabase.rpc("nw_region_buy", { ...who, p_region_id: deal.regionId });
+      return supabase.rpc("nw_region_buy", { ...who, p_region_id: deal.regionId, p_expected_value: deal.price });
     case "region_sell":
-      return supabase.rpc("nw_region_sell", { ...who, p_region_id: deal.regionId });
+      return supabase.rpc("nw_region_sell", { ...who, p_region_id: deal.regionId, p_expected_value: deal.price, p_expected_sell_pct: deal.sellPct });
     case "item_trade":
-      return supabase.rpc("nw_item_trade", { ...who, p_item_id: deal.itemId, p_qty: deal.qty });
+      return supabase.rpc("nw_item_trade", {
+        ...who,
+        p_item_id: deal.itemId,
+        p_qty: deal.qty,
+        p_expected_price: deal.price,
+        p_expected_sell_pct: deal.sellPct,
+      });
     case "asset_trade":
       return supabase.rpc("nw_asset_trade", { ...who, p_asset_id: deal.assetId, p_units: deal.units, p_expected_price: deal.price });
     case "news_buy":
-      return supabase.rpc("nw_news_buy", who);
+      return supabase.rpc("nw_news_buy", { ...who, p_expected_price: deal.price });
     case "attack_team":
       return supabase.rpc("nw_attack_team", { ...who, p_target_id: deal.targetId, p_items: deal.items });
     case "attack_region":
@@ -123,8 +129,11 @@ export async function dealNwBooth(input: z.input<typeof nwDealRequestSchema>): P
   if (error) return nwFailure(error);
 
   const result = data as Record<string, unknown>;
+  const view = await openNwBooth(booth, code).catch(() => null);
+  const after = view?.ok ? view.data : null;
+  // This key's deal went through before and only its answer was lost: nothing was bought or used now.
+  if (result.replayed) return { ok: true, data: after, message: "nw.errors.already_sent" };
   // The shield's amount is points, not money.
   const params = nwParams(deal.type === "shield" ? { points: result.amount } : result);
-  const view = await openNwBooth(booth, code).catch(() => null);
-  return { ok: true, data: view?.ok ? view.data : null, message: `nw.deal.done.${doneKey(deal, result)}`, params };
+  return { ok: true, data: after, message: `nw.deal.done.${doneKey(deal, result)}`, params };
 }

@@ -157,6 +157,7 @@ export type QrisUploaderProps = {
 export type AdminDeleteButtonProps = {
   id: string;
   label: string;
+  name?: string;
   target: "registration" | "competition" | "rallyPost" | "loAccount";
 };
 

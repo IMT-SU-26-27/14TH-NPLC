@@ -24,7 +24,7 @@ export async function NwPostSection({ params }: NwPostPageProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <Link href={localePath(lang, "/lo")} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
+        <Link prefetch={false} href={localePath(lang, "/lo")} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
           <ArrowLeftIcon />
           {t("nw.lo.all")}
         </Link>
