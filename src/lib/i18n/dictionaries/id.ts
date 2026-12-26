@@ -637,7 +637,7 @@ export const id = {
     disqualifiedTitle: "Tim kamu didiskualifikasi",
     disqualifiedContact: "Hubungi contact person lomba jika ada pertanyaan.",
     nextLabel: "Selanjutnya",
-    nextCpHint: "Penyisihan online lewat website ini. Halaman kontes dibuka saat hari-H.",
+    nextCpHint: "Penyisihan online lewat website ini. Buka ruang tunggu sebelum lomba: halamannya masuk ke kontes sendiri saat panitia menekan Mulai.",
     nextCpLive: "Kontes sudah dibuka. Masuk lewat tombol Ke kontes.",
     nextRallyHint: "Rally Games di Universitas Ciputra. QR tim muncul di sini saat hari-H, {date}.",
     nextRallyHintNoDate: "Rally Games di Universitas Ciputra. QR tim muncul di sini saat hari-H.",

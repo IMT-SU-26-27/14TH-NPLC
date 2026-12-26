@@ -9,16 +9,18 @@ import { formatDuration } from "@/lib/format";
 import { CP_FOCUS_WARNING_LIMIT } from "@/lib/validations/cp";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import type { ContestFocusMonitorProps } from "@/types/cp";
 
 const PROBLEM_PATH = /\/cp\/problems\/([0-9a-f-]{36})/;
 
 // Mounted once in the contest layout for participants. Active on every contest page except the waiting room and
 // the results page, so moving between problems and the leaderboard inside the site is never counted as leaving.
-export function ContestFocusMonitor() {
+// The server records only while the contest is live. `live` comes from the layout, which keeps its old value when the
+// participant moves between contest pages, so it only decides the banner on the leaderboard, never the recording.
+export function ContestFocusMonitor({ live }: ContestFocusMonitorProps) {
   const { t, lang } = useI18n();
   const pathname = usePathname();
-  const onResult = pathname.includes("/cp/result");
-  const enabled = /\/cp(\/|$)/.test(pathname) && !pathname.includes("/cp/waiting") && !onResult;
+  const enabled = /\/cp(\/|$)/.test(pathname) && !pathname.includes("/cp/waiting") && !pathname.includes("/cp/result");
   const problemId = PROBLEM_PATH.exec(pathname)?.[1] ?? null;
 
   const { fullscreen, enterFullscreen } = useFocusMonitor(enabled, problemId, (kind, ms, result) => {
@@ -34,14 +36,14 @@ export function ContestFocusMonitor() {
       });
       return;
     }
-    // Short stretches are recorded but are not warnings; leaving fullscreen briefly gets no toast at all.
-    if (kind === null || kind === "fullscreen_exit" || duration === null) return;
+    // Short stretches are recorded but are not warnings; leaving fullscreen briefly gets no toast at all, and neither
+    // does a stretch the server did not record (the contest is not live).
+    if (!result || kind === null || kind === "fullscreen_exit" || duration === null) return;
     toast.info(t("cp.focus.returnedTitle"), { description: t("cp.focus.returned", { duration }) });
   });
 
-  // Shown in the waiting room too, so teams can switch to fullscreen before the start; only recorded once live.
-  // The results page is not part of the contest, so it has no fullscreen reminder.
-  if (fullscreen || onResult) return null;
+  // Problems open only while live; the leaderboard also during a pause, when there is nothing to stay in fullscreen for.
+  if (fullscreen || !enabled || (!live && pathname.includes("/cp/leaderboard"))) return null;
 
   return (
     <Alert className="mx-auto mt-6 w-[calc(100%-2rem)] max-w-[70rem]">

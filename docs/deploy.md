@@ -143,7 +143,7 @@ Kalau domain berpindah lagi:
 
 Image yang sama bisa dijalankan sebagai situs khusus lomba CP untuk peserta: tanpa halaman Home, pendaftaran, dashboard, Rally, profil, maupun admin. Cukup set `SITE_MODE=contest` di env container itu.
 
-- `src/proxy.ts` hanya melayani `/cp/*`, `/login`, `/forgot-password`, `/reset-password`, dan `/auth/*`. URL lain diarahkan ke `/cp`. Tim yang belum terdaftar, atau lomba yang belum dimulai, diarahkan ke ruang tunggu (`/cp/waiting`), bukan ke dashboard.
+- `src/proxy.ts` hanya melayani `/cp/*`, `/login`, `/forgot-password`, `/reset-password`, dan `/auth/*`. URL lain diarahkan ke `/cp`. Tim yang belum terdaftar diarahkan ke ruang tunggu (`/cp/waiting`), bukan ke dashboard. Selama lomba belum dimulai, kedua situs hanya membuka ruang tunggu.
 - Header hanya menampilkan logo, bahasa, dan menu akun (keluar saja). Footer (disembunyikan lewat CSS dari header, jadi layout dan footer situs utama tidak berubah) dan tautan daftar akun di halaman login disembunyikan.
 - Mode dibaca saat request, bukan saat build, jadi satu image melayani kedua situs. Database dan Judge0 sama, sehingga tidak ada yang perlu disinkronkan.
 - Admin tetap memakai situs utama, termasuk Admin → CP.

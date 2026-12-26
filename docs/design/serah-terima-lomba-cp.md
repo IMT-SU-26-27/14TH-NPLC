@@ -19,6 +19,7 @@ warna hanya dari token `globals.css`, teks hanya dari kamus `id` / `en`.
 > - Alur lomba, papan peringkat per soal, `/cp/result`, babak final, satu device per tim, dan catatan keluar halaman sudah jalan.
 > - ContestBar, VerdictBadge, ScoreDelta, sel soal, dan legenda sudah jadi komponen di `src/features/cp/components/`; pratinjaunya di `/admin/cp/components`. ScoreDelta belum dipasang di halaman lomba.
 > - ContestBar sudah dipakai di daftar soal dan papan peringkat (PR #188). Ruang kerja dan ruang tunggu masih memakai header situs.
+> - Ruang tunggu bisa dibuka sejak tim diterima, juga berhari-hari sebelum lomba, lewat tombol "Ruang tunggu" di dasbor. Sebelum Mulai, semua device tim boleh membukanya. Ajakan layar penuh dan peringatan keluar halaman hanya jalan saat lomba berlangsung. Setelah Mulai semua device pindah ke `/cp`, dan device pertama yang masuk memegang tim. Checklist perlu menyebut: saat Mulai, buka halaman ini hanya di device yang dipakai lomba. Dari ruang tunggu, pindah ke `/cp` selalu dengan muat ulang penuh (seperti `waiting-room.tsx`), bukan `<Link>`: `<Link>` memakai layout lama, tanpa kunci device.
 > - Layar besar menampilkan semua tim yang tidak didiskualifikasi. Kalau lebih dari 15 tim, halamannya berganti tiap 15 detik.
 > - ProblemSwitcher, LeaveNotice, dan ResultPanel versi desain belum dibuat.
 
@@ -167,7 +168,7 @@ Satu slot di kanan baris ProblemSwitcher (di HP, di atas konten), supaya editor 
 | Layar penuh (opsional, menunggu keputusan panitia) | Ajakan masuk layar penuh | Alert biasa |
 | Keluar layar penuh (opsional) | Peringatan keluar dari layar penuh | Alert, border warning |
 
-Di ruang tunggu, pemberitahuan yang sama tampil sebagai Alert biasa.
+Di ruang tunggu, pemberitahuan yang sama tampil sebagai Alert biasa. Ajakan masuk layar penuh tidak tampil di ruang tunggu: masuk ke soal memuat ulang halaman, jadi layar penuh ikut tertutup.
 
 ### ResultPanel
 Card dengan Tabs "Hasil" | "Riwayat submission {n}".

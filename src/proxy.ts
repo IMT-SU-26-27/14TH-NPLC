@@ -65,7 +65,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Where a signed-in user goes when a page is not for them. The contest site has no dashboard, so it uses the
-  // waiting room, which also explains a missing team or a contest that has not started; it must not redirect again.
+  // waiting room, which also explains a missing team; it must not redirect again.
   const home = (params?: Record<string, string>) =>
     !contestSite ? to("/dashboard", params) : path === "/cp/waiting" ? withLocale(response()) : to("/cp/waiting");
 
@@ -82,7 +82,7 @@ export async function proxy(request: NextRequest) {
     if (matches(path, ["/admin"]) && !isAdmin) return to("/dashboard");
 
     // /cp: accepted competitive programming teams only, and only while the admin has the contest live.
-    // Scheduled (not started yet): the contest pages stay closed and send participants back to the dashboard.
+    // Scheduled (not started yet): waiting room only, the other contest pages stay closed.
     // Paused: waiting room and leaderboard only, until the admin resumes.
     // Ended: waiting room only; the final standings are not shown to participants. Once the finalists of the
     // preliminary are announced, the results page takes its place.
@@ -132,7 +132,7 @@ export async function proxy(request: NextRequest) {
         if (announced && announced.length > 0) return to("/cp/result");
         if (!onWaiting) return to("/cp/waiting");
       }
-      if (status === "scheduled") return home();
+      if (status === "scheduled" && !onWaiting) return to("/cp/waiting");
     }
 
     // /rally (the participant leaderboard): closed until the admin starts the Rally session. LOs never get here

@@ -22,10 +22,6 @@ export function TeamCard({ team, userId, qrisUrl, lang, contestStatus, rallyStat
   // Members join and can be removed while the competition is open; payment is only re-sent after a rejection.
   const membershipOpen = isRegistrationOpen(team.competition);
   const needsPayment = team.status === "pending_payment" || team.status === "rejected";
-  const isCp = team.competition.type === "competitive_programming";
-  // Before the admin starts the contest the old contest pages are closed to participants (the proxy sends them
-  // back here), so there is no button until then.
-  const contestOpen = contestStatus !== null && contestStatus !== "scheduled";
   const { min_members: minMembers, max_members: maxMembers } = team.competition;
   const short = t(`landing.competitions.short.${team.competition.type}`);
   const belowMinimum = team.members.length < minMembers && team.status !== "accepted";
@@ -90,7 +86,7 @@ export function TeamCard({ team, userId, qrisUrl, lang, contestStatus, rallyStat
           lang={lang}
           event={nextEvent}
           mainEvent={mainEvent}
-          contestOpen={isCp && contestOpen}
+          contestStatus={contestStatus}
           rallyStatus={rallyStatus}
           waGroupAvailable={waGroup !== null}
         />

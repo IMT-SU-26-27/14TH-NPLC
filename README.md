@@ -4,7 +4,7 @@ Registration website and online competitive programming contest for the 14th Nat
 
 - Teams register for a competition and pay (QRIS or BCA transfer) in one step; teammates join with the team's 8-character code.
 - Participants follow their registration on a dashboard timeline. Admins review payments, accept or reject teams, and manage competitions and homepage content.
-- Accepted competitive programming teams compete on `/cp`: a waiting room that opens when the admin starts the contest, problems judged by Judge0, a live leaderboard, and a final round for the teams an admin picks.
+- Accepted competitive programming teams compete on `/cp`: a waiting room, open from the moment the team is accepted, that moves into the contest when the admin starts it, problems judged by Judge0, a live leaderboard, and a final round for the teams an admin picks.
 - Logic Rally Games: committee members with an LO (Liaison Officer) account scan a team's QR at their post on `/lo` and record the result; accepted teams follow the ranking on `/rally/leaderboard`.
 - Bilingual: Bahasa Indonesia (default, `/id/...`) and English (`/en/...`).
 
@@ -296,7 +296,7 @@ As an admin:
 1. **Admin → Competitions:** set each competition's team size, fee and registration window.
 2. **Admin → Registrations → Payment:** for each competition choose **QRIS** (upload the QRIS image) or **BCA transfer** (account number and holder name). Teams can't register until this is set.
 3. **Admin → Content:** write the About NPLC text and add the timeline dates (both languages).
-4. **Admin → CP contest:** add problems with test cases and a difficulty (easy / medium / hard), set the schedule and submission cooldown, and press **Start** when the contest begins. **Pause** hides the problems and sends teams back to the waiting room; **Resume** brings them back and moves the scheduled end back by the length of the pause.
+4. **Admin → CP contest:** add problems with test cases and a difficulty (easy / medium / hard), set the schedule and submission cooldown, and press **Start** when the contest begins. Until then teams can open only the waiting room, on any number of devices; the one-device rule and the leave-the-page warnings begin at Start. **Pause** hides the problems and sends teams back to the waiting room; **Resume** brings them back and moves the scheduled end back by the length of the pause.
 
 ---
 

@@ -33,7 +33,7 @@ export async function DashboardContent({ lang, searchParams }: DashboardContentP
   const today = todayInWib();
 
   const team = teams[0];
-  // An accepted CP team sees the contest button only once the contest has started.
+  // An accepted CP team gets the waiting room button before the start and the contest button after it.
   const cpTeam = teams.find((item) => item.status === "accepted" && item.competition.type === "competitive_programming");
   const contestStatus = cpTeam ? await getCpSessionStatus(cpTeam.competition.id) : null;
   // An accepted Rally team sees its QR and the leaderboard only once the admin has started the session.
