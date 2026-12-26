@@ -35,7 +35,8 @@ export function NwDealButton({ deal, label, description, disabled, onDeal, onDon
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
-            disabled={pending || !deal}
+            // !open: the button stays on screen while the dialog fades out, and a tap then would be a second deal.
+            disabled={pending || !deal || !open}
             onClick={() =>
               startTransition(async () => {
                 if (deal && (await onDeal(deal))) onDone?.();
