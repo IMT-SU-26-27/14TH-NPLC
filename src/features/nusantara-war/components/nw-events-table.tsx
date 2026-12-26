@@ -45,13 +45,15 @@ export function NwEventsTable({ events, options, lang }: NwEventsTableProps) {
             <TableBody>
               {events.map((event) => {
                 const error = nwEventError(event, t);
+                const time = event.round === null ? "–" : `${t("nw.admin.booths.round", { round: event.round })} · ${formatClock(event.start_sec ?? 0)}`;
+                const text = nwEventText(event, options, t);
+                // The list moves when an event is added: the dialog says which one was pressed.
+                const params = { what: `${time} · ${text}` };
                 return (
                   <TableRow key={event.id}>
-                    <TableCell className="tabular-nums">
-                      {event.round === null ? "–" : `${t("nw.admin.booths.round", { round: event.round })} · ${formatClock(event.start_sec ?? 0)}`}
-                    </TableCell>
+                    <TableCell className="tabular-nums">{time}</TableCell>
                     <TableCell className="min-w-56 whitespace-normal">
-                      <div className="font-medium">{nwEventText(event, options, t)}</div>
+                      <div className="font-medium">{text}</div>
                       {event.announce && <div className="text-muted-foreground text-sm">{event.announcement}</div>}
                     </TableCell>
                     <TableCell>
@@ -59,9 +61,9 @@ export function NwEventsTable({ events, options, lang }: NwEventsTableProps) {
                       {error && <div className="text-destructive mt-1 max-w-64 text-sm whitespace-normal">{error}</div>}
                     </TableCell>
                     <TableCell className="text-right">
-                      {event.status === "scheduled" && <NwConfirmButton texts="nw.admin.events.cancel" action={endNwEvent.bind(null, event.id, "cancel")} />}
+                      {event.status === "scheduled" && <NwConfirmButton texts="nw.admin.events.cancel" params={params} action={endNwEvent.bind(null, event.id, "cancel")} />}
                       {event.status === "running" && event.type === "investment" && (
-                        <NwConfirmButton texts="nw.admin.events.stop" action={endNwEvent.bind(null, event.id, "stop")} />
+                        <NwConfirmButton texts="nw.admin.events.stop" params={params} action={endNwEvent.bind(null, event.id, "stop")} />
                       )}
                     </TableCell>
                   </TableRow>

@@ -40,34 +40,39 @@ export function NwCorrectionsCard({ corrections, lang }: NwCorrectionsCardProps)
               </TableRow>
             </TableHeader>
             <TableBody>
-              {corrections.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="max-sm:whitespace-normal">
-                    <div className="font-mono font-medium">{row.code}</div>
-                    <div className="text-muted-foreground text-xs">
-                      {row.post} · {formatTimestamp(row.created_at, lang)}
-                    </div>
-                  </TableCell>
-                  <TableCell className="whitespace-normal">
-                    {/* Once applied, the result already holds the new outcome. */}
-                    {row.status === "applied" ? t(`nw.outcome.${row.outcome}`) : `${t(`nw.outcome.${row.from}`)} → ${t(`nw.outcome.${row.outcome}`)}`}
-                    <div className="text-muted-foreground text-xs sm:hidden">{row.reason}</div>
-                  </TableCell>
-                  <TableCell className="min-w-48 whitespace-normal max-sm:hidden">{row.reason}</TableCell>
-                  <TableCell>
-                    <div className="flex justify-end gap-2 max-sm:flex-col">
-                      {row.status === "pending" ? (
-                        <>
-                          <NwConfirmButton texts="nw.admin.corrections.apply" action={resolveNwCorrection.bind(null, row.id, true)} variant="default" />
-                          <NwConfirmButton texts="nw.admin.corrections.reject" action={resolveNwCorrection.bind(null, row.id, false)} />
-                        </>
-                      ) : (
-                        <Badge variant="secondary">{t(`nw.correction.${row.status}`)}</Badge>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {corrections.map((row) => {
+                const change = `${t(`nw.outcome.${row.from}`)} → ${t(`nw.outcome.${row.outcome}`)}`;
+                // The list moves when a request arrives: the dialog says which one was pressed.
+                const params = { what: `${row.code} · ${row.post}: ${change}` };
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell className="max-sm:whitespace-normal">
+                      <div className="font-mono font-medium">{row.code}</div>
+                      <div className="text-muted-foreground text-xs">
+                        {row.post} · {formatTimestamp(row.created_at, lang)}
+                      </div>
+                    </TableCell>
+                    <TableCell className="whitespace-normal">
+                      {/* Once applied, the result already holds the new outcome. */}
+                      {row.status === "applied" ? t(`nw.outcome.${row.outcome}`) : change}
+                      <div className="text-muted-foreground text-xs sm:hidden">{row.reason}</div>
+                    </TableCell>
+                    <TableCell className="min-w-48 whitespace-normal max-sm:hidden">{row.reason}</TableCell>
+                    <TableCell>
+                      <div className="flex justify-end gap-2 max-sm:flex-col">
+                        {row.status === "pending" ? (
+                          <>
+                            <NwConfirmButton texts="nw.admin.corrections.apply" params={params} action={resolveNwCorrection.bind(null, row.id, true)} variant="default" />
+                            <NwConfirmButton texts="nw.admin.corrections.reject" params={params} action={resolveNwCorrection.bind(null, row.id, false)} />
+                          </>
+                        ) : (
+                          <Badge variant="secondary">{t(`nw.correction.${row.status}`)}</Badge>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}

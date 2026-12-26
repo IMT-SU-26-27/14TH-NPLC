@@ -2211,12 +2211,12 @@ export const en: Dictionary = {
         },
         cancel: {
           label: "Cancel event",
-          confirm: "This event will not run.",
+          confirm: "{what}. This event will not run.",
           done: "Event cancelled",
         },
         stop: {
           label: "Stop event",
-          confirm: "This event stops moving the price. What already changed stays.",
+          confirm: "{what}. This event stops moving the price. What already changed stays.",
           done: "Event stopped",
         },
       },
@@ -2271,12 +2271,12 @@ export const en: Dictionary = {
         open: "Open the corrections page",
         apply: {
           label: "Apply",
-          confirm: "The post result changes and the difference in reward goes to the team's money.",
+          confirm: "{what}. The post result changes and the difference in reward goes to the team's money.",
           done: "Correction applied",
         },
         reject: {
           label: "Reject",
-          confirm: "The post result stays as it is.",
+          confirm: "{what}. The post result stays as it is.",
           done: "Correction rejected",
         },
       },

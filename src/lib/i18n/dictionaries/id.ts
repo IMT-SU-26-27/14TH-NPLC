@@ -2213,12 +2213,12 @@ export const id = {
         },
         cancel: {
           label: "Batalkan event",
-          confirm: "Event ini tidak akan berjalan.",
+          confirm: "{what}. Event ini tidak akan berjalan.",
           done: "Event dibatalkan",
         },
         stop: {
           label: "Hentikan event",
-          confirm: "Harga berhenti ditarik oleh event ini. Perubahan yang sudah terjadi tetap.",
+          confirm: "{what}. Harga berhenti ditarik oleh event ini. Perubahan yang sudah terjadi tetap.",
           done: "Event dihentikan",
         },
       },
@@ -2273,12 +2273,12 @@ export const id = {
         open: "Buka halaman koreksi",
         apply: {
           label: "Terapkan",
-          confirm: "Hasil pos diganti dan selisih hadiahnya masuk ke uang tim.",
+          confirm: "{what}. Hasil pos diganti dan selisih hadiahnya masuk ke uang tim.",
           done: "Koreksi diterapkan",
         },
         reject: {
           label: "Tolak",
-          confirm: "Hasil pos tetap seperti semula.",
+          confirm: "{what}. Hasil pos tetap seperti semula.",
           done: "Koreksi ditolak",
         },
       },
