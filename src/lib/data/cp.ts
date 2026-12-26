@@ -35,11 +35,11 @@ export async function getCpSessionStatus(competitionId: string): Promise<CpSessi
   return data?.status ?? null;
 }
 
-// The CP competition of the participant's accepted team, whatever the contest state; null without one.
-export async function getOwnCpCompetitionId(): Promise<string | null> {
+// The CP competition of the participant's accepted team and its contest state; null without one.
+export async function getOwnCpAccess() {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("cp_access").throwOnError();
-  return data?.[0]?.competition_id ?? null;
+  return data?.[0] ?? null;
 }
 
 // The CP competition the signed-in user plays in (participants), or the first CP competition (admins).

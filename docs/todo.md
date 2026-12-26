@@ -107,6 +107,7 @@ Target: stress test 6 Januari 2027, penyisihan 18 Januari 2027, final 29 Januari
 
 - [x] Mulai, jeda, lanjut, akhiri, durasi, jam server: [contest-control.tsx](../src/features/cp/components/contest-control.tsx)
 - [x] Leaderboard ditutup dan di-blur 15 menit terakhir, skor asli tidak dikirim ke peserta
+- [x] Ruang tunggu bisa dibuka peserta sebelum lomba mulai, lewat tombol di dasbor. Satu device per tim dan catatan keluar halaman baru berlaku setelah Mulai: [contest-access-gate.tsx](../src/features/cp/components/contest-access-gate.tsx)
 - [x] Babak final: pilih finalis, umumkan, mulai final: [final-round-card.tsx](../src/features/cp/components/final-round-card.tsx)
 - [x] Satu device per tim, dengan izin pindah dan reset oleh admin: [use-team-device.ts](../src/hooks/use-team-device.ts)
 - [x] Satu tab per browser: [use-single-tab.ts](../src/hooks/use-single-tab.ts)
@@ -126,7 +127,7 @@ Spesifikasinya di [serah-terima-lomba-cp.md](design/serah-terima-lomba-cp.md).
 - [ ] Layar 2 panel hasil. Sudah berfungsi, desain v89 belum
 - [ ] Layar 4 ruang tunggu. Sudah berfungsi, desain v89 belum: bar lomba, info sesi, checklist
 - [ ] Layar 6 hasil penyisihan. Sudah berfungsi, desain v89 belum: undangan final dan ringkasan tim
-- [ ] Bug banner fullscreen: [contest-focus-monitor.tsx](../src/features/cp/components/contest-focus-monitor.tsx)
+- [x] Bug banner fullscreen tampil di ruang tunggu dan saat lomba tidak berlangsung: [contest-focus-monitor.tsx](../src/features/cp/components/contest-focus-monitor.tsx)
 - [ ] Layar besar dicoba dengan submission sungguhan di DEV
 
 ### 3.4 Sebelum lomba
