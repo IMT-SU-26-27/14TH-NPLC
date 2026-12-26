@@ -2,12 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { lookupRallyTeam, recordRallyResult, undoRallyResult } from "@/lib/actions/rally";
-import { feedbackError, feedbackRead, feedbackSaved, feedbackUndone } from "@/lib/rally/feedback";
+import { useI18n } from "@/hooks/use-i18n";
+import { feedbackError, feedbackRead, feedbackSaved, feedbackUndone, sayWhenSlow } from "@/lib/rally/feedback";
 import type { RallyOutcome, RallyStationView } from "@/types/rally";
 
 // The LO's flow at one post: scan, confirm the team, record, then undo or move to the next team.
 // The request id stays the same for one team, so retrying after a dropped connection can't record twice.
 export function useRallyStation(postId: string) {
+  const { t } = useI18n();
   const [view, setView] = useState<RallyStationView>({ step: "scan" });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -36,7 +38,7 @@ export function useRallyStation(postId: string) {
     setView({ step: "looking" });
     startTransition(async () => {
       try {
-        const found = await lookupRallyTeam({ postId, code });
+        const found = await sayWhenSlow(t("rally.lo.noAnswer"), lookupRallyTeam({ postId, code }));
         if (found.ok) setView({ step: "team", team: found.data, requestId: crypto.randomUUID(), saving: null });
         else {
           fail(found.message);
@@ -56,7 +58,10 @@ export function useRallyStation(postId: string) {
     setView({ ...current, saving: outcome });
     startTransition(async () => {
       try {
-        const saved = await recordRallyResult({ postId, registrationId: current.team.registration_id, outcome, clientRequestId: current.requestId });
+        const saved = await sayWhenSlow(
+          t("rally.lo.noAnswer"),
+          recordRallyResult({ postId, registrationId: current.team.registration_id, outcome, clientRequestId: current.requestId }),
+        );
         if (saved.ok) {
           feedbackSaved();
           setView({ step: "saved", team: current.team, result: saved.data, undoing: false });
@@ -78,7 +83,7 @@ export function useRallyStation(postId: string) {
     setView({ ...current, undoing: true });
     startTransition(async () => {
       try {
-        const undone = await undoRallyResult(current.result.result_id);
+        const undone = await sayWhenSlow(t("rally.lo.noAnswer"), undoRallyResult(current.result.result_id));
         if (undone.ok) {
           feedbackUndone();
           // Back to the same team with a new request id, so the LO can press the right button.
@@ -100,7 +105,7 @@ export function useRallyStation(postId: string) {
     setError(null);
     startTransition(async () => {
       try {
-        const undone = await undoRallyResult(resultId);
+        const undone = await sayWhenSlow(t("rally.lo.noAnswer"), undoRallyResult(resultId));
         if (undone.ok) {
           feedbackUndone();
           setView((now) =>

@@ -549,6 +549,7 @@ export const en: Dictionary = {
       manualHint: "If scanning fails, type the team code shown next to the QR.",
       find: "Find",
       connectionError: "Connection problem. The result may not be saved, so try again.",
+      noAnswer: "The server has not answered. Load this page again, then check what was saved before you send it again.",
       confirmTeam: "Check this is the team",
       alreadyTitle: "This team already has a result at this post",
       alreadyOwn: "You recorded it. A result isn't recorded twice.",

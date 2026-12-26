@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { claimNwTeam, loadNwPost, releaseNwTeam, saveNwPost } from "@/lib/actions/nusantara-war";
-import { feedbackError, feedbackRead, feedbackSaved } from "@/lib/rally/feedback";
+import { feedbackError, feedbackRead, feedbackSaved, sayWhenSlow } from "@/lib/rally/feedback";
 import { useI18n } from "@/hooks/use-i18n";
 import type { ActionResult } from "@/types";
 import type { NwOutcomes, NwPosOutcome, NwPosSaved, NwPosState } from "@/types/nusantara-war";
@@ -31,7 +31,7 @@ export function useNwPost(initial: NwPosState) {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await action();
+        const result = await sayWhenSlow(t("rally.lo.noAnswer"), action());
         if (result.ok || result.message !== "errors.generic") key.current = null;
         if (result.ok) onOk(result.data);
         else {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { dealNwBooth, openNwBooth } from "@/lib/actions/nusantara-war";
-import { feedbackError, feedbackRead, feedbackSaved } from "@/lib/rally/feedback";
+import { feedbackError, feedbackRead, feedbackSaved, sayWhenSlow } from "@/lib/rally/feedback";
 import { useI18n } from "@/hooks/use-i18n";
 import type { NwBooth, NwBoothView, NwCatalog, NwDeal } from "@/types/nusantara-war";
 
@@ -13,14 +13,15 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
   const [view, setView] = useState<NwBoothView>({ catalog: initial, team: null });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // A deal whose answer never arrived keeps its key: sent again, the database answers from the first time.
-  const unanswered = useRef<{ deal: string; key: string } | null>(null);
+  // Every deal of this team whose answer never arrived, with its key: sent again, also after other deals, the database
+  // answers from the first time.
+  const unanswered = useRef(new Map<string, string>());
   // Counts the teams: an answer for the one before must not bring it back on screen.
   const visit = useRef(0);
 
   const clear = () => {
     visit.current++;
-    unanswered.current = null;
+    unanswered.current.clear();
     setView((now) => ({ catalog: now.catalog, team: null }));
   };
   // Next.js keeps this page in memory after the LO leaves it. The next LO starts without a team.
@@ -43,7 +44,7 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
       feedbackRead();
       setError(null);
       startTransition(async () => {
-        const result = await load(code);
+        const result = await sayWhenSlow(t("rally.lo.noAnswer"), load(code));
         if (result.ok) return;
         feedbackError();
         setError(t(result.message, result.params));
@@ -57,12 +58,12 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
       // Without the prices and the items: a reload in between can change them on the screen, and it is still the same deal.
       // The database says so if the first one went through.
       const signature = JSON.stringify([team.registration_id, { ...deal, price: undefined, sellPct: undefined, items: undefined }]);
-      const key = unanswered.current?.deal === signature ? unanswered.current.key : crypto.randomUUID();
-      unanswered.current = { deal: signature, key };
+      const key = unanswered.current.get(signature) ?? crypto.randomUUID();
+      unanswered.current.set(signature, key);
       try {
-        const result = await dealNwBooth({ booth, key, registrationId: team.registration_id, code: team.code, deal });
+        const result = await sayWhenSlow(t("rally.lo.noAnswer"), dealNwBooth({ booth, key, registrationId: team.registration_id, code: team.code, deal }));
         // "errors.generic" also means that the site lost the database's answer.
-        if (result.ok || result.message !== "errors.generic") unanswered.current = null;
+        if (result.ok || result.message !== "errors.generic") unanswered.current.delete(signature);
         if (result.ok) {
           feedbackSaved();
           toast.success(t(result.message ?? "", result.params));
@@ -90,6 +91,10 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
         feedbackError();
         toast.error(t(result.message, result.params));
       }),
-    reload: () => void load(view.team?.code ?? null),
+    // A team that was just disqualified has no answer any more: the prices and the clock still need theirs.
+    async reload() {
+      const result = await load(view.team?.code ?? null);
+      if (!result.ok && view.team) await load(null);
+    },
   };
 }

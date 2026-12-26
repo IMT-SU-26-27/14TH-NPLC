@@ -550,6 +550,7 @@ export const id = {
       manualHint: "Kalau scan gagal, ketik kode tim yang tertulis di dekat QR.",
       find: "Cari",
       connectionError: "Koneksi bermasalah. Hasil belum tentu tersimpan, coba lagi.",
+      noAnswer: "Server belum menjawab. Muat ulang halaman ini, lalu cek apa yang sudah tersimpan sebelum mengirim lagi.",
       confirmTeam: "Pastikan ini timnya",
       alreadyTitle: "Tim ini sudah punya hasil di pos ini",
       alreadyOwn: "Kamu yang mencatatnya. Hasil tidak dicatat dua kali.",
