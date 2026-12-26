@@ -34,68 +34,71 @@ export function NwSettingsForm({ settings }: NwSettingsFormProps) {
       {/* A field's key loads a value saved by another admin into that field only; the rest keeps what was typed. */}
       <form action={action} onReset={keepInputOnError(state)}>
         <CardContent>
-          <FieldGroup>
-            {(Object.keys(NW_NUMBER_SETTINGS) as NwSettingGroup[]).map((group) => (
-              <FieldSet key={group}>
-                <FieldLegend>{t(`nw.admin.settings.group.${group}`)}</FieldLegend>
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {NW_NUMBER_SETTINGS[group].map((f) => (
-                    <Field key={f.key} data-invalid={!!errors[f.key]}>
-                      <FieldLabel htmlFor={`nw-${f.key}`}>{t(`nw.admin.settings.field.${f.key}`)}</FieldLabel>
-                      <Input
-                        key={settings[f.key]}
-                        id={`nw-${f.key}`}
-                        name={f.key}
-                        type="number"
-                        min={f.min}
-                        max={f.max}
-                        step={f.step}
-                        defaultValue={settings[f.key]}
-                        aria-invalid={!!errors[f.key]}
-                        className="tabular-nums"
-                        required
-                      />
-                      <FieldError errors={fieldErrors(errors[f.key])} />
-                    </Field>
-                  ))}
-                  {group === "game" && (
-                    <Field>
-                      <FieldLabel>{t("nw.admin.settings.field.leaderboard_metric")}</FieldLabel>
-                      <Select key={settings.leaderboard_metric} name="leaderboard_metric" items={metrics} defaultValue={settings.leaderboard_metric}>
-                        <SelectTrigger className="w-full" aria-label={t("nw.admin.settings.field.leaderboard_metric")}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {metrics.map((item) => (
-                            <SelectItem key={item.value} value={item.value}>
-                              {item.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                  )}
-                </div>
-              </FieldSet>
-            ))}
-            <FieldSet>
-              <FieldLegend>{t("nw.admin.settings.group.switches")}</FieldLegend>
-              {NW_FLAG_SETTINGS.map((key) => (
-                <Field key={key} orientation="horizontal">
-                  <Switch key={String(settings[key])} id={`nw-${key}`} name={key} defaultChecked={settings[key]} />
-                  <FieldContent>
-                    <FieldLabel htmlFor={`nw-${key}`}>{t(`nw.admin.settings.field.${key}`)}</FieldLabel>
-                    <FieldDescription>{t(`nw.admin.settings.hint.${key}`)}</FieldDescription>
-                  </FieldContent>
-                </Field>
+          {/* A number typed during the save would vanish, and a switch would show the opposite of what is sent. */}
+          <FieldSet disabled={pending}>
+            <FieldGroup>
+              {(Object.keys(NW_NUMBER_SETTINGS) as NwSettingGroup[]).map((group) => (
+                <FieldSet key={group}>
+                  <FieldLegend>{t(`nw.admin.settings.group.${group}`)}</FieldLegend>
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {NW_NUMBER_SETTINGS[group].map((f) => (
+                      <Field key={f.key} data-invalid={!!errors[f.key]}>
+                        <FieldLabel htmlFor={`nw-${f.key}`}>{t(`nw.admin.settings.field.${f.key}`)}</FieldLabel>
+                        <Input
+                          key={settings[f.key]}
+                          id={`nw-${f.key}`}
+                          name={f.key}
+                          type="number"
+                          min={f.min}
+                          max={f.max}
+                          step={f.step}
+                          defaultValue={settings[f.key]}
+                          aria-invalid={!!errors[f.key]}
+                          className="tabular-nums"
+                          required
+                        />
+                        <FieldError errors={fieldErrors(errors[f.key])} />
+                      </Field>
+                    ))}
+                    {group === "game" && (
+                      <Field>
+                        <FieldLabel>{t("nw.admin.settings.field.leaderboard_metric")}</FieldLabel>
+                        <Select key={settings.leaderboard_metric} name="leaderboard_metric" items={metrics} defaultValue={settings.leaderboard_metric}>
+                          <SelectTrigger className="w-full" aria-label={t("nw.admin.settings.field.leaderboard_metric")}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {metrics.map((item) => (
+                              <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                    )}
+                  </div>
+                </FieldSet>
               ))}
-            </FieldSet>
-            {state.status === "error" && state.message && (
-              <Alert variant="destructive">
-                <AlertDescription>{t(state.message, state.params)}</AlertDescription>
-              </Alert>
-            )}
-          </FieldGroup>
+              <FieldSet>
+                <FieldLegend>{t("nw.admin.settings.group.switches")}</FieldLegend>
+                {NW_FLAG_SETTINGS.map((key) => (
+                  <Field key={key} orientation="horizontal">
+                    <Switch key={String(settings[key])} id={`nw-${key}`} name={key} disabled={pending} defaultChecked={settings[key]} />
+                    <FieldContent>
+                      <FieldLabel htmlFor={`nw-${key}`}>{t(`nw.admin.settings.field.${key}`)}</FieldLabel>
+                      <FieldDescription>{t(`nw.admin.settings.hint.${key}`)}</FieldDescription>
+                    </FieldContent>
+                  </Field>
+                ))}
+              </FieldSet>
+              {state.status === "error" && state.message && (
+                <Alert variant="destructive">
+                  <AlertDescription>{t(state.message, state.params)}</AlertDescription>
+                </Alert>
+              )}
+            </FieldGroup>
+          </FieldSet>
         </CardContent>
         <CardFooter className="mt-6 justify-end">
           <Button type="submit" disabled={pending}>
