@@ -356,6 +356,9 @@ export type ProblemWorkspaceProps = {
   letter: string | null;
   // Whose code drafts to open: teams may share a computer.
   team: string;
+  // Above the panels from 1024px; on phones the tabs come between the two.
+  switcher: ReactNode;
+  warnings: ReactNode;
   statement: ReactNode;
   recent: RecentSubmission[];
   cooldownSeconds: number;
@@ -418,11 +421,13 @@ export type CodeEditorPanelProps = {
   onToggleEnlarged?: () => void;
 };
 
+export type JudgeButtonsProps = Pick<CodeEditorPanelProps, "pending" | "cooldownLeft" | "onRun" | "onSubmit">;
+
 export type ResetCodeButtonProps = {
   letter: string | null;
   language: CpLanguage;
-  // Icon only sooner, to leave room for the cooldown.
-  compact: boolean;
+  className?: string;
+  labelClassName?: string;
   onReset: () => void;
 };
 

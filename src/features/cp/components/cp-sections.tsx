@@ -175,15 +175,13 @@ export async function ContestProblem({ params }: CpProblemPageProps) {
   return (
     <ContestShell lang={lang} context={context} view="problem">
       {user.role !== "admin" && <ContestLiveGuard competitionId={context.competitionId} updatedAt={session.status === "live" ? session.updated_at : undefined} refreshAt={session.leaderboard_frozen_at ? null : context.autoFreezeAt} />}
-      <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-2">
-        <ProblemSwitcher problems={problems} currentId={problem.id} lang={lang} />
-        <WarningCount count={warnings} />
-      </div>
       <ProblemWorkspace
         key={problem.id}
         problemId={problem.id}
         letter={letter}
         team={registrationId ?? user.id}
+        switcher={<ProblemSwitcher problems={problems} currentId={problem.id} lang={lang} />}
+        warnings={<WarningCount count={warnings} />}
         statement={<ProblemStatement problem={problem} lang={lang} letter={letter} progress={registrationId ? problems[index] : null} />}
         recent={recent}
         cooldownSeconds={session.submission_cooldown_seconds}

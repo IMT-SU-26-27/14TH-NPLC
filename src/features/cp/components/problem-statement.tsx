@@ -26,7 +26,7 @@ export function ProblemStatement({ problem, lang, letter, progress }: ProblemSta
 
   return (
     <Card className="h-full gap-0 py-0">
-      <CardHeader className="gap-1.5 border-b px-5 py-4">
+      <CardHeader className="gap-1.5 px-4 pt-4 pb-0 lg:border-b lg:px-5 lg:pb-4">
         <div className="flex items-start justify-between gap-3">
           <h1 className="font-heading min-w-0 text-xl leading-tight font-semibold tracking-tight text-balance">
             <span className="text-muted-foreground">{letter ?? `${t("cp.level", { level: problem.level })} ·`}</span> {problemTitle(problem, lang)}
@@ -55,13 +55,15 @@ export function ProblemStatement({ problem, lang, letter, progress }: ProblemSta
               </span>
             ))
           )}
-          {` · ${t("cp.contest.problem.points")} `}
-          <span className={mono}>{problem.points}</span>
-          {` · ${t("cp.contest.problem.partial")}`}
+          <span className="max-lg:hidden">
+            {` · ${t("cp.contest.problem.points")} `}
+            <span className={mono}>{problem.points}</span>
+            {` · ${t("cp.contest.problem.partial")}`}
+          </span>
         </p>
         {progress && <ProblemProgress progress={progress} />}
       </CardHeader>
-      <CardContent className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-4 [&_:not(pre)>code]:bg-transparent [&_:not(pre)>code]:p-0 [&_ul]:list-['–_'] [&_ul]:pl-3.5">
+      <CardContent className="min-h-0 flex-1 space-y-5 overflow-y-auto px-4 py-4 lg:px-5 [&_:not(pre)>code]:bg-transparent [&_:not(pre)>code]:p-0 [&_ul]:list-['–_'] [&_ul]:pl-3.5">
         <Markdown>{text.statement}</Markdown>
         {[
           { title: t("cp.contest.problem.inputFormat"), body: text.inputFormat },

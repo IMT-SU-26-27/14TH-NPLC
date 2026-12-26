@@ -12,7 +12,7 @@ export function ProblemSwitcher({ problems, currentId, lang }: ProblemSwitcherPr
   const t = getT(lang);
   return (
     <nav aria-label={t("cp.contest.switcher.label")} className="flex min-w-0 items-center gap-3">
-      <span className="text-muted-foreground shrink-0 text-sm max-md:sr-only">{t("cp.contest.switcher.heading")}</span>
+      <span className="text-muted-foreground shrink-0 text-sm max-lg:sr-only">{t("cp.contest.switcher.heading")}</span>
       <ul className="-m-1 flex gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]">
         {problems.map((problem, index) => {
           const letter = problemLetter(index);
@@ -30,8 +30,8 @@ export function ProblemSwitcher({ problems, currentId, lang }: ProblemSwitcherPr
                 aria-current={current ? "page" : undefined}
                 className={cn(
                   buttonVariants({ variant: "outline" }),
-                  "bg-card min-w-11 gap-1 font-mono font-semibold max-md:h-11",
-                  current && "border-primary bg-accent text-accent-foreground",
+                  "bg-card min-w-11 gap-1 font-mono font-semibold max-lg:h-11 max-lg:px-2",
+                  current && "border-primary text-primary hover:text-primary",
                 )}
               >
                 {letter}

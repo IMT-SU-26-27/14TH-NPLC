@@ -10,8 +10,8 @@ import type { TestResultsTableProps } from "@/types/cp";
 
 export function TestResultsTable({ tests }: TestResultsTableProps) {
   const { t, lang } = useI18n();
-  const head = "text-muted-foreground h-7 px-3 text-xs";
-  const cell = "px-3 py-0.5 text-xs";
+  const head = "text-muted-foreground h-7 px-3 text-xs max-md:h-auto max-md:px-2 max-md:py-1 max-md:whitespace-normal";
+  const cell = "px-3 py-0.5 text-xs max-md:px-2";
   const number = cn(cell, "text-right font-mono tabular-nums");
   return (
     <div className="overflow-hidden rounded-lg border">
@@ -29,9 +29,9 @@ export function TestResultsTable({ tests }: TestResultsTableProps) {
             const passed = test.verdict === "accepted";
             const unknown = isJudgeFailure(test.verdict);
             return (
-              <TableRow key={test.testCaseId}>
+              <TableRow key={test.testCaseId} className={cn(!passed && !unknown && "bg-destructive/10 hover:bg-destructive/15")}>
                 <TableCell className={cn(cell, "text-muted-foreground")}>
-                  <span className="inline-block min-w-10 font-mono">#{test.ordinal}</span>
+                  <span className="inline-block min-w-10 font-mono max-md:min-w-8">#{test.ordinal}</span>
                   {t(test.isSample ? "cp.contest.panel.sample" : "cp.contest.panel.hidden")}
                 </TableCell>
                 <TableCell className={cn(cell, "font-medium whitespace-normal")}>
@@ -42,7 +42,12 @@ export function TestResultsTable({ tests }: TestResultsTableProps) {
                     )}
                   >
                     {passed ? <CheckIcon className="size-3.5" /> : unknown ? <InfoIcon className="size-3.5" /> : <XIcon className="size-3.5" />}
-                    {passed ? t("cp.contest.panel.testPassed") : t(`cp.verdict.${test.verdict}.title`)}
+                    {/* Other verdicts keep their name: the row is the only place that says which test hit which. */}
+                    {passed
+                      ? t("cp.contest.panel.testPassed")
+                      : test.verdict === "wrong_answer"
+                        ? t("cp.contest.panel.testFailed")
+                        : t(`cp.verdict.${test.verdict}.title`)}
                   </span>
                 </TableCell>
                 <TableCell className={number}>{test.timeMs === null ? "–" : formatSeconds(test.timeMs, lang)}</TableCell>

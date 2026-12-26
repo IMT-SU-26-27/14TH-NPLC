@@ -81,7 +81,7 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
 
       <span aria-hidden className="flex-1 max-md:hidden" />
 
-      <div className="order-2 shrink-0 md:order-none md:border-border md:border-l md:pl-3">
+      <div className="order-2 shrink-0 md:order-none border-border border-l pl-3">
         <ContestTimer
           competitionId={context.competitionId}
           status={session.status}

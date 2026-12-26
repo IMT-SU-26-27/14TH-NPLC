@@ -3,27 +3,27 @@ import type { ResultNote, SubmissionOutcome, TestOutcome } from "@/types/cp";
 
 const PANEL = "cp.contest.panel";
 
-// "#6, #8" or, from three in a row, "#7–#10".
-export function testList(ordinals: number[]): string {
+// "#6 and #8" or, from three in a row, "#7–#10". list joins them in the page's language.
+export function testList(ordinals: number[], list: (items: string[]) => string): string {
   const groups: number[][] = [];
   for (const n of [...ordinals].sort((a, b) => a - b)) {
     const last = groups.at(-1);
     if (last && last.at(-1) === n - 1) last.push(n);
     else groups.push([n]);
   }
-  return groups.map((g) => (g.length > 2 ? `#${g[0]}–#${g.at(-1)}` : g.map((n) => `#${n}`).join(", "))).join(", ");
+  return list(groups.flatMap((g) => (g.length > 2 ? [`#${g[0]}–#${g.at(-1)}`] : g.map((n) => `#${n}`))));
 }
 
 // Why it failed, from the verdict of the whole result (the first test that did not pass).
-function reason(outcome: SubmissionOutcome, limit: string): ResultNote {
+function reason(outcome: SubmissionOutcome, limit: string, list: (items: string[]) => string): ResultNote {
   const failed: TestOutcome[] = outcome.tests.filter((test) => test.verdict === outcome.verdict);
   if (outcome.verdict === "wrong_answer") {
     const sample = failed.find((test) => test.isSample);
     if (sample) return { key: `${PANEL}.wrongSample`, params: { test: sample.ordinal } };
-    return { key: `${PANEL}.wrongHidden`, params: { tests: testList(failed.map((test) => test.ordinal)) } };
+    return { key: `${PANEL}.wrongHidden`, params: { tests: testList(failed.map((test) => test.ordinal), list) } };
   }
   if (outcome.verdict === "time_limit_exceeded") {
-    return { key: `${PANEL}.timeLimit`, params: { limit, tests: testList(failed.map((test) => test.ordinal)) } };
+    return { key: `${PANEL}.timeLimit`, params: { limit, tests: testList(failed.map((test) => test.ordinal), list) } };
   }
   return { key: `cp.verdict.${outcome.verdict}.description` };
 }
@@ -33,7 +33,7 @@ function reason(outcome: SubmissionOutcome, limit: string): ResultNote {
 export function resultNotes(
   outcome: SubmissionOutcome,
   timeLimitMs: number,
-  format: { seconds: (ms: number) => string; score: (value: number) => string },
+  format: { seconds: (ms: number) => string; score: (value: number) => string; list: (items: string[]) => string },
 ): ResultNote[] {
   const { verdict, score, points } = outcome;
   if (isJudgeFailure(verdict)) return [{ key: `${PANEL}.judgeError` }];
@@ -41,7 +41,7 @@ export function resultNotes(
   if (outcome.submissionId === null) {
     if (verdict === "compilation_error") return [{ key: `${PANEL}.compileFailed` }, { key: `${PANEL}.runUnchanged` }];
     if (verdict === "accepted") return [{ key: `${PANEL}.runNoteSubmit` }];
-    return [reason(outcome, format.seconds(timeLimitMs)), { key: `${PANEL}.runUnchanged` }];
+    return [reason(outcome, format.seconds(timeLimitMs), format.list), { key: `${PANEL}.runUnchanged` }];
   }
 
   if (verdict === "accepted") {
@@ -56,7 +56,7 @@ export function resultNotes(
     return [{ key: `${PANEL}.noPenalty` }];
   }
 
-  const why = verdict === "compilation_error" ? { key: `${PANEL}.compileFailedNoTests` } : reason(outcome, format.seconds(timeLimitMs));
+  const why = verdict === "compilation_error" ? { key: `${PANEL}.compileFailedNoTests` } : reason(outcome, format.seconds(timeLimitMs), format.list);
   if (score > 0) {
     const value = format.score((points * outcome.passed) / outcome.total);
     return [why, { key: `${PANEL}.scoreUpPartial`, params: { points: format.score(score), value, max: format.score(points) } }];

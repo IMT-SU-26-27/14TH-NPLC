@@ -1351,6 +1351,9 @@ export const id = {
         sending: "Mengirim…",
         cooldown: "Jeda submit {seconds} dtk",
         cooldownButton: "Submit · {time}",
+        autosaveShort: "Tersimpan otomatis",
+        line: "Baris {line}",
+        cooldownNote: "Jeda submit {seconds} detik setelah setiap submit.",
         autosave: "Kode tersimpan otomatis di browser ini",
         readOnly: "Hanya baca: waktu lomba habis.",
       },
@@ -1363,7 +1366,7 @@ export const id = {
       panel: {
         runningTitle: "Kode kamu sedang dijalankan",
         scoreUpFull: "Skor tim bertambah {points} (nilai soal genap {max}/{max}). Runtime dan memori ini masuk ke total tim.",
-        scoreUpPartial: "Skor tim bertambah {points} (nilai soal sekarang {value}/{max}).",
+        scoreUpPartial: "Skor tim bertambah {points} (nilai parsial {value}/{max}).",
         refusedTitle: "Kode ditolak",
         refusedNote: "Kode tidak dinilai dan skor tidak berubah.",
         failedTitle: "Kode belum dinilai",

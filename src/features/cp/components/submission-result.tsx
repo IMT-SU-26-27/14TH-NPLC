@@ -1,6 +1,7 @@
 "use client";
 
 import { formatMegabytes, formatScore, formatSeconds, formatWibClock } from "@/lib/format";
+import { INTL_LOCALE } from "@/lib/i18n/config";
 import { submissionOutcome } from "@/lib/cp/outcome";
 import { resultNotes } from "@/lib/cp/result-notes";
 import { openVerdictGuide } from "@/lib/cp/verdict-guide";
@@ -25,6 +26,7 @@ export function SubmissionResult({ report, recent, timeLimitsMs }: SubmissionRes
   const notes = resultNotes(outcome, timeLimitsMs[language], {
     seconds: (ms) => formatSeconds(ms, lang),
     score: (value) => formatScore(value, lang),
+    list: (items) => new Intl.ListFormat(INTL_LOCALE[lang]).format(items),
   });
   const failedSamples = outcome.tests.filter((test) => test.isSample && test.verdict !== "accepted" && !isJudgeFailure(test.verdict));
   const mono = "text-foreground font-mono font-semibold tabular-nums";

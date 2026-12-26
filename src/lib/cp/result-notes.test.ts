@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { resultNotes, testList } from "./result-notes.ts";
 import type { CpVerdict, SubmissionOutcome } from "../../types/cp.ts";
 
-const format = { seconds: (ms: number) => (ms / 1000).toFixed(2), score: String };
+const format = { seconds: (ms: number) => (ms / 1000).toFixed(2), score: String, list: (items: string[]) => items.join(", ") };
 
 function outcome(verdicts: CpVerdict[], overrides: Partial<SubmissionOutcome> = {}): SubmissionOutcome {
   const passed = verdicts.filter((v) => v === "accepted").length;
@@ -29,9 +29,9 @@ function outcome(verdicts: CpVerdict[], overrides: Partial<SubmissionOutcome> = 
 const notes = (o: SubmissionOutcome) => resultNotes(o, 1000, format).map((n) => ({ key: n.key.split(".").slice(-1)[0], params: n.params }));
 
 test("lists tests, with a range from three in a row", () => {
-  assert.equal(testList([8, 6]), "#6, #8");
-  assert.equal(testList([7, 8, 9, 10]), "#7–#10");
-  assert.equal(testList([1, 2, 4]), "#1, #2, #4");
+  assert.equal(testList([8, 6], format.list), "#6, #8");
+  assert.equal(testList([7, 8, 9, 10], format.list), "#7–#10");
+  assert.equal(testList([1, 2, 4], format.list), "#1, #2, #4");
 });
 
 test("first Accepted says how much the score went up", () => {

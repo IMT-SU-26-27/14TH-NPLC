@@ -1350,6 +1350,9 @@ export const en: Dictionary = {
         sending: "Sending…",
         cooldown: "Submit cooldown {seconds} s",
         cooldownButton: "Submit · {time}",
+        autosaveShort: "Saved automatically",
+        line: "Line {line}",
+        cooldownNote: "Wait {seconds} seconds after each submit.",
         autosave: "Your code is saved automatically in this browser",
         readOnly: "Read-only: the contest time is over.",
       },
@@ -1362,7 +1365,7 @@ export const en: Dictionary = {
       panel: {
         runningTitle: "Your code is running",
         scoreUpFull: "Your team score went up by {points} (full score for this problem, {max}/{max}). This runtime and memory count toward the team totals.",
-        scoreUpPartial: "Your team score went up by {points} (this problem's score is now {value}/{max}).",
+        scoreUpPartial: "Your team score went up by {points} (partial score {value}/{max}).",
         refusedTitle: "Code rejected",
         refusedNote: "The code was not judged and your score is unchanged.",
         failedTitle: "Your code was not judged",

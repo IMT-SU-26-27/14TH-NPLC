@@ -13,6 +13,7 @@ import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/componen
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeEditorPanel } from "@/features/cp/components/code-editor-panel";
 import { ResultsPanel } from "@/features/cp/components/results-panel";
+import { ResultsStack } from "@/features/cp/components/results-stack";
 import type { ActionResult } from "@/types";
 import type { JudgeKind, JudgeReport, JudgeRequest, ProblemWorkspaceProps, SubmissionOutcome, WorkspaceTab } from "@/types/cp";
 
@@ -21,7 +22,7 @@ const TABS: WorkspaceTab[] = ["problem", "code", "result"];
 // From 1024px: the statement (server-rendered) on the left, the editor above the results on the right, with a divider
 // to drag between them. "Enlarge" only hides the statement in this tab: the browser's own fullscreen is the contest's
 // (leaving it counts as a warning), so neither that API nor the Esc key is used here. Below 1024px: three tabs.
-export function ProblemWorkspace({ problemId, letter, team, statement, recent, cooldownSeconds, timeLimitsMs }: ProblemWorkspaceProps) {
+export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, statement, recent, cooldownSeconds, timeLimitsMs }: ProblemWorkspaceProps) {
   const { t } = useI18n();
   const editor = useCodeEditor(problemId, team);
   const cooldown = useCooldown();
@@ -97,57 +98,70 @@ export function ProblemWorkspace({ problemId, letter, team, statement, recent, c
       onToggleEnlarged={desktop ? () => setEnlarged((value) => !value) : undefined}
     />
   );
-  const resultsPanel = <ResultsPanel report={report} recent={recent} pending={pending} timeLimitsMs={timeLimitsMs} />;
+  const results = { report, recent, pending, timeLimitsMs };
 
   if (!desktop) {
     return (
       <Tabs value={tab} onValueChange={(value) => setTab(value as WorkspaceTab)} className="gap-3">
-        <TabsList aria-label={t("cp.contest.tabs.label")} className="h-11! w-full">
-          {TABS.map((value) => (
-            <TabsTrigger key={value} value={value}>
-              {t(`cp.contest.tabs.${value}`)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
+        <div className="-mx-4 -mt-2 space-y-2 border-b px-4 pb-2">
+          {switcher}
+          <TabsList aria-label={t("cp.contest.tabs.label")} className="bg-accent h-12! w-full">
+            {TABS.map((value) => (
+              <TabsTrigger key={value} value={value} className="data-active:bg-card">
+                {t(`cp.contest.tabs.${value}`)}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        {warnings}
         <TabsContent value="problem">{problemPanel}</TabsContent>
         {/* Kept mounted, so the editor keeps its undo history and cursor while the problem is read. */}
-        <TabsContent value="code" keepMounted className="h-[70dvh] min-h-96 flex-none">
+        {/* 21rem is what sits above, so Run and Submit are on screen without scrolling. */}
+        <TabsContent value="code" keepMounted className="h-[calc(100dvh-21rem)] min-h-[27rem] flex-none">
           {codePanel}
         </TabsContent>
-        <TabsContent value="result">{resultsPanel}</TabsContent>
+        <TabsContent value="result">
+          <ResultsStack {...results} />
+        </TabsContent>
       </Tabs>
     );
   }
 
   return (
-    <ResizablePanelGroup
-      disabled={enlarged}
-      onLayoutChanged={onLayoutChanged}
-      className={cn("min-h-0 flex-1", enlarged && "[&>#cp-code-panel]:flex-1! [&>#cp-problem-divider]:hidden [&>#cp-problem-panel]:hidden!")}
-    >
-      <ResizablePanel
-        id="cp-problem-panel"
-        panelRef={panelRef}
-        defaultSize={defaultWidth}
-        minSize={320}
-        groupResizeBehavior="preserve-pixel-size"
-        className="p-px"
+    <>
+      <div className="flex shrink-0 items-center gap-x-6">
+        {switcher}
+        {warnings}
+      </div>
+      <ResizablePanelGroup
+        disabled={enlarged}
+        onLayoutChanged={onLayoutChanged}
+        className={cn("min-h-0 flex-1", enlarged && "[&>#cp-code-panel]:flex-1! [&>#cp-problem-divider]:hidden [&>#cp-problem-panel]:hidden!")}
       >
-        {problemPanel}
-      </ResizablePanel>
-      {/* The six dots are a background, because the shadcn handle draws a bar and takes no children. */}
-      <ResizableHandle
-        id="cp-problem-divider"
-        aria-label={t("cp.contest.code.resize")}
-        title={t("cp.contest.code.resize")}
-        disableDoubleClick
-        onDoubleClick={reset}
-        className="before:text-muted-foreground w-3 rounded-sm bg-transparent before:h-[15px] before:w-[10px] before:bg-[radial-gradient(circle,currentColor_1.25px,transparent_1.6px)] before:bg-size-[5px_5px] hover:before:text-primary after:hidden"
-      />
-      <ResizablePanel id="cp-code-panel" minSize={440} className="grid grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3 p-px">
-        {codePanel}
-        {resultsPanel}
-      </ResizablePanel>
-    </ResizablePanelGroup>
+        <ResizablePanel
+          id="cp-problem-panel"
+          panelRef={panelRef}
+          defaultSize={defaultWidth}
+          minSize={320}
+          groupResizeBehavior="preserve-pixel-size"
+          className="p-px"
+        >
+          {problemPanel}
+        </ResizablePanel>
+        {/* The six dots are a background, because the shadcn handle draws a bar and takes no children. */}
+        <ResizableHandle
+          id="cp-problem-divider"
+          aria-label={t("cp.contest.code.resize")}
+          title={t("cp.contest.code.resize")}
+          disableDoubleClick
+          onDoubleClick={reset}
+          className="before:text-muted-foreground w-3 rounded-sm bg-transparent before:h-[15px] before:w-[10px] before:bg-[radial-gradient(circle,currentColor_1.25px,transparent_1.6px)] before:bg-size-[5px_5px] hover:before:text-primary after:hidden"
+        />
+        <ResizablePanel id="cp-code-panel" minSize={440} className="grid grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3 p-px">
+          {codePanel}
+          <ResultsPanel {...results} />
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </>
   );
 }

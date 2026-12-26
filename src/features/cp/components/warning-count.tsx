@@ -16,13 +16,13 @@ export function WarningCount({ count }: WarningCountProps) {
 
   if (warning) {
     return (
-      <div className="min-w-0 flex-1 max-lg:basis-full lg:basis-80">
+      <div className="min-w-0 lg:flex-1">
         <FocusWarningBanner warning={warning} onDismiss={dismiss} />
       </div>
     );
   }
   return (
-    <p className="text-muted-foreground flex min-w-0 flex-1 items-center gap-1.5 text-xs min-[90rem]:text-sm lg:basis-80 lg:justify-end">
+    <p className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs min-[90rem]:text-sm lg:flex-1 lg:justify-end">
       <InfoIcon aria-hidden className="size-3.5 shrink-0" />
       <span>
         <strong

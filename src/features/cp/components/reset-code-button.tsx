@@ -1,7 +1,6 @@
 "use client";
 
 import { RotateCcwIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useI18n } from "@/hooks/use-i18n";
 import {
   AlertDialog,
@@ -17,16 +16,15 @@ import { Button } from "@/components/ui/button";
 import type { ResetCodeButtonProps } from "@/types/cp";
 
 // Puts the starter code back, after asking: the draft cannot be recovered.
-export function ResetCodeButton({ letter, language, compact, onReset }: ResetCodeButtonProps) {
+export function ResetCodeButton({ letter, language, className, labelClassName, onReset }: ResetCodeButtonProps) {
   const { t } = useI18n();
   return (
     <AlertDialog>
       <AlertDialogTrigger
-        render={<Button variant="ghost" className="max-md:size-11" aria-label={t("cp.contest.code.reset")} title={t("cp.contest.code.reset")} />}
+        render={<Button variant="ghost" className={className} aria-label={t("cp.contest.code.reset")} title={t("cp.contest.code.reset")} />}
       >
         <RotateCcwIcon />
-        {/* Icon only when the toolbar is narrow, so Run and Submit stay on its line. */}
-        <span className={cn("max-md:hidden @max-[28rem]/card-header:hidden", compact && "@max-[39rem]/card-header:hidden")}>{t("cp.contest.code.reset")}</span>
+        <span className={labelClassName}>{t("cp.contest.code.reset")}</span>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
