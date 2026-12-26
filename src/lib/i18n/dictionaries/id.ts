@@ -2313,6 +2313,7 @@ export const id = {
       booth_closed: "Booth ini sedang tutup",
       invalid_input: "Data belum lengkap atau tidak valid",
       round_already_played: "Ronde yang sudah dimainkan tidak bisa dihapus. Naikkan jumlah ronde",
+      investments_not_converted: "Tim masih punya investasi yang baru diuangkan di ronde terakhir. Sisakan minimal satu ronde lagi",
       events_after_end: "Ada event yang jadwalnya lewat dari durasi baru. Ubah atau batalkan event itu dulu",
       round_has_content: "Ronde yang akan dihapus masih punya berita atau event. Hapus dulu isinya",
       round_not_pending: "Ronde ini sudah pernah dimulai",

@@ -361,6 +361,18 @@ select public.nw_set_leaderboard('open');
 select pg_temp.check(jsonb_array_length(public.nw_monitor() -> 'leaderboard') > 0, 'an admin opens it for the announcement');
 select pg_temp.fails($$select public.nw_set_leaderboard('x')$$, 'invalid_input');
 
+-- ----- A shorter game still pays out investments -----
+
+select public.nw_reset_game('RESET');
+select public.nw_save_settings('{"round_count": 3, "convert_investments_each_round": false}');
+select public.nw_start_round(1::smallint);
+select public.nw_asset_trade(null, pg_temp.reg('T03'), 1::smallint, 1, private.nw_trade_price(1::smallint, 1::smallint, 0));
+select pg_temp.at_second(2400);
+select public.nw_monitor();
+select public.nw_convert_round();
+select pg_temp.fails($$select public.nw_save_settings('{"round_count": 1}')$$, 'investments_not_converted');
+select public.nw_save_settings('{"round_count": 2, "convert_investments_each_round": true}');
+
 -- ----- Admin events that fail, repeat or come too late -----
 
 select public.nw_reset_game('RESET');

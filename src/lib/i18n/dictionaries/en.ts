@@ -2311,6 +2311,7 @@ export const en: Dictionary = {
       booth_closed: "This booth is closed",
       invalid_input: "The data is incomplete or not valid",
       round_already_played: "A round already played cannot be removed. Raise the number of rounds",
+      investments_not_converted: "Teams still hold investments that are only paid out in the last round. Leave at least one more round",
       events_after_end: "An event is scheduled after the new end of the round. Move or cancel it first",
       round_has_content: "A round to be removed still has news or events. Remove those first",
       round_not_pending: "This round has already started",
