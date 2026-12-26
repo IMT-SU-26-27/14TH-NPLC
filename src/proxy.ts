@@ -69,7 +69,8 @@ export async function proxy(request: NextRequest) {
   const home = (params?: Record<string, string>) =>
     !contestSite ? to("/dashboard", params) : path === "/cp/waiting" ? withLocale(response()) : to("/cp/waiting");
 
-  if (matches(path, SIGNED_OUT_ONLY)) return contestSite ? to("/cp") : to("/dashboard");
+  // Page loads only: a login form still open in another tab must reach its action, which signs in and moves on.
+  if (redirectStatus === 303 && matches(path, SIGNED_OUT_ONLY)) return contestSite ? to("/cp") : to("/dashboard");
 
   if (matches(path, [...NOT_FOR_LO, "/lo"])) {
     const { data: profile, error: profileError } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
