@@ -24,7 +24,7 @@ export function NwBoothDefense({ team, disabled, onDeal }: NwBoothPanelProps) {
   // A region lost in the meantime: the LO picks again, so an open confirm never switches to the team by itself.
   const lost = chosen !== SELF && !region;
   const target = region ?? team;
-  const name = region?.name ?? t("nw.defense.self");
+  const name = lost ? "…" : (region?.name ?? t("nw.defense.self"));
   const owned = team.items.filter((i) => i.kind === "shield");
   const shields = stillOwned(owned, chosenShields);
   const points = owned.reduce((sum, i) => sum + i.amount * (shields[i.id] ?? 0), 0);
