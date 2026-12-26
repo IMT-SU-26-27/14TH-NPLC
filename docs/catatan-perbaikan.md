@@ -39,6 +39,9 @@ Isi file ini adalah perbaikan yang sudah ketahuan berguna, tapi **tidak dikerjak
 | C12 | Lebih dari satu lomba Rally | Tahun ini hanya ada satu |
 | C13 | Kerapian kecil di halaman admin | Tidak memengaruhi data |
 | C15 | Login dicek dua kali per halaman | Hasil uji beban masih cepat, dan perubahannya menyentuh seluruh situs |
+| C16 | Ketikan admin hilang kalau database gagal | Butuh dua kejadian bersamaan |
+| C17 | Layar besar berhenti di halaman 502 | Perbaikannya di proxy VPS |
+| C18 | Aturan pakai Nusantara War untuk admin dan LO | Kasus jarang, cukup dijelaskan saat briefing |
 
 ## A. Terbentur guidebook
 
@@ -227,6 +230,15 @@ Bagian ini kebalikannya: sistem **sudah** mengikuti keputusan baru, tapi guidebo
   error_page 502 504 @down;
   location @down { internal; default_type text/html; return 502 '<meta http-equiv="refresh" content="5"><p>Situs sedang dimulai ulang</p>'; }
   ```
+
+### C18. Aturan pakai Nusantara War untuk admin dan LO
+
+- **Cerita:** Simulasi 26 Desember 2026 menemukan beberapa keadaan jarang yang hasilnya bisa salah. Memperbaikinya di kode butuh kolom atau layar baru, sedangkan aturan singkat sudah cukup.
+- **Untuk admin:**
+  - Jangan ubah kekuatan item atau hadiah pos saat ronde berjalan.
+  - Selesaikan semua koreksi pos sebelum mengubah hadiah. Koreksi memakai hadiah yang berlaku sekarang, bukan hadiah saat permainan itu dimainkan. Kalau hadiah sudah terlanjur berubah, betulkan selisihnya lewat event "Tambah atau kurangi uang".
+- **Untuk LO:** Satu orang saja yang menekan Simpan di satu pos. Setelah memuat ulang halaman, cek hasil terakhir dulu sebelum menyimpan lagi, supaya hadiah tidak dibayar dua kali.
+- **Tahun depan:** Simpan hadiah menang dan kalah di setiap hasil pos, lalu pakai angka itu saat koreksi.
 
 ## Checklist sebelum guidebook tahun depan dipublish
 
