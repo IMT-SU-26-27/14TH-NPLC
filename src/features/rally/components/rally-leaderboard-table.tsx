@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ClockIcon, SnowflakeIcon, TrophyIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
@@ -37,12 +37,15 @@ export function RallyLeaderboardTable({
   // Filtered here, because Realtime sends an admin these teams' scores too.
   const rows = scores.filter((row) => !disqualifiedIds.includes(row.registration_id));
 
+  // Frozen and unfrozen while a refresh loads: the screen still says open, but the answer on its way says frozen.
+  const adminHeard = useRef(page.frozenAt);
   // A freeze or unfreeze changes which standings this viewer may read, so ask the server again. Participants closing the
   // board need nothing from the server: 150 phones hide it at once without a single request.
   useRallySessionRealtime(competitionId, (session) => {
     const now = session.leaderboard_frozen_at;
     if (viewer === "admin") {
-      if (now !== frozenAt) refresh();
+      if (now !== frozenAt || now !== adminHeard.current) refresh();
+      adminHeard.current = now;
       return;
     }
     setHeard({ frozenAt: now, frozenAuto: session.leaderboard_frozen_auto });
