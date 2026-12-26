@@ -38,7 +38,7 @@ export function NwAdjustItemsForm({ teams, items }: NwAdjustItemsFormProps) {
                 <NwInputField name="qty" type="number" min={-1000} max={1000} label={t("nw.deal.qty")} hint={t("nw.admin.adjust.qtyHint")} errors={errors} required />
                 <NwInputField name="reason" maxLength={300} label={t("nw.post.reason")} errors={errors} required />
               </div>
-              {state.status === "error" && state.message && !state.fieldErrors && (
+              {state.status === "error" && state.message && (
                 <Alert variant="destructive">
                   <AlertDescription>{t(state.message, state.params)}</AlertDescription>
                 </Alert>
