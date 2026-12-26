@@ -55,7 +55,7 @@ export function NwBoothAttack({ catalog, team, disabled, onDeal }: NwBoothPanelP
               {regions.length === 0 ? (
                 <p className="text-muted-foreground text-sm">{t("nw.attack.noRegions")}</p>
               ) : (
-                <NwSelectField name="region" label={t("nw.attack.targetRegion")} items={regions} value={region ? regionId : ""} onValueChange={setRegionId} />
+                <NwSelectField name="region" label={t("nw.attack.targetRegion")} items={regions} value={regionId} onValueChange={setRegionId} />
               )}
             </TabsContent>
           </Tabs>

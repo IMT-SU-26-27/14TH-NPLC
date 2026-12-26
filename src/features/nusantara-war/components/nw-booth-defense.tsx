@@ -39,7 +39,7 @@ export function NwBoothDefense({ team, disabled, onDeal }: NwBoothPanelProps) {
       </CardHeader>
       <CardContent>
         <FieldGroup>
-          <NwSelectField name="defend" label={t("nw.defense.target")} items={targets} value={lost ? "" : chosen} onValueChange={setChosen} />
+          <NwSelectField name="defend" label={t("nw.defense.target")} items={targets} value={chosen} onValueChange={setChosen} />
           {!lost && <NwHealth hp={hp} maxHp={maxHp} shield={shield} />}
           <FieldSet>
             <FieldLegend>Shield</FieldLegend>
