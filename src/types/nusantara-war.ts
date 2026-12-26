@@ -209,7 +209,6 @@ export type NwAdminCorrections = { corrections: NwAdminCorrection[]; teams: NwOp
 export type NwClockProps = { clock: NwClock; size?: "default" | "lg" };
 export type NwAdminHeaderProps = { lang: Locale; current: "game" | "events" | "content" | "corrections" };
 export type NwLeaderboardCardProps = { mode: NwLeaderboardMode; freezeMin: number };
-export type NwPageProps = { params: Promise<{ lang: string }> };
 export type NwPostPageProps = { params: Promise<{ lang: string; id: string }> };
 export type NwBoothPageProps = { params: Promise<{ lang: string; booth: string }> };
 export type NwPostStationProps = { initial: NwPosState; seen: number };
