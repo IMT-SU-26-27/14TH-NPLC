@@ -115,7 +115,7 @@ export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, 
 
   if (!desktop) {
     return (
-      <Tabs value={tab} onValueChange={(value) => setTab(value as WorkspaceTab)} className="gap-3">
+      <Tabs value={tab} onValueChange={(value) => setTab(value as WorkspaceTab)} className="min-h-[calc(100dvh-10.125rem)] gap-3">
         <div className="-mx-4 -mt-2 space-y-2 border-b px-4 pb-2">
           {switcher}
           <TabsList aria-label={t("cp.contest.tabs.label")} className="bg-accent h-12! w-full">
@@ -129,8 +129,8 @@ export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, 
         {warnings}
         <TabsContent value="problem">{problemPanel}</TabsContent>
         {/* Kept mounted, so the editor keeps its undo history and cursor while the problem is read. */}
-        {/* 21rem is what sits above, so Run and Submit are on screen without scrolling. */}
-        <TabsContent value="code" keepMounted className="h-[calc(100dvh-21rem)] min-h-[27rem] flex-none">
+        {/* Fills what the notice above leaves of the window, so Run and Submit are on screen without scrolling. */}
+        <TabsContent value="code" keepMounted className="flex min-h-80 flex-col">
           {codePanel}
         </TabsContent>
         <TabsContent value="result">
@@ -142,7 +142,7 @@ export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, 
 
   return (
     <>
-      <div className="flex min-h-10 shrink-0 items-center gap-x-6">
+      <div className="flex min-h-10 shrink-0 items-center gap-x-3 xl:gap-x-6">
         {switcher}
         {warnings}
       </div>

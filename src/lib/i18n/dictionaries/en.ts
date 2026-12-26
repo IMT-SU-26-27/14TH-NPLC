@@ -1456,7 +1456,7 @@ export const en: Dictionary = {
         enterFullscreen: "Enter full screen",
         exitedFullscreen: "You exited full screen.",
         fullscreenRequired: "The contest must be done in full screen.",
-        fullscreenRule: "Leaving full screen for more than 30 seconds counts as one warning.",
+        fullscreenRule: "Leaving it for more than 30 seconds counts as one warning.",
         backToFullscreen: "Back to full screen",
         returnWithin: "Return within {time} so it doesn't count as a warning.",
       },

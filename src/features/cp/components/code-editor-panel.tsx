@@ -136,7 +136,7 @@ export function CodeEditorPanel({
 
   if (!phone) return editor;
   return (
-    <div className="flex h-full flex-col gap-3">
+    <div className="flex flex-1 flex-col gap-3">
       {editor}
       <div className="grid shrink-0 grid-cols-2 gap-2 *:h-11">{buttons}</div>
       {cooldownSeconds > 0 && (
