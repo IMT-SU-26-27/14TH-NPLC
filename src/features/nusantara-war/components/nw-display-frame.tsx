@@ -6,9 +6,11 @@ import { NwClock } from "@/features/nusantara-war/components/nw-clock";
 import type { NwDisplayFrameProps } from "@/types/nusantara-war";
 
 // A 1920x1080 hall screen, like the contest's: covers the admin pages completely.
+// Drawn for 1920x1080 and scaled to the window: a laptop at 125% or 150% display scaling gives the browser less, and
+// nobody scrolls a hall screen. A browser that cannot divide lengths ignores the zoom and shows the fixed size.
 export function NwDisplayFrame({ title, clock, ticker, children }: NwDisplayFrameProps) {
   return (
-    <div className="bg-background fixed inset-0 z-50 flex flex-col overflow-auto">
+    <div className="bg-background fixed inset-0 z-50 flex flex-col overflow-auto lg:[zoom:min(calc(100vw/1920px),calc(100vh/1080px))]">
       <header className="bg-card flex h-[104px] shrink-0 items-center gap-8 border-b px-12">
         <span className="flex shrink-0 items-center gap-3">
           <Image src="/shared/logo-star.webp" alt="" aria-hidden width={36} height={44} className="h-11 w-auto" />
