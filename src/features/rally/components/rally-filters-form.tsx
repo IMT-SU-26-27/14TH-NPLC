@@ -15,7 +15,8 @@ export function RallyFiltersForm({ filters, posts, resetHref }: RallyFiltersForm
   const items = [{ value: "all", label: t("rally.results.allPosts") }, ...posts.map((p) => ({ value: p.id, label: p.name }))];
 
   return (
-    <form method="get" className="grid gap-3 md:grid-cols-[1fr_16rem_auto] md:items-end">
+    // The key: "Reset" stays on this page, and the fields must follow the new address.
+    <form key={`${filters.q} ${filters.post}`} method="get" className="grid gap-3 md:grid-cols-[1fr_16rem_auto] md:items-end">
       <Field>
         <FieldLabel htmlFor="q">{t("rally.results.searchTeam")}</FieldLabel>
         <Input id="q" name="q" className="bg-card" defaultValue={filters.q} />
