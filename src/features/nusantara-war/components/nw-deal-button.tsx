@@ -22,15 +22,23 @@ import type { NwDealButtonProps } from "@/types/nusantara-war";
 export function NwDealButton({ deal, label, description, disabled, onDeal, onDone, variant = "default", className }: NwDealButtonProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
+  // What the team agreed to. The booth's data can change while the dialog is open; the database then refuses the old
+  // price or owner, which is better than a deal nobody read.
+  const [asked, setAsked] = useState({ deal, label, description });
   const [pending, startTransition] = useTransition();
 
+  function changeOpen(next: boolean) {
+    if (next) setAsked({ deal, label, description });
+    setOpen(next);
+  }
+
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogTrigger render={<Button variant={variant} className={className} disabled={disabled || !deal} />}>{label}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{label}?</AlertDialogTitle>
-          <AlertDialogDescription>{description}</AlertDialogDescription>
+          <AlertDialogTitle>{asked.label}?</AlertDialogTitle>
+          <AlertDialogDescription>{asked.description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
@@ -39,13 +47,13 @@ export function NwDealButton({ deal, label, description, disabled, onDeal, onDon
             disabled={pending || !deal || !open}
             onClick={() =>
               startTransition(async () => {
-                if (deal && (await onDeal(deal))) onDone?.();
+                if (asked.deal && (await onDeal(asked.deal))) onDone?.();
                 setOpen(false);
               })
             }
           >
             {pending && <Spinner />}
-            {label}
+            {asked.label}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
