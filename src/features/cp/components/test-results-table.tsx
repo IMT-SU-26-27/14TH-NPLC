@@ -14,8 +14,9 @@ const CODE: Partial<Record<CpOutcome, string>> = { runtimeError: "RE", timeLimit
 
 export function TestResultsTable({ tests, timeLimitMs }: TestResultsTableProps) {
   const { t, lang } = useI18n();
-  const head = "text-muted-foreground h-7 px-3 text-xs max-md:h-auto max-md:px-2 max-md:py-1 max-md:whitespace-normal";
-  const cell = "px-3 py-0.5 text-xs max-md:px-2";
+  // From 768px: Status takes the free width, so the two numbers stay together on the right.
+  const head = "text-muted-foreground h-4 px-1.5 text-xs first:pl-3 last:pr-3 md:nth-2:w-full max-md:first:pl-2 max-md:last:pr-2 max-md:h-auto max-md:px-2 max-md:py-1 max-md:whitespace-normal";
+  const cell = "px-1.5 py-0 text-xs first:pl-3 md:first:pr-4.5 last:pr-3 max-md:px-2 max-md:py-0.5 max-md:first:pl-2 max-md:last:pr-2";
   const number = cn(cell, "text-right font-mono tabular-nums");
   return (
     <div className="overflow-hidden rounded-lg border">
@@ -37,13 +38,13 @@ export function TestResultsTable({ tests, timeLimitMs }: TestResultsTableProps) 
             return (
               <TableRow key={test.testCaseId} className={cn(!passed && !unknown && "bg-destructive/10 hover:bg-destructive/15")}>
                 <TableCell className={cn(cell, "text-muted-foreground")}>
-                  <span className="inline-block min-w-10 font-mono max-md:min-w-8">#{test.ordinal}</span>
+                  <span className="inline-block min-w-12 font-mono max-md:min-w-8">#{test.ordinal}</span>
                   {t(test.isSample ? "cp.contest.panel.sample" : "cp.contest.panel.hidden")}
                 </TableCell>
                 <TableCell className={cn(cell, "font-medium whitespace-normal")}>
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1",
+                      "inline-flex items-center gap-1 align-middle",
                       !unknown && "whitespace-nowrap",
                       passed ? "text-success" : unknown ? "text-muted-foreground" : "text-destructive",
                     )}
