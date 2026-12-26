@@ -237,8 +237,21 @@ Bagian ini kebalikannya: sistem **sudah** mengikuti keputusan baru, tapi guidebo
 - **Untuk admin:**
   - Jangan ubah kekuatan item atau hadiah pos saat ronde berjalan.
   - Selesaikan semua koreksi pos sebelum mengubah hadiah. Koreksi memakai hadiah yang berlaku sekarang, bukan hadiah saat permainan itu dimainkan. Kalau hadiah sudah terlanjur berubah, betulkan selisihnya lewat event "Tambah atau kurangi uang".
-- **Untuk LO:** Satu orang saja yang menekan Simpan di satu pos. Setelah memuat ulang halaman, cek hasil terakhir dulu sebelum menyimpan lagi, supaya hadiah tidak dibayar dua kali.
+  - Satu admin saja yang membuka dan menutup booth. Kalau dua admin menekan booth yang sama hampir bersamaan, penutupan yang pertama bisa terbuka lagi.
+- **Untuk LO:** Satu orang saja yang menekan Simpan di satu pos. Setelah memuat ulang halaman, cek hasil terakhir dulu sebelum menyimpan lagi, supaya hadiah tidak dibayar dua kali. Sebelum menekan "Keluarkan", lihat dulu nama timnya kalau ada LO lain di pos yang sama.
 - **Tahun depan:** Simpan hadiah menang dan kalah di setiap hasil pos, lalu pakai angka itu saat koreksi.
+
+### C19. Setiap halaman membawa seluruh kamus teks
+
+- **Cerita:** Audit Rally 26 Desember 2026: halaman HP peserta berukuran 255 KB (82 KB setelah dikompres), dan sebagian besar isinya kamus teks seluruh situs yang ikut dua kali, termasuk teks CP dan admin. Kalau 150 HP memuat ulang bersamaan, itu sekitar 12 MB.
+- **Kenapa tidak sekarang:** Uji beban 150 HP dengan ukuran ini lancar tanpa error. Memecah kamus menyentuh semua halaman, bukan hanya Rally.
+- **Tahun depan:** Kirim hanya bagian kamus yang dipakai halaman itu.
+
+### C20. Tabel `rally_leaderboard_snapshots` tidak pernah dibaca
+
+- **Cerita:** Tabel ini masih diisi setiap leaderboard Rally ditutup, tetapi tidak ada halaman yang membacanya sejak leaderboard yang ditutup disembunyikan total.
+- **Kenapa tidak sekarang:** Isinya kecil dan tidak mengganggu. Menghapusnya butuh migration yang mengubah fungsi penutupan leaderboard menjelang lomba.
+- **Tahun depan:** Hapus tabel dan baris yang mengisinya.
 
 ## Checklist sebelum guidebook tahun depan dipublish
 
