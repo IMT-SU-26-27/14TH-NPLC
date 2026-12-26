@@ -35,7 +35,7 @@ export function NwDealButton({ deal, label, description, disabled, onDeal, onDon
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
           <AlertDialogAction
-            disabled={pending}
+            disabled={pending || !deal}
             onClick={() =>
               startTransition(async () => {
                 if (deal && (await onDeal(deal))) onDone?.();
