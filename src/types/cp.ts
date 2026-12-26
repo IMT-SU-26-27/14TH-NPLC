@@ -466,9 +466,32 @@ export type WaitingRoomProps = {
   // cp_sessions.updated_at the page was rendered with, to notice a change made before Realtime was connected.
   // Undefined when the status changed while the page was opening, so it no longer fits: the first connection moves the team.
   updatedAt: string | undefined;
+  round: CpRound;
   scheduledStartAt: string | null;
+  endsAt: string | null;
+  pausedAt: string | null;
   durationSeconds: number | null;
   teamName: string | null;
+  // null for admins previewing.
+  memberCount: number | null;
+  // The rules column, rendered on the server; not shown once the contest has ended.
+  aside: ReactNode;
+};
+
+export type WaitingFactsProps = Pick<WaitingRoomProps, "round" | "durationSeconds" | "teamName" | "memberCount">;
+
+export type WaitingRulesProps = {
+  lang: Locale;
+  round: CpRound;
+  paused: boolean;
+};
+
+export type ContestFocusMonitorProps = {
+  live: boolean;
+};
+
+export type CodeTextProps = {
+  text: string;
 };
 
 export type ContestHeaderProps = {

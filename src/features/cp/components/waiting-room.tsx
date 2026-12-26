@@ -1,31 +1,42 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { HourglassIcon, PauseIcon, TrophyIcon } from "lucide-react";
+import { CircleCheckIcon, ClockIcon, LogOutIcon, TimerIcon } from "lucide-react";
 import { toast } from "sonner";
-import { formatDateTime, formatDuration } from "@/lib/format";
+import { formatClock, formatEventStart } from "@/lib/format";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
 import { useServerClockOffset } from "@/hooks/use-server-clock-offset";
-import { buttonVariants } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { WaitingFacts } from "@/features/cp/components/waiting-facts";
 import type { WaitingRoomProps } from "@/types/cp";
 
-function clock(seconds: number, daySuffix: string) {
-  const d = Math.floor(seconds / 86400);
-  const h = Math.floor((seconds % 86400) / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = seconds % 60;
-  const hms = [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");
-  return d > 0 ? `${d}${daySuffix} ${hms}` : hms;
+// Far from the start, days are shown apart: "23h 04:00:00".
+function countdown(seconds: number, daySuffix: string) {
+  const days = Math.floor(seconds / 86400);
+  const clock = formatClock(seconds % 86400);
+  return days > 0 ? `${days}${daySuffix} ${clock}` : clock;
 }
 
 // Moves the team into the contest the moment an admin presses start (Supabase Realtime on cp_sessions).
 // Uses a full page load, not router.replace: the client router can reuse the cached
 // "/cp → /cp/waiting" redirect from before the start and land the team back here.
-export function WaitingRoom({ competitionId, status, updatedAt, scheduledStartAt, durationSeconds, teamName }: WaitingRoomProps) {
+export function WaitingRoom({
+  competitionId,
+  status,
+  updatedAt,
+  round,
+  scheduledStartAt,
+  endsAt,
+  pausedAt,
+  durationSeconds,
+  teamName,
+  memberCount,
+  aside,
+}: WaitingRoomProps) {
   const router = useRouter();
   const { t, href, lang } = useI18n();
   const offset = useServerClockOffset();
@@ -43,72 +54,80 @@ export function WaitingRoom({ competitionId, status, updatedAt, scheduledStartAt
     }
   });
 
-  if (status === "paused") {
-    return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyMedia variant="icon" className="bg-accent text-accent-foreground">
-            <PauseIcon />
-          </EmptyMedia>
-          <EmptyTitle>{t("cp.waiting.pausedTitle")}</EmptyTitle>
-          <EmptyDescription>{t("cp.waiting.pausedLead")}</EmptyDescription>
-        </EmptyHeader>
-        <EmptyContent>
-          {teamName && <p className="text-sm font-medium">{t("cp.waiting.team", { team: teamName })}</p>}
-          <Link href={href("/cp/leaderboard")} className={buttonVariants({ variant: "ghost" })}>
-            {t("cp.leaderboard")}
-          </Link>
-        </EmptyContent>
-      </Empty>
-    );
-  }
+  const roundLabel = t(`cp.contest.round.${round}`);
+  const ended = status === "ended";
+  const paused = status === "paused";
+  const unscheduled = status === "scheduled" && !scheduledStartAt;
+  const frozen = endsAt && pausedAt ? Math.max(0, Math.round((new Date(endsAt).getTime() - new Date(pausedAt).getTime()) / 1000)) : null;
+  const Icon = ended ? CircleCheckIcon : unscheduled ? ClockIcon : TimerIcon;
+  const titleClass = "font-heading text-2xl font-semibold tracking-tight";
+  const leadClass = "text-muted-foreground max-w-md";
+  const clockClass = "font-mono text-5xl font-semibold tabular-nums sm:text-[56px]";
 
-  if (status === "ended") {
-    return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyMedia variant="icon" className="bg-accent text-accent-foreground">
-            <TrophyIcon />
-          </EmptyMedia>
-          <EmptyTitle>{t("cp.waiting.endedTitle")}</EmptyTitle>
-          <EmptyDescription>{t("cp.waiting.endedLead")}</EmptyDescription>
-        </EmptyHeader>
-        {teamName && (
-          <EmptyContent>
-            <p className="text-sm font-medium">{t("cp.waiting.team", { team: teamName })}</p>
-          </EmptyContent>
+  const main = (
+    <Card>
+      <CardContent className="flex flex-col items-center gap-3 py-4 text-center">
+        <span aria-hidden className="bg-accent text-accent-foreground flex size-9 items-center justify-center rounded-lg">
+          <Icon className="size-5" />
+        </span>
+        {ended ? (
+          <>
+            <Badge variant="secondary">
+              <ClockIcon />
+              {t("cp.waiting.endedBadge")}
+            </Badge>
+            <h1 className={titleClass}>{t("cp.waiting.endedTitle", { round: lang === "en" ? roundLabel.toLowerCase() : roundLabel })}</h1>
+            <p className={leadClass}>{t("cp.waiting.endedLead")}</p>
+          </>
+        ) : paused ? (
+          <>
+            <Badge variant="secondary">
+              <TimerIcon />
+              {t("cp.waiting.pausedBadge")}
+            </Badge>
+            <h1 className={titleClass}>{t("cp.waiting.pausedTitle")}</h1>
+            <p className="text-muted-foreground text-xs">{t("cp.contest.timer.leftPaused")}</p>
+            <p className={`${clockClass} text-muted-foreground`}>{frozen === null ? "--:--:--" : formatClock(frozen)}</p>
+            <p className={leadClass}>{t("cp.waiting.pausedLead")}</p>
+          </>
+        ) : scheduledStartAt ? (
+          <>
+            <h1 className="text-muted-foreground text-xs font-medium">{t("cp.waiting.startsIn", { round: lang === "en" ? roundLabel.toLowerCase() : roundLabel })}</h1>
+            <p role="timer" className={clockClass}>
+              {left === null ? "--:--:--" : countdown(left, t("cp.daySuffix"))}
+            </p>
+            <p className="font-medium">{formatEventStart(scheduledStartAt, lang)}</p>
+            <p className={leadClass}>{t("cp.waiting.scheduledLead")}</p>
+          </>
+        ) : (
+          <>
+            <h1 className={titleClass}>{t("cp.waiting.unscheduledTitle")}</h1>
+            <p className={leadClass}>{t("cp.waiting.unscheduledLead", { round: roundLabel.toLowerCase() })}</p>
+          </>
         )}
-      </Empty>
-    );
-  }
+        <WaitingFacts
+          round={round}
+          durationSeconds={durationSeconds}
+          teamName={teamName}
+          memberCount={memberCount}
+        />
+      </CardContent>
+    </Card>
+  );
+
+  // Nothing left to prepare once it has ended: one card in the middle.
+  if (ended) return <div className="mx-auto w-full max-w-2xl">{main}</div>;
 
   return (
-    <Empty className="border">
-      <EmptyHeader>
-        <EmptyMedia variant="icon" className="bg-accent text-accent-foreground">
-          <HourglassIcon />
-        </EmptyMedia>
-        <EmptyTitle>{t("cp.waiting.scheduledTitle")}</EmptyTitle>
-        <EmptyDescription>{t("cp.waiting.scheduledLead")}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        {teamName && <p className="text-sm font-medium">{t("cp.waiting.team", { team: teamName })}</p>}
-        {scheduledStartAt ? (
-          <div className="space-y-1">
-            <p className="text-muted-foreground text-sm">{t("cp.waiting.startsIn")}</p>
-            <p className="font-mono text-4xl font-semibold tabular-nums" aria-live="polite">
-              {left === null ? "--:--:--" : clock(left, t("cp.daySuffix"))}
-            </p>
-            <p className="text-muted-foreground text-sm">{t("cp.waiting.startsAt", { date: formatDateTime(scheduledStartAt, lang) })}</p>
-          </div>
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("cp.waiting.noSchedule")}</p>
-        )}
-        {durationSeconds ? (
-          <p className="text-muted-foreground text-sm">{t("cp.waiting.duration", { duration: formatDuration(durationSeconds, lang) })}</p>
-        ) : null}
-        <p className="text-muted-foreground max-w-md text-sm">{t("cp.focus.recordedNote")}</p>
-      </EmptyContent>
-    </Empty>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_28.5rem]">
+      <div className="space-y-4">
+        {main}
+        <Alert>
+          <LogOutIcon />
+          <AlertDescription>{t("cp.focus.recordedNote")}</AlertDescription>
+        </Alert>
+      </div>
+      {aside}
+    </div>
   );
 }

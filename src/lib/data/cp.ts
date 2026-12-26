@@ -35,11 +35,23 @@ export async function getCpSessionStatus(competitionId: string): Promise<CpSessi
   return data?.status ?? null;
 }
 
-// The CP competition of the participant's accepted team, whatever the contest state; null without one.
-export async function getOwnCpCompetitionId(): Promise<string | null> {
+// The CP competition of the participant's accepted team, whatever the contest state, and whether it is live now;
+// null without one.
+export async function getOwnCpAccess(): Promise<{ competitionId: string; live: boolean } | null> {
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.rpc("cp_access").throwOnError();
-  return data?.[0]?.competition_id ?? null;
+  const row = data?.find((r) => r.session_status === "live") ?? data?.[0];
+  return row ? { competitionId: row.competition_id, live: row.session_status === "live" } : null;
+}
+
+export async function countTeamMembers(registrationId: string): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  const { count } = await supabase
+    .from("registration_members")
+    .select("id", { count: "exact", head: true })
+    .eq("registration_id", registrationId)
+    .throwOnError();
+  return count ?? 0;
 }
 
 // The CP competition the signed-in user plays in (participants), or the first CP competition (admins).
