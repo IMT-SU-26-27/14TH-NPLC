@@ -8,6 +8,7 @@ import { useCountdown } from "@/hooks/use-countdown";
 import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
 import { useServerClockOffset } from "@/hooks/use-server-clock-offset";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { WaitingFacts } from "@/features/cp/components/waiting-facts";
@@ -61,7 +62,7 @@ export function WaitingRoom({
   const Icon = ended ? CircleCheckIcon : unscheduled ? ClockIcon : TimerIcon;
   const titleClass = "font-heading text-2xl font-semibold tracking-tight";
   const leadClass = "text-muted-foreground max-w-md";
-  const clockClass = "font-mono text-5xl font-semibold tabular-nums sm:text-6xl";
+  const clockClass = "font-mono text-5xl font-semibold tabular-nums sm:text-[56px]";
 
   const main = (
     <Card>
@@ -75,7 +76,7 @@ export function WaitingRoom({
               <ClockIcon />
               {t("cp.waiting.endedBadge")}
             </Badge>
-            <h1 className={titleClass}>{t("cp.waiting.endedTitle", { round: roundLabel })}</h1>
+            <h1 className={titleClass}>{t("cp.waiting.endedTitle", { round: lang === "en" ? roundLabel.toLowerCase() : roundLabel })}</h1>
             <p className={leadClass}>{t("cp.waiting.endedLead")}</p>
           </>
         ) : paused ? (
@@ -91,7 +92,7 @@ export function WaitingRoom({
           </>
         ) : scheduledStartAt ? (
           <>
-            <h1 className="text-muted-foreground text-xs font-medium">{t("cp.waiting.startsIn", { round: roundLabel })}</h1>
+            <h1 className="text-muted-foreground text-xs font-medium">{t("cp.waiting.startsIn", { round: lang === "en" ? roundLabel.toLowerCase() : roundLabel })}</h1>
             <p role="timer" className={clockClass}>
               {left === null ? "--:--:--" : countdown(left, t("cp.daySuffix"))}
             </p>
@@ -121,12 +122,10 @@ export function WaitingRoom({
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_28.5rem]">
       <div className="space-y-4">
         {main}
-        <Card size="sm">
-          <CardContent className="flex gap-3">
-            <LogOutIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-            <p>{t("cp.focus.recordedNote")}</p>
-          </CardContent>
-        </Card>
+        <Alert>
+          <LogOutIcon />
+          <AlertDescription>{t("cp.focus.recordedNote")}</AlertDescription>
+        </Alert>
       </div>
       {aside}
     </div>
