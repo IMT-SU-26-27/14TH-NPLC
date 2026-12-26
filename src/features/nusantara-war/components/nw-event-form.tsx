@@ -23,16 +23,15 @@ export function NwEventForm({ options, currentRound }: NwEventFormProps) {
   const [state, action, pending] = useKeyedFormAction(saveNwEvent);
   const [type, setType] = useState<NwEventType>("investment");
   const [when, setWhen] = useState("scheduled");
-  const [picked, setPicked] = useState("");
+  const [picked, setPicked] = useState(() => (options.rounds.find((r) => r.value === String(currentRound)) ?? options.rounds[0])?.value ?? "");
   const [announce, setAnnounce] = useState(true);
   const errors = state.fieldErrors ?? {};
   useActionToast(state, { successOnly: true });
 
   const types = NW_EVENT_TYPES.map((value) => ({ value, label: t(`nw.admin.events.type.${value}`) }));
   const times = (["scheduled", "now"] as const).map((value) => ({ value, label: t(`nw.admin.events.when.${value}`) }));
-  // The admin's own choice stays when the current round changes.
-  const round =
-    options.rounds.find((r) => r.value === picked) ?? options.rounds.find((r) => r.value === String(currentRound)) ?? options.rounds[0];
+  // A round that has ended leaves the list. The admin picks again: the event must not move to the next round by itself.
+  const round = options.rounds.find((r) => r.value === picked);
 
   return (
     <Card>
@@ -56,7 +55,7 @@ export function NwEventForm({ options, currentRound }: NwEventFormProps) {
                 <NwSelectField name="when" label={t("nw.admin.events.whenLabel")} items={times} value={when} onValueChange={setWhen} />
                 {when === "scheduled" && (
                   <>
-                    <NwSelectField name="round" label={t("nw.admin.rounds.round")} items={options.rounds} value={round?.value ?? ""} onValueChange={setPicked} />
+                    <NwSelectField name="round" label={t("nw.admin.rounds.round")} items={options.rounds} value={picked} onValueChange={setPicked} />
                     <NwInputField name="minute" type="number" min={0} max={240} step="any" label={t("nw.admin.events.minute")} errors={errors} required />
                   </>
                 )}
