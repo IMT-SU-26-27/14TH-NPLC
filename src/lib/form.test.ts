@@ -25,6 +25,7 @@ test("a signed-out press says so, and keeps the request key", () => {
   const message = databaseErrorMessage({ code: "42501", message: "permission denied for function nw_pos_save" });
   assert.equal(message, "errors.signInAgain");
   assert.ok(isUnsettled(message));
+  assert.ok(isUnsettled("validation.fixFields"));
   assert.ok(!isUnsettled("nw.errors.team_not_in_slot"));
   assert.ok(!isUnsettled(undefined));
 });

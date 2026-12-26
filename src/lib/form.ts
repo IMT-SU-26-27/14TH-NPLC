@@ -24,9 +24,9 @@ export function successState(message: string): FormState {
   return { status: "success", message };
 }
 
-// Answers that say nothing about an earlier send of the same request: the database's answer was lost, or this person was
-// refused before the database looked for it. Until another answer arrives, sending again must use the same key.
-const UNSETTLED = ["errors.generic", "errors.signInAgain", "errors.adminOnly", "errors.permission", "rally.errors.notAssigned"];
+// Answers that say nothing about an earlier send of the same request: the database's answer was lost, or the person or the
+// form was refused before the database looked for it. Until another answer arrives, sending again must use the same key.
+const UNSETTLED = ["errors.generic", "validation.fixFields", "errors.signInAgain", "errors.adminOnly", "errors.permission", "rally.errors.notAssigned"];
 
 export function isUnsettled(message?: string): boolean {
   return !!message && UNSETTLED.includes(message);
