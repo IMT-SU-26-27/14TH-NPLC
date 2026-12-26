@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { lookupRallyTeam, recordRallyResult, undoRallyResult } from "@/lib/actions/rally";
 import { useI18n } from "@/hooks/use-i18n";
 import { feedbackError, feedbackRead, feedbackSaved, feedbackUndone, sayWhenSlow } from "@/lib/rally/feedback";
@@ -13,6 +13,7 @@ export function useRallyStation(postId: string) {
   const [view, setView] = useState<RallyStationView>({ step: "scan" });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const undoneAt = useRef(0);
 
   function fail(message: string) {
     feedbackError();
@@ -53,6 +54,8 @@ export function useRallyStation(postId: string) {
 
   function record(outcome: RallyOutcome) {
     if (view.step !== "team" || view.saving) return;
+    // The result buttons appear where "undo" was: the second tap of a double tap must not record a result.
+    if (Date.now() - undoneAt.current < 800) return;
     const current = view;
     setError(null);
     setView({ ...current, saving: outcome });
@@ -86,6 +89,7 @@ export function useRallyStation(postId: string) {
         const undone = await sayWhenSlow(t("rally.lo.noAnswer"), undoRallyResult(current.result.result_id));
         if (undone.ok) {
           feedbackUndone();
+          undoneAt.current = Date.now();
           // Back to the same team with a new request id, so the LO can press the right button.
           setView({ step: "team", team: { ...current.team, result_id: null, outcome: null, points: null, recorded_at: null, undo_until: null }, requestId: crypto.randomUUID(), saving: null });
         } else {
@@ -108,6 +112,7 @@ export function useRallyStation(postId: string) {
         const undone = await sayWhenSlow(t("rally.lo.noAnswer"), undoRallyResult(resultId));
         if (undone.ok) {
           feedbackUndone();
+          undoneAt.current = Date.now();
           setView((now) =>
             now.step === "team" && now.team.result_id === resultId
               ? { ...now, team: { ...now.team, result_id: null, outcome: null, points: null, recorded_at: null, undo_until: null }, requestId: crypto.randomUUID() }
