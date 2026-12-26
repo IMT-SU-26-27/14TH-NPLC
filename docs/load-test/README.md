@@ -1,6 +1,6 @@
 # Load test VPS (satu perintah)
 
-`scripts/load-test-all.sh` menjalankan seluruh load test sekali jalan di VPS, lalu menulis satu laporan Markdown di folder ini (`docs/load-test/<tanggal>.md`).
+`scripts/load-test-all.sh` menjalankan seluruh load test sekali jalan di VPS, lalu menulis satu laporan Markdown di folder ini (`docs/load-test/<tanggal-jam>.md`).
 
 ## Yang dijalankan
 
@@ -25,6 +25,16 @@ scripts/load-test-all.sh --env /path/ke/env-test --yes          # + --pr untuk l
 - `--rally-base` (Rally / Nusantara War) harus situs **tanpa** `SITE_MODE=contest`, karena mode contest mengarahkan semua halaman Rally ke `/cp`. Jalankan container kedua dari image yang sama (dari `staging` yang sudah berisi Nusantara War), dengan env test yang sama tanpa `SITE_MODE`, misalnya bernama `nplc-test-full`. Script memakainya otomatis dan berhenti dengan pesan jelas kalau yang ada hanya situs mode contest.
 - Pilihan lain: `--rally-teams 50 --phones 3 --cp-stages 10,20,30 --seconds 300 --interval 2 --keep --pr`.
 - Butuh docker dan `openssl`. Kalau node 20+ dan pnpm tidak ada di host, semua langkah node otomatis dijalankan di container `node:22` sementara. Database test harus sudah punya semua migration, termasuk `20261226100000` (Nusantara War).
+
+## Bot dari laptop lain (angka paling bersih)
+
+VPS hanya melayani, seperti saat lomba. Langkahnya:
+
+1. Di VPS: `scripts/load-test-all.sh --monitor-only`. Monitor mencatat tiap 2 detik sampai Ctrl+C dan menulis nama folder run-nya.
+2. Di laptop: jalankan `pnpm load:cp ... --out cp.json` dan `pnpm load:nw ... --out nw.json` seperti biasa.
+3. Tekan Ctrl+C di VPS, salin `cp.json` dan `nw.json` ke folder run itu, lalu: `scripts/load-test-all.sh --report <folder run> --pr`.
+
+Fase CP dan Rally diambil dari jam mulai dan selesai yang ditulis bot sendiri, jadi jam laptop dan VPS harus sinkron (NTP).
 
 ## Catatan
 
