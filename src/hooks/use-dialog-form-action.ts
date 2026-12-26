@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { initialFormState } from "@/lib/form";
+import { sayWhenSlow } from "@/lib/rally/feedback";
 import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import type { FormState } from "@/types";
@@ -14,7 +15,7 @@ export function useDialogFormAction(serverAction: (prev: FormState, formData: Fo
   // The answer that was already there when the dialog opened: its error belongs to the last time.
   const [old, setOld] = useState<FormState | null>(null);
   const [state, action, pending] = useFormAction(async (prev: FormState, formData: FormData) => {
-    const next = await serverAction(prev, formData);
+    const next = await sayWhenSlow(t("rally.lo.noAnswer"), serverAction(prev, formData));
     if (next.status === "success" && next.message) {
       toast.success(t(next.message));
       setOpen(false);
