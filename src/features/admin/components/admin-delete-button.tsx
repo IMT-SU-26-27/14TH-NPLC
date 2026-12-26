@@ -44,7 +44,7 @@ const TARGETS = {
   },
 } as const;
 
-export function AdminDeleteButton({ id, label, target }: AdminDeleteButtonProps) {
+export function AdminDeleteButton({ id, label, name, target }: AdminDeleteButtonProps) {
   const { open, setOpen, pending, run } = useConfirmAction();
   const config = TARGETS[target];
   const { t } = useI18n();
@@ -58,7 +58,10 @@ export function AdminDeleteButton({ id, label, target }: AdminDeleteButtonProps)
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{t(config.title)}</AlertDialogTitle>
-          <AlertDialogDescription>{t(config.description)}</AlertDialogDescription>
+          <AlertDialogDescription>
+            {name && `${name} · `}
+            {t(config.description)}
+          </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
