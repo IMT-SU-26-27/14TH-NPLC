@@ -13,7 +13,10 @@ export function useRallyStation(postId: string) {
   const [view, setView] = useState<RallyStationView>({ step: "scan" });
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const undoneAt = useRef(0);
+  // When a result was last saved or undone. The two sets of buttons swap places on the screen, so the second tap of a
+  // double tap would land on the other one and take the first one back.
+  const changedAt = useRef(0);
+  const justChanged = () => Date.now() - changedAt.current < 800;
 
   function fail(message: string) {
     feedbackError();
@@ -53,9 +56,7 @@ export function useRallyStation(postId: string) {
   }
 
   function record(outcome: RallyOutcome) {
-    if (view.step !== "team" || view.saving) return;
-    // The result buttons appear where "undo" was: the second tap of a double tap must not record a result.
-    if (Date.now() - undoneAt.current < 800) return;
+    if (view.step !== "team" || view.saving || justChanged()) return;
     const current = view;
     setError(null);
     setView({ ...current, saving: outcome });
@@ -67,6 +68,7 @@ export function useRallyStation(postId: string) {
         );
         if (saved.ok) {
           feedbackSaved();
+          changedAt.current = Date.now();
           setView({ step: "saved", team: current.team, result: saved.data, undoing: false });
         } else {
           fail(saved.message);
@@ -80,7 +82,7 @@ export function useRallyStation(postId: string) {
   }
 
   function undoSaved() {
-    if (view.step !== "saved" || view.undoing) return;
+    if (view.step !== "saved" || view.undoing || justChanged()) return;
     const current = view;
     setError(null);
     setView({ ...current, undoing: true });
@@ -89,7 +91,7 @@ export function useRallyStation(postId: string) {
         const undone = await sayWhenSlow(t("rally.lo.noAnswer"), undoRallyResult(current.result.result_id));
         if (undone.ok) {
           feedbackUndone();
-          undoneAt.current = Date.now();
+          changedAt.current = Date.now();
           // Back to the same team with a new request id, so the LO can press the right button.
           setView({ step: "team", team: { ...current.team, result_id: null, outcome: null, points: null, recorded_at: null, undo_until: null }, requestId: crypto.randomUUID(), saving: null });
         } else {
@@ -112,7 +114,7 @@ export function useRallyStation(postId: string) {
         const undone = await sayWhenSlow(t("rally.lo.noAnswer"), undoRallyResult(resultId));
         if (undone.ok) {
           feedbackUndone();
-          undoneAt.current = Date.now();
+          changedAt.current = Date.now();
           setView((now) =>
             now.step === "team" && now.team.result_id === resultId
               ? { ...now, team: { ...now.team, result_id: null, outcome: null, points: null, recorded_at: null, undo_until: null }, requestId: crypto.randomUUID() }
