@@ -23,6 +23,8 @@ export function useDialogFormAction(serverAction: (prev: FormState, formData: Fo
   });
 
   function changeOpen(next: boolean) {
+    // Closed during a save and opened again, the late answer would close it with new text in it.
+    if (!next && pending) return;
     if (next) setOld(state);
     setOpen(next);
   }
