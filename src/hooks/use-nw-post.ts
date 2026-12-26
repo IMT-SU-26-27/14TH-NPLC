@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { claimNwTeam, loadNwPost, releaseNwTeam, saveNwPost } from "@/lib/actions/nusantara-war";
+import { isUnsettled } from "@/lib/form";
 import { feedbackError, feedbackRead, feedbackSaved, sayWhenSlow } from "@/lib/rally/feedback";
 import { useI18n } from "@/hooks/use-i18n";
 import type { ActionResult } from "@/types";
@@ -18,9 +19,8 @@ export function useNwPost(initial: NwPosState) {
   const [saved, setSaved] = useState<NwPosSaved[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  // Kept until a clear answer arrives, so saving again after a lost connection cannot pay twice. "errors.generic" also
-  // means that the site lost the database's answer. Until then the slots also stay as they were sent: emptied by a reload,
-  // the LO would scan the same teams again and pay them twice.
+  // Kept until a clear answer arrives, so saving again after a lost connection cannot pay twice. Until then the
+  // slots also stay as they were sent: emptied by a reload, the LO would scan the same teams again and pay them twice.
   const key = useRef<string | null>(null);
   const postId = initial.post.id;
 
@@ -32,7 +32,7 @@ export function useNwPost(initial: NwPosState) {
     startTransition(async () => {
       try {
         const result = await sayWhenSlow(t("rally.lo.noAnswer"), action());
-        if (result.ok || result.message !== "errors.generic") key.current = null;
+        if (result.ok || !isUnsettled(result.message)) key.current = null;
         if (result.ok) onOk(result.data);
         else {
           feedbackError();

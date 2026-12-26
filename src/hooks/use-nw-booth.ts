@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { dealNwBooth, openNwBooth } from "@/lib/actions/nusantara-war";
+import { isUnsettled } from "@/lib/form";
 import { feedbackError, feedbackRead, feedbackSaved, sayWhenSlow } from "@/lib/rally/feedback";
 import { useI18n } from "@/hooks/use-i18n";
 import type { NwBooth, NwBoothView, NwCatalog, NwDeal } from "@/types/nusantara-war";
@@ -62,8 +63,7 @@ export function useNwBooth(booth: NwBooth, initial: NwCatalog) {
       unanswered.current.set(signature, key);
       try {
         const result = await sayWhenSlow(t("rally.lo.noAnswer"), dealNwBooth({ booth, key, registrationId: team.registration_id, code: team.code, deal }));
-        // "errors.generic" also means that the site lost the database's answer.
-        if (result.ok || result.message !== "errors.generic") unanswered.current.delete(signature);
+        if (result.ok || !isUnsettled(result.message)) unanswered.current.delete(signature);
         if (result.ok) {
           feedbackSaved();
           toast.success(t(result.message ?? "", result.params));

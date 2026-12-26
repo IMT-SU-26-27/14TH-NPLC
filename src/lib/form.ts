@@ -24,6 +24,14 @@ export function successState(message: string): FormState {
   return { status: "success", message };
 }
 
+// Answers that say nothing about an earlier send of the same request: the database's answer was lost, or this person was
+// refused before the database looked for it. Until another answer arrives, sending again must use the same key.
+const UNSETTLED = ["errors.generic", "errors.signInAgain", "errors.adminOnly", "errors.permission", "rally.errors.notAssigned"];
+
+export function isUnsettled(message?: string): boolean {
+  return !!message && UNSETTLED.includes(message);
+}
+
 // A Supabase Auth error as a dictionary key. Auth's own texts are English, so none is shown as-is.
 export function authErrorKey(error: { code?: string; status?: number }): string {
   if (error.code === "same_password") return "auth.errors.samePassword";
@@ -72,6 +80,8 @@ const RAISED: [string, string][] = [
   ["A team needs exactly one leader", "errors.teamSize"],
   ["The team leader cannot be removed", "errors.leaderProtected"],
   ["Sign in to", "errors.signInAgain"],
+  // Signed-in users may call every function the site uses, so only a signed-out one is refused here.
+  ["permission denied for function", "errors.signInAgain"],
   ["This team has been disqualified", "errors.disqualified"],
   ["Only an admin can disqualify a team", "errors.adminOnly"],
 ];
