@@ -1644,6 +1644,12 @@ export const en: Dictionary = {
       notQualifiedTitle: "{team} did not make the Final",
       notQualifiedLead: "Thank you for joining NPLC XIV. See you at the next competition.",
     },
+    afterContest: {
+      historyTitle: "Team submission history",
+      historyLead: "Every Submit your team made in the contest, newest first. Runs are not in the history.",
+      historyEmpty: "Your team has not submitted anything",
+      back: "Back",
+    },
     waiting: {
       title: "Waiting room",
       scheduledTitle: "The contest hasn't started yet",

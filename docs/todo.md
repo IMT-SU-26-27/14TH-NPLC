@@ -126,6 +126,10 @@ Spesifikasinya di [serah-terima-lomba-cp.md](design/serah-terima-lomba-cp.md).
 - [x] Layar 2 panel hasil: [latest-result.tsx](../src/features/cp/components/latest-result.tsx)
 - [ ] Layar 4 ruang tunggu. Sudah berfungsi, desain v89 belum: bar lomba, info sesi, checklist
 - [ ] Layar 6 hasil penyisihan. Sudah berfungsi, desain v89 belum: undangan final dan ringkasan tim
+- [x] Hasil akhir penyisihan untuk peserta, terbuka setelah finalis diumumkan: `/cp/result/leaderboard`
+- [x] Riwayat submission tim, terbuka setelah babak selesai: `/cp/result/submissions`. Desain v89 belum
+- [ ] Tombol ke dua halaman itu di layar 6 dan di ruang tunggu yang sudah selesai
+- [ ] Sebelum masuk production: tanya Event apakah peserta boleh melihat hasil akhir penyisihan setelah pengumuman
 - [ ] Bug banner fullscreen: [contest-focus-monitor.tsx](../src/features/cp/components/contest-focus-monitor.tsx)
 - [ ] Layar besar dicoba dengan submission sungguhan di DEV
 

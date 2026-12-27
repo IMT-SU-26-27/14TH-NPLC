@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/data/auth";
 import { searchPattern } from "@/lib/search-pattern";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { CompetitionOption } from "@/types/admin";
+import { problemLetter } from "@/lib/cp/problem-letter";
 import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
 import type {
   AdminContest,
@@ -17,6 +18,7 @@ import type {
   CpRound,
   CpTeamResult,
   CpSessionStatus,
+  FinishedProblem,
   FocusEventRow,
   FocusFilters,
   FocusSummaryRow,
@@ -25,6 +27,7 @@ import type {
   ProblemView,
   RecentSubmission,
   TeamStanding,
+  TeamSubmission,
   TeamWarningStatus,
 } from "@/types/cp";
 
@@ -241,6 +244,30 @@ export async function listLeaderboardProblems(competitionId: string, round: CpRo
     .eq("is_published", true)
     .order("level").throwOnError();
   return data ?? [];
+}
+
+// The problems of finished rounds, names only: participants cannot read cp_problems once the contest has ended.
+export async function listFinishedProblems(competitionId: string): Promise<FinishedProblem[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("cp_problem_names", { p_competition_id: competitionId }).throwOnError();
+  return data ?? [];
+}
+
+// Every Submit of the team in both rounds, newest first, for after the contest.
+export async function listTeamSubmissions(competitionId: string, registrationId: string): Promise<TeamSubmission[]> {
+  const supabase = await createSupabaseServerClient();
+  const [problems, { data }] = await Promise.all([
+    listFinishedProblems(competitionId),
+    supabase
+      .from("cp_submissions")
+      .select("id, problem_id, language, verdict, already_solved, passed, total, score, max_time_ms, max_memory_kb, created_at")
+      .eq("registration_id", registrationId)
+      .order("created_at", { ascending: false }).throwOnError(),
+  ]);
+  // Letters start at A again in each round.
+  const rounds = Map.groupBy(problems, (p) => p.round);
+  const byId = new Map([...rounds.values()].flatMap((list) => list.map((p, i) => [p.id, { ...p, letter: problemLetter(i) }] as const)));
+  return (data ?? []).map(({ problem_id, ...row }) => ({ ...row, problem: byId.get(problem_id) ?? null }));
 }
 
 // ----- Admin -----

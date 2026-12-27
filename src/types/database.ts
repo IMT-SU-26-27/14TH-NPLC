@@ -2838,6 +2838,16 @@ export type Database = {
         }
         Returns: string
       }
+      cp_problem_names: {
+        Args: { p_competition_id: string }
+        Returns: {
+          id: string
+          round: Database["public"]["Enums"]["cp_round"]
+          level: number
+          title: string
+          title_en: string
+        }[]
+      }
       cp_leaderboard_freeze_check: {
         Args: { p_competition_id: string }
         Returns: string

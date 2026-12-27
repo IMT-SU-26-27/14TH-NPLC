@@ -1645,6 +1645,12 @@ export const id = {
       notQualifiedTitle: "{team} belum lolos ke Babak Final",
       notQualifiedLead: "Terima kasih sudah ikut NPLC XIV. Sampai jumpa di kompetisi berikutnya.",
     },
+    afterContest: {
+      historyTitle: "Riwayat submission tim",
+      historyLead: "Semua Submit tim kamu selama lomba, dari yang terbaru. Run tidak masuk riwayat.",
+      historyEmpty: "Tim kamu belum pernah Submit",
+      back: "Kembali",
+    },
     waiting: {
       title: "Ruang tunggu",
       scheduledTitle: "Kontes belum dimulai",
