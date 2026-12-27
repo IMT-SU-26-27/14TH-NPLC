@@ -486,10 +486,6 @@ export type WaitingRulesProps = {
   paused: boolean;
 };
 
-export type ContestFocusMonitorProps = {
-  live: boolean;
-};
-
 export type CodeTextProps = {
   text: string;
 };
