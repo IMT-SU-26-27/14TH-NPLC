@@ -28,6 +28,8 @@ const LANGUAGES = [
 // The waiting room's right column: what to do before the start, or during a pause.
 export function WaitingRules({ lang, round, paused }: WaitingRulesProps) {
   const t = getT(lang);
+  // The final is played on site, so there is no Zoom to stay on.
+  const pauseItems = round === "final" ? PAUSE_ITEMS.filter((item) => item !== "stay") : PAUSE_ITEMS;
   const list = (keys: readonly string[], prefix: string) => (
     <ul className="space-y-2">
       {keys.map((key) => (
@@ -50,7 +52,7 @@ export function WaitingRules({ lang, round, paused }: WaitingRulesProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         {paused ? (
-          list(PAUSE_ITEMS, "cp.waiting.pause")
+          list(pauseItems, "cp.waiting.pause")
         ) : (
           <>
             {SECTIONS[round].map((section) => (
