@@ -12,7 +12,7 @@ export function useContestEnd(endsAt: string | null) {
     let active = true;
     void serverClockOffset().then((offset) => {
       if (!active || !endsAt) return;
-      timer = setTimeout(() => setContestClosed("timeUp"), Math.max(0, new Date(endsAt).getTime() - Date.now() - offset));
+      timer = setTimeout(() => setContestClosed("timeUp"), Math.max(0, new Date(endsAt).getTime() - Date.now() - (offset ?? 0)));
     });
     return () => {
       active = false;
