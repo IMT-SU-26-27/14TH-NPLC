@@ -44,6 +44,15 @@ export function formatWibTime(value: string, lang: Locale): string {
   );
 }
 
+// A clock with whole days shown apart, e.g. "3 hari 04:59:58". The no-break space keeps the number with its unit.
+export function formatCountdown(seconds: number, lang: Locale): string {
+  const days = Math.floor(seconds / 86400);
+  const clock = formatClock(seconds % 86400);
+  if (days === 0) return clock;
+  const unit = lang === "id" ? "hari" : days === 1 ? "day" : "days";
+  return `${days}\u00a0${unit} ${clock}`;
+}
+
 // With seconds, for judging records where the order of submissions matters.
 export function formatTimestamp(value: string, lang: Locale): string {
   const formatted = new Intl.DateTimeFormat(INTL_LOCALE[lang], {

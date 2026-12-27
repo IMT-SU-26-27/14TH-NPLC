@@ -1512,7 +1512,6 @@ export const id = {
     },
     timeLeft: "Sisa waktu",
     noEndTime: "Tanpa jadwal selesai",
-    daySuffix: "h",
     ended: "Kontes selesai",
     live: "Berlangsung",
     paused: "Dijeda",

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { CircleCheckIcon, ClockIcon, LogOutIcon, TimerIcon } from "lucide-react";
 import { toast } from "sonner";
-import { formatClock, formatEventStart } from "@/lib/format";
+import { formatClock, formatCountdown, formatEventStart } from "@/lib/format";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
@@ -13,13 +13,6 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { WaitingFacts } from "@/features/cp/components/waiting-facts";
 import type { WaitingRoomProps } from "@/types/cp";
-
-// Far from the start, days are shown apart: "23h 04:00:00".
-function countdown(seconds: number, daySuffix: string) {
-  const days = Math.floor(seconds / 86400);
-  const clock = formatClock(seconds % 86400);
-  return days > 0 ? `${days}${daySuffix} ${clock}` : clock;
-}
 
 // Moves the team into the contest the moment an admin presses start (Supabase Realtime on cp_sessions).
 // Uses a full page load, not router.replace: the client router can reuse the cached
@@ -94,7 +87,7 @@ export function WaitingRoom({
           <>
             <h1 className="text-muted-foreground text-xs font-medium">{t("cp.waiting.startsIn", { round: lang === "en" ? roundLabel.toLowerCase() : roundLabel })}</h1>
             <p role="timer" className={clockClass}>
-              {left === null ? "--:--:--" : countdown(left, t("cp.daySuffix"))}
+              {left === null ? "--:--:--" : formatCountdown(left, lang)}
             </p>
             <p className="font-medium">{formatEventStart(scheduledStartAt, lang)}</p>
             <p className={leadClass}>{t("cp.waiting.scheduledLead")}</p>

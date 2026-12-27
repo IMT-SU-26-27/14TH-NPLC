@@ -1511,7 +1511,6 @@ export const en: Dictionary = {
     },
     timeLeft: "Time left",
     noEndTime: "No end time",
-    daySuffix: "d",
     ended: "Contest ended",
     live: "Live",
     paused: "Paused",
