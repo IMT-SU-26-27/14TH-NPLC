@@ -918,6 +918,10 @@ export type TeamWarningStatus = {
   reason: string | null;
 };
 
+export type ContestFocusMonitorProps = {
+  live: boolean;
+};
+
 export type FocusAwayState = {
   kind: CpFocusKind;
   startedAt: number;
