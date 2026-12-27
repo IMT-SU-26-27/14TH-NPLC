@@ -21,7 +21,7 @@ export function WorkspaceSkeleton() {
           <Skeleton className="h-3.5 w-5/6" />
           <Skeleton className="mt-4 h-20" />
         </Card>
-        <div className="grid gap-3 max-lg:hidden lg:grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)]">
+        <div className="grid gap-3 max-lg:hidden lg:grid-rows-[minmax(0,13fr)_minmax(0,7fr)]">
           <Card className="gap-3 p-3">
             <Skeleton className="h-8" />
             <Skeleton className="flex-1" />

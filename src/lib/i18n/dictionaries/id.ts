@@ -1339,6 +1339,7 @@ export const id = {
         enlarge: "Perbesar",
         shrink: "Perkecil",
         resize: "Geser untuk mengubah lebar soal, klik dua kali untuk kembali normal",
+        resizeHeight: "Geser untuk mengubah tinggi editor, klik dua kali untuk kembali normal",
         position: "Baris {line}, Kolom {column}",
         languages: { python: "Python", cpp: "C++", java: "Java" },
         compilers: { python: "3.8.1", cpp: "GCC 9.2.0", java: "OpenJDK 13.0.1" },
@@ -1460,6 +1461,7 @@ export const id = {
         fullscreenRule: "Keluar dari layar penuh lebih dari 30 detik dihitung satu peringatan.",
         backToFullscreen: "Layar penuh lagi",
         returnWithin: "Kembali dalam {time} supaya tidak dihitung sebagai peringatan.",
+        enterWithin: "Masuk dalam {time} supaya tidak dihitung sebagai peringatan.",
       },
       list: {
         heading: "Soal",

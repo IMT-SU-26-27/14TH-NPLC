@@ -11,10 +11,12 @@ import { useContestEnd } from "@/hooks/use-contest-end";
 import { useCooldown } from "@/hooks/use-cooldown";
 import { useI18n } from "@/hooks/use-i18n";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { usePanelSize } from "@/hooks/use-panel-size";
 import { useProblemPanelWidth } from "@/hooks/use-problem-panel-width";
-import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CodeEditorPanel } from "@/features/cp/components/code-editor-panel";
+import { PanelDivider } from "@/features/cp/components/panel-divider";
 import { ResultsPanel } from "@/features/cp/components/results-panel";
 import { ResultsStack } from "@/features/cp/components/results-stack";
 import type { ActionResult } from "@/types";
@@ -22,7 +24,7 @@ import type { JudgeKind, JudgeReport, JudgeRequest, ProblemWorkspaceProps, Submi
 
 const TABS: WorkspaceTab[] = ["problem", "code", "result"];
 
-// From 1024px: the statement (server-rendered) on the left, the editor above the results on the right, with a divider
+// From 1024px: the statement (server-rendered) on the left, the editor above the results on the right, with dividers
 // to drag between them. "Enlarge" only hides the statement in this tab: the browser's own fullscreen is the contest's
 // (leaving it counts as a warning), so neither that API nor the Esc key is used here. Below 1024px: three tabs.
 export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, statement, recent, cooldownSeconds, limits, bestPoints, endsAt }: ProblemWorkspaceProps) {
@@ -32,7 +34,8 @@ export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, 
   useContestEnd(endsAt);
   const closed = useContestClosed();
   const desktop = useMediaQuery("(min-width: 1024px)", true);
-  const { panelRef, defaultWidth, onLayoutChanged, reset } = useProblemPanelWidth(desktop);
+  const width = useProblemPanelWidth(desktop);
+  const height = usePanelSize("nplc:cp:editor-height", "65%", desktop);
   const [report, setReport] = useState<JudgeReport | null>(null);
   const [request, setRequest] = useState<JudgeRequest | null>(null);
   const [enlarged, setEnlarged] = useState(false);
@@ -148,31 +151,30 @@ export function ProblemWorkspace({ problemId, letter, team, switcher, warnings, 
       </div>
       <ResizablePanelGroup
         disabled={enlarged}
-        onLayoutChanged={onLayoutChanged}
+        onLayoutChanged={width.onLayoutChanged}
         className={cn("min-h-0 flex-1", enlarged && "[&>#cp-code-panel]:flex-1! [&>#cp-problem-divider]:hidden [&>#cp-problem-panel]:hidden!")}
       >
         <ResizablePanel
           id="cp-problem-panel"
-          panelRef={panelRef}
-          defaultSize={defaultWidth}
+          panelRef={width.panelRef}
+          defaultSize={width.defaultSize}
           minSize={320}
           groupResizeBehavior="preserve-pixel-size"
           className="p-px"
         >
           {problemPanel}
         </ResizablePanel>
-        {/* The six dots are a background, because the shadcn handle draws a bar and takes no children. */}
-        <ResizableHandle
-          id="cp-problem-divider"
-          aria-label={t("cp.contest.code.resize")}
-          title={t("cp.contest.code.resize")}
-          disableDoubleClick
-          onDoubleClick={reset}
-          className="before:text-muted-foreground w-3 rounded-sm bg-transparent before:h-[15px] before:w-[10px] before:bg-[radial-gradient(circle,currentColor_1.25px,transparent_1.6px)] before:bg-size-[5px_5px] hover:before:text-primary after:hidden"
-        />
-        <ResizablePanel id="cp-code-panel" minSize={440} className="grid grid-rows-[minmax(0,1.2fr)_minmax(0,1fr)] gap-3 p-px">
-          {codePanel}
-          <ResultsPanel {...results} />
+        <PanelDivider id="cp-problem-divider" label={t("cp.contest.code.resize")} onReset={width.reset} />
+        <ResizablePanel id="cp-code-panel" minSize={440}>
+          <ResizablePanelGroup orientation="vertical" onLayoutChanged={height.onLayoutChanged}>
+            <ResizablePanel id="cp-editor-panel" panelRef={height.panelRef} defaultSize={height.defaultSize} minSize={200} className="p-px">
+              {codePanel}
+            </ResizablePanel>
+            <PanelDivider id="cp-editor-divider" label={t("cp.contest.code.resizeHeight")} onReset={height.reset} />
+            <ResizablePanel id="cp-results-panel" minSize={140} className="p-px">
+              <ResultsPanel {...results} />
+            </ResizablePanel>
+          </ResizablePanelGroup>
         </ResizablePanel>
       </ResizablePanelGroup>
     </>

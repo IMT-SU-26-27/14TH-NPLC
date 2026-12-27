@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { closeOpenFocusEvents, recordFocusLeave, recordFocusReturn } from "@/lib/actions/cp-focus";
+import { setOutsideFullscreen } from "@/lib/cp/outside-fullscreen";
 import type { CpFocusKind, FocusAwayState, FocusReturnResult } from "@/types/cp";
 
 // Leaving for less than this is a flicker (a dialog of the browser itself, a focus bounce), not a decision.
@@ -90,12 +91,15 @@ export function useFocusMonitor(
       }
     };
 
-    const checkFullscreen = () => {
+    // Without an event it is the page opening: not in fullscreen yet, instead of leaving it.
+    const checkFullscreen = (event?: Event) => {
       if (document.fullscreenElement && outsideFullscreen) {
         finish(outsideFullscreen);
         outsideFullscreen = null;
+        setOutsideFullscreen(null);
       } else if (!document.fullscreenElement && !outsideFullscreen) {
         outsideFullscreen = start("fullscreen_exit");
+        setOutsideFullscreen({ since: outsideFullscreen.startedAt, exited: event !== undefined });
       }
     };
 
@@ -119,6 +123,7 @@ export function useFocusMonitor(
       document.removeEventListener("fullscreenchange", checkFullscreen);
       if (away) finish(away);
       if (outsideFullscreen) finish(outsideFullscreen);
+      setOutsideFullscreen(null);
       // Left through a link to another part of the site. A server action called from there never runs (Next.js answers
       // {}), so the time is kept in the tab and the next contest page reports it.
       if (!/\/cp(\/|$)/.test(window.location.pathname)) sessionStorage.setItem(LEFT_SITE_KEY, String(Date.now()));

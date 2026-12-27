@@ -1338,6 +1338,7 @@ export const en: Dictionary = {
         enlarge: "Enlarge",
         shrink: "Shrink",
         resize: "Drag to change the problem's width, double-click to reset it",
+        resizeHeight: "Drag to change the editor's height, double-click to reset it",
         position: "Line {line}, Column {column}",
         languages: { python: "Python", cpp: "C++", java: "Java" },
         compilers: { python: "3.8.1", cpp: "GCC 9.2.0", java: "OpenJDK 13.0.1" },
@@ -1459,6 +1460,7 @@ export const en: Dictionary = {
         fullscreenRule: "Leaving it for more than 30 seconds counts as one warning.",
         backToFullscreen: "Back to full screen",
         returnWithin: "Return within {time} so it doesn't count as a warning.",
+        enterWithin: "Enter within {time} so it doesn't count as a warning.",
       },
       list: {
         heading: "Problems",

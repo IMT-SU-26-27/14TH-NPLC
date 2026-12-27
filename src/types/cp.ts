@@ -435,7 +435,18 @@ export type ContestNoticeProps = {
 export type FullscreenNoticeProps = {
   // Seconds left before being out of fullscreen counts as a warning; null when nothing is counting.
   secondsLeft: number | null;
+  // Was in fullscreen before; false when the team has not entered it yet on this page load.
+  exited: boolean;
   onEnter: () => void;
+};
+
+// since is on this browser's clock.
+export type OutsideFullscreen = { since: number; exited: boolean };
+
+export type PanelDividerProps = {
+  id: string;
+  label: string;
+  onReset: () => void;
 };
 
 // A warning the team just got. away is null when the page was closed while away, so its length is not known here.

@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ExpandIcon, ShieldAlertIcon } from "lucide-react";
 import { toast } from "sonner";
 import { useFocusMonitor } from "@/hooks/use-focus-monitor";
+import { useFullscreenReminder } from "@/hooks/use-fullscreen-reminder";
 import { useI18n } from "@/hooks/use-i18n";
 import { announceFocusWarning } from "@/lib/cp/focus-warning";
 import { formatDuration } from "@/lib/format";
@@ -23,6 +24,7 @@ export function ContestFocusMonitor() {
   const enabled = /\/cp(\/|$)/.test(pathname) && !pathname.includes("/cp/waiting") && !onResult;
   const problemId = PROBLEM_PATH.exec(pathname)?.[1] ?? null;
 
+  const { secondsLeft, exited } = useFullscreenReminder();
   const { fullscreen, enterFullscreen } = useFocusMonitor(enabled, problemId, (kind, ms, result, returnedAt) => {
     const duration = ms === null ? null : formatDuration(Math.max(1, Math.round(ms / 1000)), lang);
     if (result?.warned) {
@@ -53,11 +55,16 @@ export function ContestFocusMonitor() {
   if (fullscreen || onResult || problemId) return null;
 
   return (
-    <Alert className="mx-auto mt-6 w-[calc(100%-2rem)] max-w-[70rem]">
+    <Alert role={secondsLeft === null ? "alert" : "group"} className="mx-auto mt-6 w-[calc(100%-2rem)] max-w-[70rem]">
       <ShieldAlertIcon />
       <AlertTitle>{t("cp.focus.fullscreenTitle")}</AlertTitle>
       <AlertDescription>
         <p>{t("cp.focus.fullscreenLead")}</p>
+        {secondsLeft !== null && (
+          <p className="text-foreground font-medium">
+            {t(exited ? "cp.contest.leave.returnWithin" : "cp.contest.leave.enterWithin", { time: `0:${String(secondsLeft).padStart(2, "0")}` })}
+          </p>
+        )}
         <Button size="sm" className="mt-2" onClick={() => void enterFullscreen()}>
           <ExpandIcon />
           {t("cp.focus.fullscreenAction")}

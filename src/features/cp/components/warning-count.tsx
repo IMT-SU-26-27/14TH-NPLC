@@ -6,7 +6,7 @@ import { useContestClosed } from "@/hooks/use-contest-closed";
 import { useFocusWarning } from "@/hooks/use-focus-warning";
 import { useFullscreenReminder } from "@/hooks/use-fullscreen-reminder";
 import { useI18n } from "@/hooks/use-i18n";
-import { CP_FOCUS_WARNING_LIMIT, CP_FULLSCREEN_GRACE_SECONDS } from "@/lib/validations/cp";
+import { CP_FOCUS_WARNING_LIMIT } from "@/lib/validations/cp";
 import { ContestNotice } from "@/features/cp/components/contest-notice";
 import { FocusWarningBanner } from "@/features/cp/components/focus-warning-banner";
 import { FullscreenNotice } from "@/features/cp/components/fullscreen-notice";
@@ -18,7 +18,7 @@ export function WarningCount({ count, monitored }: WarningCountProps) {
   const { t } = useI18n();
   const closed = useContestClosed();
   const { warning, dismiss } = useFocusWarning();
-  const fullscreen = useFullscreenReminder(CP_FULLSCREEN_GRACE_SECONDS);
+  const fullscreen = useFullscreenReminder();
   const active = monitored && closed === null;
   const askFullscreen = active && fullscreen.needed;
   // The new warning is known before the page has refreshed its count.
@@ -27,11 +27,11 @@ export function WarningCount({ count, monitored }: WarningCountProps) {
 
   const notice =
     askFullscreen && fullscreen.secondsLeft !== null ? (
-      <FullscreenNotice secondsLeft={fullscreen.secondsLeft} onEnter={fullscreen.enter} />
+      <FullscreenNotice secondsLeft={fullscreen.secondsLeft} exited={fullscreen.exited} onEnter={fullscreen.enter} />
     ) : active && warning && total < CP_FOCUS_WARNING_LIMIT ? (
       <FocusWarningBanner warning={warning} onDismiss={dismiss} />
     ) : askFullscreen ? (
-      <FullscreenNotice secondsLeft={null} onEnter={fullscreen.enter} />
+      <FullscreenNotice secondsLeft={null} exited={fullscreen.exited} onEnter={fullscreen.enter} />
     ) : total >= CP_FOCUS_WARNING_LIMIT ? (
       <ContestNotice tone="destructive" icon={<TriangleAlertIcon />} lead={lead}>
         · {t("cp.focus.warningReached")}

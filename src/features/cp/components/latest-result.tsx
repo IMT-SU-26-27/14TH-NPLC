@@ -26,7 +26,7 @@ export function LatestResult({ report, recent, pending, limits, bestPoints, clos
         <RefusedNotice report={report} closed={closed !== null} cooldownSeconds={cooldownSeconds} onSubmitAgain={onSubmitAgain} />
       ) : (
         !closed && (
-          <Empty>
+          <Empty className="py-0">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <FileCodeIcon />
