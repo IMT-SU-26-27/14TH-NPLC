@@ -30,7 +30,7 @@ export function NwPostStation({ initial, seen }: NwPostStationProps) {
 
   return (
     <div className="space-y-8">
-      <NwClock key={state.clock.server_now} clock={state.clock} />
+      <NwClock clock={state.clock} />
       {saved ? (
         <NwSavedResults
           results={saved}

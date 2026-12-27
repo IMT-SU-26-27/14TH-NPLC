@@ -39,6 +39,9 @@ Isi file ini adalah perbaikan yang sudah ketahuan berguna, tapi **tidak dikerjak
 | C12 | Lebih dari satu lomba Rally | Tahun ini hanya ada satu |
 | C13 | Kerapian kecil di halaman admin | Tidak memengaruhi data |
 | C15 | Login dicek dua kali per halaman | Hasil uji beban masih cepat, dan perubahannya menyentuh seluruh situs |
+| C16 | Ketikan admin hilang kalau database gagal | Butuh dua kejadian bersamaan |
+| C17 | Layar besar berhenti di halaman 502 | Perbaikannya di proxy VPS |
+| C18 | Aturan pakai Nusantara War untuk admin dan LO | Kasus jarang, cukup dijelaskan saat briefing |
 
 ## A. Terbentur guidebook
 
@@ -210,6 +213,45 @@ Bagian ini kebalikannya: sistem **sudah** mengikuti keputusan baru, tapi guidebo
 - **Cerita:** Uji beban Nusantara War 25 Desember 2026 (50 tim, 150 HP) menunjukkan setiap halaman memanggil server Auth dua kali: sekali di `src/proxy.ts`, sekali di halamannya. Saat semua HP memuat ulang bersamaan, Auth memakai sekitar 1,2 core. Semua halaman lain yang butuh login memakai pola yang sama.
 - **Kenapa tidak sekarang:** Hasilnya masih cepat dan tanpa error. Mengganti cara cek login menyentuh seluruh situs dan butuh kunci JWT asimetris di Supabase production.
 - **Tahun depan:** Pakai kunci JWT asimetris lalu `getClaims()`, supaya login dicek di server web tanpa memanggil Auth.
+
+### C16. Ketikan admin hilang kalau database gagal
+
+- **Cerita:** Simulasi 25 Desember 2026: database gagal selama 20 detik saat seorang admin sedang mengisi form Nusantara War, lalu admin lain menyimpan sesuatu. Halaman error menggantikan form, dan setelah pulih isinya kosong.
+- **Kenapa tidak sekarang:** Butuh dua kejadian bersamaan, dan data yang sudah disimpan aman. Memperbaikinya berarti menyimpan draft di setiap form admin.
+- **Tahun depan:** Pakai penyimpanan draft yang sudah ada di form daftar akun untuk form admin yang panjang.
+
+### C17. Layar besar berhenti di halaman 502 setelah situs mati sebentar
+
+- **Cerita:** Simulasi 26 Desember 2026: situs mati 20 detik di saat acak, dan 2 dari 48 layar besar tetap di halaman 502 setelah situs hidup lagi. Itu terjadi kalau situs mati di antara pengecekan dan pemuatan ulang. Halaman 502 berasal dari Nginx Proxy Manager, jadi tidak ada script situs yang bisa mencoba lagi.
+- **Kenapa tidak sekarang:** Perbaikannya di pengaturan proxy pada VPS, bukan di kode. Sampai itu dipasang, muat ulang layar secara manual setelah situs mati atau setelah deploy.
+- **Usulan:** Halaman 502/504 yang memuat ulang dirinya sendiri. Halamannya sudah diuji lewat proxy tiruan (0 dari 48 layar berhenti), tetapi baris nginx ini belum pernah dijalankan:
+
+  ```nginx
+  error_page 502 504 @down;
+  location @down { internal; default_type text/html; return 502 '<meta http-equiv="refresh" content="5"><p>Situs sedang dimulai ulang</p>'; }
+  ```
+
+### C18. Aturan pakai Nusantara War untuk admin dan LO
+
+- **Cerita:** Simulasi 26 Desember 2026 menemukan beberapa keadaan jarang yang hasilnya bisa salah. Memperbaikinya di kode butuh kolom atau layar baru, sedangkan aturan singkat sudah cukup.
+- **Untuk admin:**
+  - Jangan ubah kekuatan item atau hadiah pos saat ronde berjalan.
+  - Selesaikan semua koreksi pos sebelum mengubah hadiah. Koreksi memakai hadiah yang berlaku sekarang, bukan hadiah saat permainan itu dimainkan. Kalau hadiah sudah terlanjur berubah, betulkan selisihnya lewat event "Tambah atau kurangi uang".
+  - Satu admin saja yang membuka dan menutup booth. Kalau dua admin menekan booth yang sama hampir bersamaan, penutupan yang pertama bisa terbuka lagi.
+- **Untuk LO:** Satu orang saja yang menekan Simpan di satu pos. Setelah memuat ulang halaman, cek hasil terakhir dulu sebelum menyimpan lagi, supaya hadiah tidak dibayar dua kali. Sebelum menekan "Keluarkan", lihat dulu nama timnya kalau ada LO lain di pos yang sama.
+- **Tahun depan:** Simpan hadiah menang dan kalah di setiap hasil pos, lalu pakai angka itu saat koreksi.
+
+### C19. Setiap halaman membawa seluruh kamus teks
+
+- **Cerita:** Audit Rally 26 Desember 2026: halaman HP peserta berukuran 255 KB (82 KB setelah dikompres), dan sebagian besar isinya kamus teks seluruh situs yang ikut dua kali, termasuk teks CP dan admin. Kalau 150 HP memuat ulang bersamaan, itu sekitar 12 MB.
+- **Kenapa tidak sekarang:** Uji beban 150 HP dengan ukuran ini lancar tanpa error. Memecah kamus menyentuh semua halaman, bukan hanya Rally.
+- **Tahun depan:** Kirim hanya bagian kamus yang dipakai halaman itu.
+
+### C20. Tabel `rally_leaderboard_snapshots` tidak pernah dibaca
+
+- **Cerita:** Tabel ini masih diisi setiap leaderboard Rally ditutup, tetapi tidak ada halaman yang membacanya sejak leaderboard yang ditutup disembunyikan total.
+- **Kenapa tidak sekarang:** Isinya kecil dan tidak mengganggu. Menghapusnya butuh migration yang mengubah fungsi penutupan leaderboard menjelang lomba.
+- **Tahun depan:** Hapus tabel dan baris yang mengisinya.
 
 ## Checklist sebelum guidebook tahun depan dipublish
 

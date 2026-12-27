@@ -1,4 +1,5 @@
 import { formatSeconds } from "@/lib/format";
+import { getT } from "@/lib/i18n/get-dictionary";
 import type { CpSession, PanelStateFixture } from "@/types/cp";
 import type { Locale } from "@/types/i18n";
 
@@ -15,6 +16,7 @@ export function previewNow(): number {
 // panel uses (cp.contest.panel.*), with the session's penalty filled in.
 export function panelStateFixtures(lang: Locale): PanelStateFixture[] {
   const s = (ms: number) => formatSeconds(ms, lang);
+  const where = (kind: "hidden" | "sample", tests: string) => getT(lang)(`cp.contest.panel.where.${kind}`, { tests });
   const down = { key: "cp.contest.panel.scoreDown", params: { penalty: PREVIEW_PENALTY } };
   return [
     { id: "empty", kind: null, score: null, notes: [{ key: "cp.contest.panel.empty" }, { key: "cp.contest.panel.emptyLead" }] },
@@ -59,7 +61,7 @@ export function panelStateFixtures(lang: Locale): PanelStateFixture[] {
       total: 10,
       maxTimeMs: 210,
       maxMemoryKb: 18842,
-      notes: [{ key: "cp.contest.panel.scoreUpTotals", params: { points: 100 } }],
+      notes: [{ key: "cp.contest.panel.scoreUpFull", params: { points: 100, max: 100 } }],
     },
     {
       id: "solvedFaster",
@@ -89,7 +91,7 @@ export function panelStateFixtures(lang: Locale): PanelStateFixture[] {
       total: 10,
       maxTimeMs: 190,
       maxMemoryKb: 18534,
-      notes: [{ key: "cp.contest.panel.wrongHidden", params: { tests: "#6, #8" } }, down],
+      notes: [{ key: "cp.contest.panel.wrongHidden", params: { where: where("hidden", "#6, #8") } }, down],
     },
     {
       id: "wrongSample",
@@ -105,7 +107,7 @@ export function panelStateFixtures(lang: Locale): PanelStateFixture[] {
       score: -PREVIEW_PENALTY,
       passed: 9,
       total: 10,
-      notes: [{ key: "cp.contest.panel.runtimeError", params: { test: 4, code: 139 } }, down],
+      notes: [{ key: "cp.contest.panel.runtimeError", params: { where: where("hidden", "#4"), code: "139 (Segmentation fault)" } }, down],
     },
     {
       id: "timeLimit",
@@ -113,7 +115,7 @@ export function panelStateFixtures(lang: Locale): PanelStateFixture[] {
       score: -PREVIEW_PENALTY,
       passed: 6,
       total: 10,
-      notes: [{ key: "cp.contest.panel.timeLimit", params: { limit: s(1000), tests: "#7–#10" } }, down],
+      notes: [{ key: "cp.contest.panel.timeLimit", params: { limit: "C++ 1", where: where("hidden", "#7–#10") } }, down],
     },
     {
       id: "compileError",
@@ -142,7 +144,7 @@ export function panelStateFixtures(lang: Locale): PanelStateFixture[] {
       total: 10,
       maxTimeMs: 180,
       maxMemoryKb: 18022,
-      notes: [{ key: "cp.contest.panel.scoreUp", params: { points: 100 } }, { key: "cp.contest.panel.sentBeforeEnd" }],
+      notes: [{ key: "cp.contest.panel.scoreUpFull", params: { points: 100, max: 100 } }, { key: "cp.contest.panel.sentBeforeEnd" }],
     },
     {
       id: "lateRejected",
@@ -150,8 +152,8 @@ export function panelStateFixtures(lang: Locale): PanelStateFixture[] {
       score: null,
       notes: [{ key: "cp.contest.panel.lateTitle" }, { key: "cp.contest.panel.lateLead" }, { key: "cp.contest.panel.lateNote" }],
     },
-    { id: "timeUpClosed", kind: null, score: null, alert: "default", notes: [{ key: "cp.contest.panel.timeUpAlert" }] },
-    { id: "disqualified", kind: null, score: null, alert: "destructive", notes: [{ key: "cp.contest.panel.disqualified" }] },
+    { id: "timeUpClosed", kind: null, score: null, alert: "default", notes: [{ key: "cp.contest.panel.timeUpFullTitle" }, { key: "cp.contest.panel.timeUpLead" }] },
+    { id: "disqualified", kind: null, score: null, alert: "destructive", notes: [{ key: "cp.contest.panel.disqualifiedTitle" }, { key: "cp.contest.panel.disqualifiedLead" }] },
   ];
 }
 

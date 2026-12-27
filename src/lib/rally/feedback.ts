@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+
 // Sound and vibration, because a scan takes seconds and the LO is watching the team, not the screen.
 // Sound is the fallback where vibration is missing (iPhone) or switched off in the phone's settings.
 
@@ -46,4 +48,19 @@ export function feedbackUndone() {
 
 export function feedbackError() {
   vibrate([300]);
+}
+
+// Next.js sends Server Actions one after another, so one that never gets an answer holds back every later one. Only
+// loading the page again helps, and the LO must check first what was saved: this says so while the answer is missing.
+export async function sayWhenSlow<T>(message: string, answer: Promise<T>): Promise<T> {
+  let shown: string | number | undefined;
+  const timer = setTimeout(() => {
+    shown = toast.warning(message, { duration: Infinity });
+  }, 20_000);
+  try {
+    return await answer;
+  } finally {
+    clearTimeout(timer);
+    if (shown !== undefined) toast.dismiss(shown);
+  }
 }

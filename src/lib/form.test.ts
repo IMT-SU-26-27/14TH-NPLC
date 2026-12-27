@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { databaseErrorMessage, fieldErrorState } from "./form.ts";
+import { databaseErrorMessage, fieldErrorState, isUnsettled } from "./form.ts";
 import { signUpSchema } from "./validations/auth.ts";
 
 test("field errors are always dictionary keys, never Zod's own English", () => {
@@ -19,4 +19,18 @@ test("an unreachable database never shows its raw English error", () => {
     { code: "PGRST002", message: "Could not query the database for the schema cache. Retrying." },
   ])
     assert.equal(databaseErrorMessage(error), "errors.generic");
+});
+
+test("a signed-out press says so, and keeps the request key", () => {
+  const message = databaseErrorMessage({ code: "42501", message: "permission denied for function nw_pos_save" });
+  assert.equal(message, "errors.signInAgain");
+  assert.ok(isUnsettled(message));
+  assert.ok(isUnsettled("validation.fixFields"));
+  assert.ok(!isUnsettled("nw.errors.team_not_in_slot"));
+  assert.ok(!isUnsettled(undefined));
+});
+
+test("a war item sent again after a lost answer says that it already exists", () => {
+  const error = { code: "23505", message: 'duplicate key value violates unique constraint "nw_items_name_key"' };
+  assert.equal(databaseErrorMessage(error), "errors.duplicateNwItem");
 });

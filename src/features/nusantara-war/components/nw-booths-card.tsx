@@ -18,7 +18,7 @@ export function NwBoothsCard({ rounds, closedBooths }: NwBoothsCardProps) {
 
   function toggle(booth: string, round: number, open: boolean) {
     startTransition(async () => {
-      const result = await setNwBooth(booth, round, open);
+      const result = await setNwBooth(booth, round, open).catch(() => ({ ok: false as const, message: "errors.generic", params: undefined }));
       if (!result.ok) toast.error(t(result.message, result.params));
     });
   }

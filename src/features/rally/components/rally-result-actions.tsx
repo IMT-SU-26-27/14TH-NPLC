@@ -9,9 +9,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { NwSelectField } from "@/features/nusantara-war/components/nw-select-field";
 import type { RallyOutcome, RallyResultActionsProps } from "@/types/rally";
 
 export function RallyResultActions({ result }: RallyResultActionsProps) {
@@ -44,27 +44,13 @@ export function RallyResultActions({ result }: RallyResultActionsProps) {
               </DialogDescription>
             </DialogHeader>
             <FieldGroup className="py-4">
-              <Field>
-                <FieldLabel>{t("rally.results.newResult")}</FieldLabel>
-                <Select name="outcome" items={items} defaultValue={outcomes[0]}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {items.map((item) => (
-                      <SelectItem key={item.value} value={item.value}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Field>
+              <NwSelectField name="outcome" label={t("rally.results.newResult")} items={items} defaultValue={outcomes[0]} />
               <Field data-invalid={!!correctErrors.reason}>
                 <FieldLabel htmlFor={`correct-reason-${result.id}`}>{t("rally.log.reason")}</FieldLabel>
                 <Textarea id={`correct-reason-${result.id}`} name="reason" rows={3} maxLength={500} aria-invalid={!!correctErrors.reason} required />
                 <FieldError errors={fieldErrors(correctErrors.reason)} />
               </Field>
-              {correct.state.status === "error" && correct.state.message && !correct.state.fieldErrors && (
+              {correct.state.status === "error" && correct.state.message && (
                 <Alert variant="destructive">
                   <AlertDescription>{t(correct.state.message)}</AlertDescription>
                 </Alert>
@@ -99,7 +85,7 @@ export function RallyResultActions({ result }: RallyResultActionsProps) {
                 <Textarea id={`delete-reason-${result.id}`} name="reason" rows={3} maxLength={500} aria-invalid={!!deleteErrors.reason} required />
                 <FieldError errors={fieldErrors(deleteErrors.reason)} />
               </Field>
-              {remove.state.status === "error" && remove.state.message && !remove.state.fieldErrors && (
+              {remove.state.status === "error" && remove.state.message && (
                 <Alert variant="destructive">
                   <AlertDescription>{t(remove.state.message)}</AlertDescription>
                 </Alert>

@@ -11,7 +11,7 @@ import type { NwRegionsDisplayProps } from "@/types/nusantara-war";
 // shortcut: a list instead of a drawn map, until the committee has the map image.
 export function NwRegionsDisplay({ regions, clock, ticker, seen }: NwRegionsDisplayProps) {
   const { t } = useI18n();
-  const { refresh } = useSpreadRefresh(1500);
+  const { refresh } = useSpreadRefresh(1500, true);
   useNwLive(["game", "monitor"], seen, refresh);
   const islands = [...new Set(regions.map((r) => r.island))];
 

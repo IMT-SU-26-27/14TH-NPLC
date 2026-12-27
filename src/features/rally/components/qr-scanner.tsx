@@ -12,13 +12,14 @@ setZXingModuleOverrides({
 const CONSTRAINTS = { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } };
 const FORMATS: ["qr_code"] = ["qr_code"];
 
-export function QrScanner({ paused, onDetect, onError }: QrScannerProps) {
+// Reports the code twice a second for as long as it is in view.
+export function QrScanner({ onDetect, onError }: QrScannerProps) {
   return (
     <Scanner
-      paused={paused}
       formats={FORMATS}
       constraints={CONSTRAINTS}
-      allowMultiple={false}
+      allowMultiple
+      scanDelay={500}
       sound={false}
       onScan={(codes) => {
         const text = codes[0]?.rawValue;

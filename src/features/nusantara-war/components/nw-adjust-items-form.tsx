@@ -8,7 +8,7 @@ import { useKeyedFormAction } from "@/hooks/use-keyed-form-action";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { FieldGroup } from "@/components/ui/field";
+import { FieldGroup, FieldSet } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { NwInputField } from "@/features/nusantara-war/components/nw-input-field";
 import { NwSelectField } from "@/features/nusantara-war/components/nw-select-field";
@@ -29,19 +29,22 @@ export function NwAdjustItemsForm({ teams, items }: NwAdjustItemsFormProps) {
       </CardHeader>
       <form action={action} onReset={keepInputOnError(state)}>
         <CardContent>
-          <FieldGroup>
-            <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <NwSelectField name="registrationId" label={t("nw.admin.teams.team")} items={teams} defaultValue={teams[0]?.value} />
-              <NwSelectField name="itemId" label={t("nw.booth.item")} items={items} defaultValue={items[0]?.value} />
-              <NwInputField name="qty" type="number" min={-1000} max={1000} label={t("nw.deal.qty")} hint={t("nw.admin.adjust.qtyHint")} errors={errors} required />
-              <NwInputField name="reason" maxLength={300} label={t("nw.post.reason")} errors={errors} required />
-            </div>
-            {state.status === "error" && state.message && !state.fieldErrors && (
-              <Alert variant="destructive">
-                <AlertDescription>{t(state.message, state.params)}</AlertDescription>
-              </Alert>
-            )}
-          </FieldGroup>
+          {/* The fields empty after the save: a word typed meanwhile would vanish. */}
+          <FieldSet disabled={pending}>
+            <FieldGroup>
+              <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <NwSelectField name="registrationId" label={t("nw.admin.teams.team")} items={teams} defaultValue={teams[0]?.value} />
+                <NwSelectField name="itemId" label={t("nw.booth.item")} items={items} defaultValue={items[0]?.value} />
+                <NwInputField name="qty" type="number" min={-1000} max={1000} label={t("nw.deal.qty")} hint={t("nw.admin.adjust.qtyHint")} errors={errors} required />
+                <NwInputField name="reason" maxLength={300} label={t("nw.post.reason")} errors={errors} required />
+              </div>
+              {state.status === "error" && state.message && (
+                <Alert variant="destructive">
+                  <AlertDescription>{t(state.message, state.params)}</AlertDescription>
+                </Alert>
+              )}
+            </FieldGroup>
+          </FieldSet>
         </CardContent>
         <CardFooter className="mt-6 justify-end">
           <Button type="submit" disabled={pending || teams.length === 0}>

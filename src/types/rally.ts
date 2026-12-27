@@ -41,7 +41,6 @@ export type LoAccountsCardProps = {
 };
 
 export type QrScannerProps = {
-  paused?: boolean;
   onDetect: (text: string) => void;
   onError: (message: string) => void;
 };
@@ -210,6 +209,7 @@ export type RallySessionControlProps = {
 export type RallyLeaderboardTableProps = {
   competitionId: string;
   initialRows: RallyScore[];
+  disqualifiedIds?: string[];
   viewer: "admin" | "participant";
   frozenAt: string | null;
   // The current freeze came from the automatic cut-off, not from an admin.

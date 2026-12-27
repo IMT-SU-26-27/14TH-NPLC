@@ -17,7 +17,7 @@
 import { writeFile } from "node:fs/promises";
 import { createClient } from "@supabase/supabase-js";
 
-const PROD_HOSTS = new Set(["nplc.ciputra.ac.id", "nplc.simawa-imtuc.com"]);
+const PROD_HOSTS = new Set(["nplc.ciputra.ac.id", "nplc.simawa-imtuc.com", "supabase.simawa-imtuc.com"]);
 const COOKIE_CHUNK = 3180; // @supabase/ssr MAX_CHUNK_SIZE
 // The same as the pages: useSpreadRefresh(12_000) on phones, 1500 on the big screens.
 const PHONE_SPREAD_MS = 12_000;

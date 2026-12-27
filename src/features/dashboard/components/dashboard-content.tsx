@@ -91,7 +91,7 @@ export async function DashboardContent({ lang, searchParams }: DashboardContentP
                 userId={user.id}
                 lang={lang}
                 contestStatus={item.id === cpTeam?.id ? contestStatus : null}
-                rallyStatus={item.id === rallyTeam?.id ? rallyStatus : null}
+                rallyStatus={item.id === rallyTeam?.id && !playingNw ? rallyStatus : null}
                 nextEvent={item.status === "accepted" ? nextEventFor(events, item.competition.type, today) : null}
                 mainEvent={item.status === "accepted" ? lastEventFor(events, item.competition.type) : null}
                 waGroup={item.status === "accepted" ? waGroup : null}

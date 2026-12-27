@@ -18,7 +18,7 @@ const TEAMS_SHOWN = 14;
 
 export function NwMonitor({ state, seen }: NwMonitorProps) {
   const { t } = useI18n();
-  const { refresh } = useSpreadRefresh(1500);
+  const { refresh } = useSpreadRefresh(1500, true);
   useNwLive(["game", "monitor"], seen, refresh);
   const { clock, leaderboard, assets, metric } = state;
   const pageCount = Math.ceil(leaderboard.length / TEAMS_SHOWN);

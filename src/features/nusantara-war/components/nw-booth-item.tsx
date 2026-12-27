@@ -20,12 +20,12 @@ export function NwBoothItem({ catalog, team, disabled, onDeal }: NwBoothPanelPro
           name={item.name}
           note={t(`nw.item.effect.${item.kind}${item.is_percent ? "Percent" : ""}`, { amount: item.amount })}
           price={item.price}
-          sellPrice={(item.price * catalog.sell_pct) / 100}
+          sellPct={catalog.sell_pct}
           owned={owned(item.id)}
           maxBuy={catalog.items.includes(item) ? Math.min(free, item.price > 0 ? Math.floor(team.cash / item.price) : free) : 0}
           teamName={team.name}
           disabled={disabled}
-          dealFor={(qty) => ({ type: "item_trade", itemId: item.id, qty })}
+          dealFor={(qty) => ({ type: "item_trade", itemId: item.id, qty, price: item.price, sellPct: catalog.sell_pct })}
           onDeal={onDeal}
         />
       ))}

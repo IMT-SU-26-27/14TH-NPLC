@@ -71,4 +71,3 @@ Belum diuji:
 
 - Beban yang sama di server yang dipakai saat lomba.
 - Scan QR dengan iPhone.
-- Satu ronde penuh di nplc14. Migration-nya sudah jalan di DEV.

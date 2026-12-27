@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/data/auth";
 import { searchPattern } from "@/lib/search-pattern";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { CompetitionOption } from "@/types/admin";
+import { problemLetter } from "@/lib/cp/problem-letter";
 import { TEST_CASE_INLINE_MAX_CHARS } from "@/lib/upload-limits";
 import type {
   AdminContest,
@@ -17,6 +18,7 @@ import type {
   CpRound,
   CpTeamResult,
   CpSessionStatus,
+  FinishedProblem,
   FocusEventRow,
   FocusFilters,
   FocusSummaryRow,
@@ -25,6 +27,7 @@ import type {
   ProblemView,
   RecentSubmission,
   TeamStanding,
+  TeamSubmission,
   TeamWarningStatus,
 } from "@/types/cp";
 
@@ -184,6 +187,13 @@ export async function getRecentSubmissions(problemId: string, registrationId: st
   return (data ?? []).map((row, i) => ({ ...row, number: total - i }));
 }
 
+// The team's own warnings for leaving the contest page. RLS lets only admins read the events, so this uses the service
+// role: pass only the registration id from getContestContext, which is the signed-in participant's own team.
+export async function getOwnWarningCount(registrationId: string): Promise<number> {
+  const { data } = await createSupabaseAdminClient().rpc("cp_team_warnings", { p_registration_id: registrationId }).throwOnError();
+  return data ?? 0;
+}
+
 // The team's score, totals and rank for the problem list summary. While the leaderboard is closed, participants can
 // read only their own line of the snapshot: the score is the one at the moment it closed, and there is no rank.
 export async function getTeamStanding(context: ContestContext, viewer: "admin" | "participant"): Promise<TeamStanding | null> {
@@ -234,6 +244,30 @@ export async function listLeaderboardProblems(competitionId: string, round: CpRo
     .eq("is_published", true)
     .order("level").throwOnError();
   return data ?? [];
+}
+
+// The problems of finished rounds, names only: participants cannot read cp_problems once the contest has ended.
+export async function listFinishedProblems(competitionId: string): Promise<FinishedProblem[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase.rpc("cp_problem_names", { p_competition_id: competitionId }).throwOnError();
+  return data ?? [];
+}
+
+// Every Submit of the team in both rounds, newest first, for after the contest.
+export async function listTeamSubmissions(competitionId: string, registrationId: string): Promise<TeamSubmission[]> {
+  const supabase = await createSupabaseServerClient();
+  const [problems, { data }] = await Promise.all([
+    listFinishedProblems(competitionId),
+    supabase
+      .from("cp_submissions")
+      .select("id, problem_id, language, verdict, already_solved, passed, total, score, max_time_ms, max_memory_kb, created_at")
+      .eq("registration_id", registrationId)
+      .order("created_at", { ascending: false }).throwOnError(),
+  ]);
+  // Letters start at A again in each round.
+  const rounds = Map.groupBy(problems, (p) => p.round);
+  const byId = new Map([...rounds.values()].flatMap((list) => list.map((p, i) => [p.id, { ...p, letter: problemLetter(i) }] as const)));
+  return (data ?? []).map(({ problem_id, ...row }) => ({ ...row, problem: byId.get(problem_id) ?? null }));
 }
 
 // ----- Admin -----
