@@ -33,6 +33,7 @@ export function LeaderboardTable({
   frozenAuto,
   autoFreezeAt,
   cutoffAfter = null,
+  afterContest = false,
 }: LeaderboardTableProps) {
   const { t, lang, href } = useI18n();
   const router = useRouter();
@@ -48,9 +49,9 @@ export function LeaderboardTable({
   });
 
   // Freeze, unfreeze or the end of the contest: reload the standings from the server.
-  // Participants leave once the contest ends, because the final standings are not shown to them.
+  // Participants leave once the contest ends: the final standings have their own page, open after the announcement.
   useCpSessionRealtime(competitionId, updatedAt, (status) => {
-    if (viewer === "participant" && status === "ended") window.location.replace(href("/cp/waiting"));
+    if (viewer === "participant" && status === "ended" && !afterContest) window.location.replace(href("/cp/waiting"));
     else refresh();
   });
 

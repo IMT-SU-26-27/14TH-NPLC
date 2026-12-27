@@ -222,6 +222,18 @@ export type ProblemStatus = { solved: boolean; wrong: number };
 
 // A leaderboard column.
 // title_en is left out where only admins look (the admin leaderboard shows the Indonesian title).
+// What participants still get of a problem after the contest (cp_problem_names).
+export type FinishedProblem = Pick<CpProblem, "id" | "round" | "level" | "title" | "title_en">;
+
+// One Submit in the team's history of the whole contest; problem is null when an admin unpublished it afterwards.
+export type TeamSubmission = Omit<RecentSubmission, "number"> & { problem: (FinishedProblem & { letter: string }) | null };
+
+export type ResultHeadingProps = {
+  lang: Locale;
+  title: string;
+  lead: string;
+};
+
 export type LeaderboardProblem = Pick<CpProblem, "id" | "level" | "title"> & Partial<Pick<CpProblem, "title_en">>;
 
 // ----- Contest foundation components (design v89) -----
@@ -414,6 +426,8 @@ export type LeaderboardTableProps = {
   autoFreezeAt: string | null;
   // Draw the "makes the final" line under this rank (the preliminary's final standings only).
   cutoffAfter?: number | null;
+  // The participants' page with the final standings (/cp/result/leaderboard).
+  afterContest?: boolean;
 };
 
 // One page of the standings; start is the number of teams above it.

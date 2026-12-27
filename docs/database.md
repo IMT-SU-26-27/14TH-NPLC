@@ -88,6 +88,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261226150000_nw_confirmed_prices_and_signals.sql` | Region and item deals take the price the booth showed and are refused at another one (`price_changed`); the big screens hear about every change while no round runs, and about a disqualification; the ticker releases slots nobody saved; open booths hear about changed settings; `nw_my_team` returns `disqualified` |
 | `20261226160000_nw_shorter_game_keeps_investments.sql` | `nw_save_settings` refuses to end the game at a round already converted while teams still hold investments (`investments_not_converted`), because only the last round always pays them out |
 | `20261226170000_nw_item_names_unique.sql` | Item names are unique (case and outer spaces ignored), so a new item sent again after a lost answer is refused instead of made twice |
+| `20261227100000_cp_results_after_contest.sql` | Participants read the preliminary's final standings again once the finalists are announced (`private.cp_participant_leaderboard`), and `cp_problem_names` gives them the problem names of a finished round. Checked by `supabase/tests/cp-results-after-contest.sql` |
 
 Where migrations are applied, and how each database keeps track:
 
@@ -202,6 +203,7 @@ All changes to results go through these functions, and direct writes are refused
 | `preview_team(referral_code)` | Join page. Shows team name, competition, leader, member count, `twibbon_url` and whether it can still be joined, before the user confirms. |
 | `join_team(referral_code, full_name, nisn, phone, twibbon_post_url)` | Join page. Adds the signed-in user to the team. |
 | `cp_access()` | `src/proxy.ts`. Returns the caller's accepted CP teams, each contest's status and round, and whether the team is a finalist (true only once announced). |
+| `cp_problem_names(competition_id)` | `/cp/result/leaderboard` and `/cp/result/submissions`. Id, round, level and title of the published problems of a finished round, for accepted CP teams (the final's only for finalists, after it ended). Nothing else of the problem: `cp_problems` itself is readable only while live. |
 | `cp_finish_if_time_up(competition_id)` | Contest timer at zero. Ends a live contest whose end time has passed; does nothing otherwise, so any signed-in user may call it. |
 | `team_device_sync(competition_id, device_id, label, request?)` | Every contest page, on load and as a heartbeat. Claims the team for this device, keeps it, or reports who holds it; `request = true` asks the active device to hand over. |
 | `team_device_answer(competition_id, device_id, approve)` | The active device's answer to a request. |
@@ -246,10 +248,10 @@ members join with the referral code at any point while the competition's registr
 | Competition WhatsApp group link | Members of an accepted team of that competition, through `my_wa_group()` | Through `admin_competition_wa_group_url()`; edited in the competition form |
 | Registrations, members, timeline | Only their own team. They cannot delete their team or remove members, and members cannot leave | All, full edit, including deleting teams and changing members of accepted teams |
 | CP session status | Members of accepted CP teams | All, start/end |
-| CP problems | Members of accepted CP teams, **only while the contest is live** | All |
+| CP problems | Members of accepted CP teams, **only while the contest is live**; afterwards only the names, through `cp_problem_names()` | All |
 | CP test cases | Sample cases only, only while live | All |
 | Submissions and results | Their own team's | All |
-| Leaderboard (`cp_scores`) | Members of accepted CP teams, **only while the contest hasn't ended and the leaderboard isn't frozen** | All, always live |
+| Leaderboard (`cp_scores`) | Members of accepted CP teams, **only while the contest hasn't ended and the leaderboard isn't frozen**, and again once the finalists of the preliminary are announced, until the final is prepared | All, always live |
 | Frozen leaderboard (`cp_leaderboard_snapshots`) | Own team's row only, while frozen and the contest hasn't ended | All |
 | Team devices (`team_devices`, `team_device_events`) | Nobody reads them; the `team_device_*` functions return what a device needs | All, through Admin → CP → Activity |
 | Judge claims (`cp_judge_claims`) | Nobody; only the server (service role) | Nobody |
