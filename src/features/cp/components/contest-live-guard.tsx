@@ -14,10 +14,11 @@ import type { ContestStatusProps } from "@/types/cp";
 // team's score switch to the snapshot within 20 seconds. Editor drafts are kept in localStorage (use-code-editor).
 export function ContestLiveGuard({ competitionId, updatedAt, refreshAt, stayAtEnd = false }: ContestStatusProps) {
   const { t, href } = useI18n();
-  const { refresh } = useSpreadRefresh();
+  const { refresh, cancel } = useSpreadRefresh();
 
   useCpSessionRealtime(competitionId, updatedAt, (status) => {
     if (status === "ended" && stayAtEnd) {
+      cancel(); // a refresh now would go through the proxy to the waiting room
       setContestClosed("ended");
     } else if (status === "live" && getContestClosed() === "ended") {
       // Started again, or the final began: the proxy decides where this team belongs.
