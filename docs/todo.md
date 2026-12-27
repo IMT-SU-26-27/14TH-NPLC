@@ -122,8 +122,8 @@ Spesifikasinya di [serah-terima-lomba-cp.md](design/serah-terima-lomba-cp.md).
 - [x] Layar 3 daftar soal: `/cp`
 - [x] Layar 5 leaderboard: `/cp/leaderboard`
 - [x] Layar besar untuk penyisihan dan final: `/admin/cp/display`
-- [ ] Layar 1 ruang kerja soal. Halamannya sudah berfungsi, desain v89 belum: lebar penuh, bar lomba, pindah soal, pemberitahuan keluar halaman
-- [ ] Layar 2 panel hasil. Sudah berfungsi, desain v89 belum
+- [x] Layar 1 ruang kerja soal: `/cp/problems/[id]`
+- [x] Layar 2 panel hasil: [latest-result.tsx](../src/features/cp/components/latest-result.tsx)
 - [ ] Layar 4 ruang tunggu. Sudah berfungsi, desain v89 belum: bar lomba, info sesi, checklist
 - [ ] Layar 6 hasil penyisihan. Sudah berfungsi, desain v89 belum: undangan final dan ringkasan tim
 - [ ] Bug banner fullscreen: [contest-focus-monitor.tsx](../src/features/cp/components/contest-focus-monitor.tsx)
