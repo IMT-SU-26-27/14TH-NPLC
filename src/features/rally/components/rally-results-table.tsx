@@ -3,23 +3,14 @@ import { ListChecksIcon } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
 import { localePath } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n/get-dictionary";
+import { rallyPageHref } from "@/lib/rally/page-href";
 import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TablePagination } from "@/components/shared/table-pagination";
 import { LoOutcomeBadge } from "@/features/rally/components/lo-outcome-badge";
 import { RallyResultActions } from "@/features/rally/components/rally-result-actions";
-import type { RallyFilters, RallyResultsTableProps } from "@/types/rally";
-
-function pageHref(base: string, filters: RallyFilters, page: number) {
-  const params = new URLSearchParams();
-  if (filters.q) params.set("q", filters.q);
-  if (filters.post) params.set("post", filters.post);
-  if (filters.team) params.set("team", filters.team);
-  if (page > 1) params.set("page", String(page));
-  const query = params.toString();
-  return query ? `${base}?${query}` : base;
-}
+import type { RallyResultsTableProps } from "@/types/rally";
 
 export function RallyResultsTable({ list, filters, lang }: RallyResultsTableProps) {
   const t = getT(lang);
@@ -91,7 +82,7 @@ export function RallyResultsTable({ list, filters, lang }: RallyResultsTableProp
       <TablePagination
         page={list.page}
         pageCount={lastPage}
-        hrefFor={(page) => pageHref(base, filters, page)}
+        hrefFor={(page) => rallyPageHref(base, filters, page)}
         summary={t("rally.results.summary", { count: list.total, page: list.page, pages: lastPage })}
         previousLabel={t("common.previous")}
         nextLabel={t("common.next")}

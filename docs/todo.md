@@ -68,7 +68,7 @@ Catatan: QR tim di dasbor hanya tampil saat sesi Rally lama dibuka ([session-vis
 - [x] Migration ke DEV (25 Desember 2026)
 - [x] Uji beban 50 tim × 3 HP, 25 booth, dan 2 layar besar di laptop: tanpa error (`pnpm load:nw`)
 - [ ] Uji beban yang sama di server yang dipakai saat lomba
-- [ ] Coba satu ronde penuh di nplc14
+- [x] Coba satu permainan penuh (4 ronde) di nplc14, 25 Desember 2026
 - [ ] Screenshot tiap layar di PR #155
 - [ ] Satu device per tim untuk halaman Rally. Untuk CP sudah ada, lihat 3.2
 - [ ] Scan QR di iPhone Safari dan di ruangan redup
@@ -107,6 +107,7 @@ Target: stress test 6 Januari 2027, penyisihan 18 Januari 2027, final 29 Januari
 
 - [x] Mulai, jeda, lanjut, akhiri, durasi, jam server: [contest-control.tsx](../src/features/cp/components/contest-control.tsx)
 - [x] Leaderboard ditutup dan di-blur 15 menit terakhir, skor asli tidak dikirim ke peserta
+- [x] Ruang tunggu bisa dibuka peserta sebelum lomba mulai, lewat tombol di dasbor. Satu device per tim dan catatan keluar halaman baru berlaku setelah Mulai: [contest-access-gate.tsx](../src/features/cp/components/contest-access-gate.tsx)
 - [x] Babak final: pilih finalis, umumkan, mulai final: [final-round-card.tsx](../src/features/cp/components/final-round-card.tsx)
 - [x] Satu device per tim, dengan izin pindah dan reset oleh admin: [use-team-device.ts](../src/hooks/use-team-device.ts)
 - [x] Satu tab per browser: [use-single-tab.ts](../src/hooks/use-single-tab.ts)
@@ -122,11 +123,15 @@ Spesifikasinya di [serah-terima-lomba-cp.md](design/serah-terima-lomba-cp.md).
 - [x] Layar 3 daftar soal: `/cp`
 - [x] Layar 5 leaderboard: `/cp/leaderboard`
 - [x] Layar besar untuk penyisihan dan final: `/admin/cp/display`
-- [ ] Layar 1 ruang kerja soal. Halamannya sudah berfungsi, desain v89 belum: lebar penuh, bar lomba, pindah soal, pemberitahuan keluar halaman
-- [ ] Layar 2 panel hasil. Sudah berfungsi, desain v89 belum
+- [x] Layar 1 ruang kerja soal: `/cp/problems/[id]`
+- [x] Layar 2 panel hasil: [latest-result.tsx](../src/features/cp/components/latest-result.tsx)
 - [ ] Layar 4 ruang tunggu. Sudah berfungsi, desain v89 belum: bar lomba, info sesi, checklist
 - [ ] Layar 6 hasil penyisihan. Sudah berfungsi, desain v89 belum: undangan final dan ringkasan tim
-- [ ] Bug banner fullscreen: [contest-focus-monitor.tsx](../src/features/cp/components/contest-focus-monitor.tsx)
+- [x] Hasil akhir penyisihan untuk peserta, terbuka setelah finalis diumumkan: `/cp/result/leaderboard`
+- [x] Riwayat submission tim, terbuka setelah babak selesai: `/cp/result/submissions`. Desain v89 belum
+- [ ] Tombol ke dua halaman itu di layar 6 dan di ruang tunggu yang sudah selesai
+- [ ] Sebelum masuk production: tanya Event apakah peserta boleh melihat hasil akhir penyisihan setelah pengumuman
+- [x] Bug banner fullscreen tampil di ruang tunggu dan saat lomba tidak berlangsung: [contest-focus-monitor.tsx](../src/features/cp/components/contest-focus-monitor.tsx)
 - [ ] Layar besar dicoba dengan submission sungguhan di DEV
 
 ### 3.4 Sebelum lomba

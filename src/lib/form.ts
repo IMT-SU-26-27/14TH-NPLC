@@ -24,6 +24,14 @@ export function successState(message: string): FormState {
   return { status: "success", message };
 }
 
+// Answers that say nothing about an earlier send of the same request: the database's answer was lost, or the person or the
+// form was refused before the database looked for it. Until another answer arrives, sending again must use the same key.
+const UNSETTLED = ["errors.generic", "validation.fixFields", "errors.signInAgain", "errors.adminOnly", "errors.permission", "rally.errors.notAssigned"];
+
+export function isUnsettled(message?: string): boolean {
+  return !!message && UNSETTLED.includes(message);
+}
+
 // A Supabase Auth error as a dictionary key. Auth's own texts are English, so none is shown as-is.
 export function authErrorKey(error: { code?: string; status?: number }): string {
   if (error.code === "same_password") return "auth.errors.samePassword";
@@ -59,6 +67,7 @@ const RAISED: [string, string][] = [
   ["This team is not in this competition", "rally.errors.wrongCompetition"],
   ["This team has not been accepted", "rally.errors.notAccepted"],
   ["This post does not allow a draw", "rally.errors.noDraw"],
+  ["This team is playing Nusantara War", "rally.errors.teamInGame"],
   ["This team already has a result at this post", "rally.errors.duplicate"],
   ["Only the LO who recorded a result can undo it", "rally.errors.notOwner"],
   ["This result was already cancelled", "rally.errors.alreadyCancelled"],
@@ -71,6 +80,8 @@ const RAISED: [string, string][] = [
   ["A team needs exactly one leader", "errors.teamSize"],
   ["The team leader cannot be removed", "errors.leaderProtected"],
   ["Sign in to", "errors.signInAgain"],
+  // Signed-in users may call every function the site uses, so only a signed-out one is refused here.
+  ["permission denied for function", "errors.signInAgain"],
   ["This team has been disqualified", "errors.disqualified"],
   ["Only an admin can disqualify a team", "errors.adminOnly"],
 ];
@@ -97,6 +108,7 @@ export function databaseErrorMessage(error: { code?: string; message: string }):
     if (error.message.includes("round_level")) return "errors.duplicateLevel";
     if (error.message.includes("slug")) return "errors.duplicateSlug";
     if (error.message.includes("rally_posts_competition_name")) return "errors.duplicateRallyPost";
+    if (error.message.includes("nw_items_name")) return "errors.duplicateNwItem";
     if (error.message.includes("members_user") || error.message.includes("competition_leader")) return "errors.alreadyOnTeam";
   }
   if (error.code === "42501") return "errors.permission";
@@ -107,7 +119,8 @@ export function databaseErrorMessage(error: { code?: string; message: string }):
   // Text with a NUL character, mostly from a file that is not UTF-8.
   if (error.code === "22P05") return "errors.invalidCharacters";
   // No code or PGRST0..: the database was not reached ("TypeError: fetch failed", no free connection). 40P01, a deadlock:
-  // Postgres undid this change so that another one could finish. Trying again works for all of them.
-  if (!error.code || error.code.startsWith("PGRST0") || error.code === "40P01") return "errors.generic";
+  // Postgres undid this change so that another one could finish. 57014 and 55P03: it waited too long for a busy
+  // database. Trying again works for all of them.
+  if (!error.code || error.code.startsWith("PGRST0") || ["40P01", "57014", "55P03"].includes(error.code)) return "errors.generic";
   return error.message;
 }

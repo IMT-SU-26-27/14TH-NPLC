@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { forgotPasswordSchema, newPasswordSchema, nextPathSchema, signInSchema, signUpSchema } from "@/lib/validations/auth";
 import { authErrorKey, errorState, fieldErrorState, successState } from "@/lib/form";
-import { localePath } from "@/lib/i18n/config";
+import { localePath, stripLocale } from "@/lib/i18n/config";
 import { originFromHeaders } from "@/lib/request-origin";
 import { getRequestLocale } from "@/lib/i18n/server";
 import type { FormState } from "@/types";
@@ -29,7 +29,8 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
   // LO accounts only have the post pages. Going there directly keeps the URL right, unlike a second redirect from the proxy.
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
   const target = profile?.role === "lo" ? "/lo" : nextPathSchema.parse(formData.get("next"));
-  redirect(localePath(await getRequestLocale(), target));
+  // In the language of the form: it may have been switched after "next" was set.
+  redirect(localePath(await getRequestLocale(), stripLocale(target)));
 }
 
 export async function signUp(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -41,7 +42,7 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
   });
   if (!parsed.success) return fieldErrorState(parsed.error);
 
-  const next = localePath(await getRequestLocale(), nextPathSchema.parse(formData.get("next")));
+  const next = localePath(await getRequestLocale(), stripLocale(nextPathSchema.parse(formData.get("next"))));
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -62,7 +63,8 @@ export async function signUp(_prev: FormState, formData: FormData): Promise<Form
 
 export async function signOut(): Promise<void> {
   const supabase = await createSupabaseServerClient();
-  await supabase.auth.signOut();
+  // This device only: the default signs the account out everywhere, and a hall screen would drop to the login page.
+  await supabase.auth.signOut({ scope: "local" });
   redirect(localePath(await getRequestLocale(), "/"));
 }
 

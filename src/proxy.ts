@@ -57,7 +57,9 @@ export async function proxy(request: NextRequest) {
 
   // Supabase did not answer: let the request through. The page checks the user again and shows "Try again" when it still
   // cannot; sending everyone to the login page or the dashboard would throw teams out in the middle of a contest.
-  if (authDown) return withLocale(response());
+  // Page loads only: a Server Action checks the person itself and says what is wrong. Sent to another page it may never
+  // run, and the open page then blames the connection.
+  if (authDown || redirectStatus === 307) return withLocale(response());
 
   if (!user) {
     if (matches(path, SIGNED_IN_ONLY)) return to("/login", { next: `${pathname}${search}` });
@@ -65,7 +67,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // Where a signed-in user goes when a page is not for them. The contest site has no dashboard, so it uses the
-  // waiting room, which also explains a missing team or a contest that has not started; it must not redirect again.
+  // waiting room, which also explains a missing team; it must not redirect again.
   const home = (params?: Record<string, string>) =>
     !contestSite ? to("/dashboard", params) : path === "/cp/waiting" ? withLocale(response()) : to("/cp/waiting");
 
@@ -82,10 +84,10 @@ export async function proxy(request: NextRequest) {
     if (matches(path, ["/admin"]) && !isAdmin) return to("/dashboard");
 
     // /cp: accepted competitive programming teams only, and only while the admin has the contest live.
-    // Scheduled (not started yet): the contest pages stay closed and send participants back to the dashboard.
+    // Scheduled (not started yet): waiting room only, the other contest pages stay closed.
     // Paused: waiting room and leaderboard only, until the admin resumes.
-    // Ended: waiting room only; the final standings are not shown to participants. Once the finalists of the
-    // preliminary are announced, the results page takes its place.
+    // Ended: waiting room and the team's own submission history. Once the finalists of the preliminary are announced,
+    // the results page and the final standings take the waiting room's place. The final's standings are not shown.
     if (matches(path, ["/cp"]) && !isAdmin) {
       const { data: access, error: accessError } = await supabase.rpc("cp_access");
       if (accessError) return withLocale(response());
@@ -93,6 +95,8 @@ export async function proxy(request: NextRequest) {
 
       // A disqualified team sees only the results page with the committee's reason, in every contest state.
       const onResult = path === "/cp/result";
+      const onStandings = path === "/cp/result/leaderboard";
+      const onHistory = path === "/cp/result/submissions";
       const { data: disqualified } = await supabase
         .from("registrations")
         .select("id")
@@ -103,9 +107,9 @@ export async function proxy(request: NextRequest) {
         if (!onResult) return to("/cp/result");
         return withLocale(response());
       }
-      // Once the final has started, teams that did not make it only see the results page.
+      // Once the final has started, teams that did not make it only see the results page and their submission history.
       const finalRound = access.some((row) => row.round === "final");
-      if (finalRound && !access.some((row) => row.is_finalist)) return onResult ? withLocale(response()) : to("/cp/result");
+      if (finalRound && !access.some((row) => row.is_finalist)) return onResult || onHistory ? withLocale(response()) : to("/cp/result");
       if (onResult) return withLocale(response());
 
       const status = access.some((row) => row.session_status === "live")
@@ -118,7 +122,9 @@ export async function proxy(request: NextRequest) {
       const onWaiting = path === "/cp/waiting";
       const onLeaderboard = path === "/cp/leaderboard";
 
-      if (status === "live" && onWaiting) return to("/cp");
+      // The history is open whenever a round is over: after the end, and until the final starts.
+      if (onHistory && (status === "ended" || (status === "scheduled" && finalRound))) return withLocale(response());
+      if (status === "live" && (onWaiting || onStandings || onHistory)) return to("/cp");
       if (status === "paused" && !onWaiting && !onLeaderboard) return to("/cp/waiting");
       if (status === "ended") {
         const { data: announced } = finalRound
@@ -129,10 +135,10 @@ export async function proxy(request: NextRequest) {
               .in("competition_id", access.map((row) => row.competition_id))
               .not("finalists_announced_at", "is", null)
               .limit(1);
-        if (announced && announced.length > 0) return to("/cp/result");
+        if (announced && announced.length > 0) return onStandings ? withLocale(response()) : to("/cp/result");
         if (!onWaiting) return to("/cp/waiting");
       }
-      if (status === "scheduled") return home();
+      if (status === "scheduled" && !onWaiting) return to("/cp/waiting");
     }
 
     // /rally (the participant leaderboard): closed until the admin starts the Rally session. LOs never get here

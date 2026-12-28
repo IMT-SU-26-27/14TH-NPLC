@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { closeOpenFocusEvents, recordFocusLeave, recordFocusReturn } from "@/lib/actions/cp-focus";
+import { setOutsideFullscreen } from "@/lib/cp/outside-fullscreen";
 import type { CpFocusKind, FocusAwayState, FocusReturnResult } from "@/types/cp";
 
 // Leaving for less than this is a flicker (a dialog of the browser itself, a focus bounce), not a decision.
@@ -20,11 +21,12 @@ function subscribeFullscreen(onChange: () => void) {
 // or window), and time spent outside fullscreen. The server ignores it unless the team's contest is live, and admins
 // read it in Admin -> CP.
 // onReturn runs once the server has recorded a return, with whether it became a warning; kind and ms are null for
-// stretches closed by a reload (the page closed while away).
+// stretches closed by a reload (the page closed while away). returnedAt is when the participant came back, which can be
+// well before the server answers.
 export function useFocusMonitor(
   enabled: boolean,
   problemId: string | null,
-  onReturn: (kind: CpFocusKind | null, ms: number | null, result: FocusReturnResult | null) => void,
+  onReturn: (kind: CpFocusKind | null, ms: number | null, result: FocusReturnResult | null, returnedAt: number) => void,
 ) {
   // Assume fullscreen on the server so the banner never flashes before hydration.
   const fullscreen = useSyncExternalStore(
@@ -46,7 +48,7 @@ export function useFocusMonitor(
     // Close anything left open by an earlier load first, so it cannot close the rows this load opens.
     const ready = closeOpenFocusEvents()
       .then((result) => {
-        if (result.ok && result.data?.warned) onReturnRef.current(null, null, result.data);
+        if (result.ok && result.data?.warned) onReturnRef.current(null, null, result.data, Date.now());
       })
       .catch(() => undefined);
     let away: FocusAwayState | null = null;
@@ -69,7 +71,7 @@ export function useFocusMonitor(
       const ms = Math.max(0, returnedAt - state.startedAt);
       void state.id
         .then((id) => (id ? recordFocusReturn({ id, awayMs: ms, sinceReturnMs: Math.max(0, Date.now() - returnedAt) }) : null))
-        .then((result) => onReturnRef.current(state.kind, ms, result?.ok ? result.data : null))
+        .then((result) => onReturnRef.current(state.kind, ms, result?.ok ? result.data : null, returnedAt))
         .catch(() => undefined);
     };
 
@@ -89,12 +91,15 @@ export function useFocusMonitor(
       }
     };
 
-    const checkFullscreen = () => {
+    // Without an event it is the page opening: not in fullscreen yet, instead of leaving it.
+    const checkFullscreen = (event?: Event) => {
       if (document.fullscreenElement && outsideFullscreen) {
         finish(outsideFullscreen);
         outsideFullscreen = null;
+        setOutsideFullscreen(null);
       } else if (!document.fullscreenElement && !outsideFullscreen) {
         outsideFullscreen = start("fullscreen_exit");
+        setOutsideFullscreen({ since: outsideFullscreen.startedAt, exited: event !== undefined });
       }
     };
 
@@ -118,6 +123,7 @@ export function useFocusMonitor(
       document.removeEventListener("fullscreenchange", checkFullscreen);
       if (away) finish(away);
       if (outsideFullscreen) finish(outsideFullscreen);
+      setOutsideFullscreen(null);
       // Left through a link to another part of the site. A server action called from there never runs (Next.js answers
       // {}), so the time is kept in the tab and the next contest page reports it.
       if (!/\/cp(\/|$)/.test(window.location.pathname)) sessionStorage.setItem(LEFT_SITE_KEY, String(Date.now()));

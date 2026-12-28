@@ -26,6 +26,8 @@ export function AdminNav() {
         return (
           <Link
             key={link.href}
+            // router.refresh() drops every prefetched page, so a live page would load all of these again at each signal.
+            prefetch={false}
             href={href(link.href)}
             aria-current={active ? "page" : undefined}
             className={buttonVariants({ variant: active ? "secondary" : "ghost", className: "shrink-0" })}

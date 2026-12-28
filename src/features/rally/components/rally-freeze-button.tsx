@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { SnowflakeIcon, SunIcon } from "lucide-react";
 import { setRallyLeaderboardFrozen } from "@/lib/actions/admin-rally";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
@@ -22,25 +23,32 @@ import type { RallyFreezeButtonProps } from "@/types/rally";
 export function RallyFreezeButton({ competitionId, frozen }: RallyFreezeButtonProps) {
   const { t } = useI18n();
   const { open, setOpen, pending, run } = useConfirmAction();
+  // The board can freeze by itself or by another admin while the dialog is open: the dialog keeps what it asked.
+  const [unfreezing, setUnfreezing] = useState(frozen);
   const Icon = frozen ? SunIcon : SnowflakeIcon;
-  const label = t(frozen ? "rally.leaderboard.unfreeze" : "rally.leaderboard.freeze");
+  const label = (on: boolean) => t(on ? "rally.leaderboard.unfreeze" : "rally.leaderboard.freeze");
+
+  function change(next: boolean) {
+    if (next) setUnfreezing(frozen);
+    setOpen(next);
+  }
 
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog open={open} onOpenChange={change}>
       <AlertDialogTrigger render={<Button variant="outline" />}>
         <Icon />
-        {label}
+        {label(frozen)}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>{t(frozen ? "rally.leaderboard.unfreezeTitle" : "rally.leaderboard.freezeTitle")}</AlertDialogTitle>
-          <AlertDialogDescription>{t(frozen ? "rally.leaderboard.unfreezeDescription" : "rally.leaderboard.freezeDescription")}</AlertDialogDescription>
+          <AlertDialogTitle>{t(unfreezing ? "rally.leaderboard.unfreezeTitle" : "rally.leaderboard.freezeTitle")}</AlertDialogTitle>
+          <AlertDialogDescription>{t(unfreezing ? "rally.leaderboard.unfreezeDescription" : "rally.leaderboard.freezeDescription")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{t("common.cancel")}</AlertDialogCancel>
-          <AlertDialogAction disabled={pending} onClick={() => run(() => setRallyLeaderboardFrozen(competitionId, !frozen), "rally.leaderboard.frozenDone")}>
+          <AlertDialogAction disabled={pending} onClick={() => run(() => setRallyLeaderboardFrozen(competitionId, !unfreezing), "rally.leaderboard.frozenDone")}>
             {pending && <Spinner />}
-            {label}
+            {label(unfreezing)}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

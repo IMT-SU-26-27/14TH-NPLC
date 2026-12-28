@@ -28,7 +28,7 @@ const PANELS = {
 
 export function NwBoothStation({ booth, initial, seen }: NwBoothStationProps) {
   const { t } = useI18n();
-  const { catalog, team, error, pending, open, deal, next, reload } = useNwBooth(booth, initial);
+  const { catalog, team, error, pending, open, deal, next, refresh, reload } = useNwBooth(booth, initial);
   useFeedbackAudioUnlock();
   useNwLive(["game"], seen, reload);
   const Panel = PANELS[booth];
@@ -36,7 +36,7 @@ export function NwBoothStation({ booth, initial, seen }: NwBoothStationProps) {
 
   return (
     <div className="space-y-6">
-      <NwClock key={clock.server_now} clock={clock} />
+      <NwClock clock={clock} />
       {!catalog.is_open && (
         <Alert variant="destructive">
           <DoorClosedIcon />
@@ -45,7 +45,7 @@ export function NwBoothStation({ booth, initial, seen }: NwBoothStationProps) {
       )}
       {team ? (
         <>
-          <NwTeamSummary team={team} onNext={next} disabled={pending} />
+          <NwTeamSummary team={team} onNext={next} onReload={refresh} disabled={pending} />
           {/* The key empties the panel's own fields for the next team. */}
           <Panel key={team.registration_id} catalog={catalog} team={team} disabled={pending || !catalog.is_open || clock.status !== "running"} onDeal={deal} />
         </>

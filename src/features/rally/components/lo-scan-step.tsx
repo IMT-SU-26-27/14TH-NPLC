@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { CameraOffIcon, OctagonXIcon, RotateCcwIcon, SearchIcon } from "lucide-react";
 import { useEffectsActive } from "@/hooks/use-effects-active";
 import { useI18n } from "@/hooks/use-i18n";
@@ -18,11 +18,22 @@ const QrScanner = dynamic(() => import("@/features/rally/components/qr-scanner")
   loading: () => <Skeleton className="aspect-square w-full" />,
 });
 
+// A refused QR is usually still in front of the camera: ask the server about the same code again only after this long.
+const SAME_CODE_MS = 5000;
+
 export function LoScanStep({ busy, error, onCode }: LoScanStepProps) {
   const { t } = useI18n();
   const active = useEffectsActive();
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const last = useRef({ text: "", at: 0 });
+
+  function detect(text: string) {
+    const now = Date.now();
+    if (text === last.current.text && now - last.current.at < SAME_CODE_MS) return;
+    last.current = { text, at: now };
+    onCode(text);
+  }
 
   return (
     <div className="space-y-4">
@@ -50,7 +61,7 @@ export function LoScanStep({ busy, error, onCode }: LoScanStepProps) {
             </Button>
           </div>
         ) : active ? (
-          <QrScanner onDetect={onCode} onError={setCameraError} />
+          <QrScanner onDetect={detect} onError={setCameraError} />
         ) : null}
       </div>
       <div className="text-muted-foreground space-y-1 text-center text-sm">

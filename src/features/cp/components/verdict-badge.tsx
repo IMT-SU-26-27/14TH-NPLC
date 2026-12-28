@@ -22,6 +22,8 @@ const LOOK: Record<VerdictBadgeKind, VerdictBadgeLook> = {
   judgeError: { variant: "outline", className: "bg-card", icon: <InfoIcon /> },
   judging: { variant: "outline", className: "bg-card", icon: <Spinner /> },
   run: { variant: "outline", className: "bg-card", icon: <PlayIcon /> },
+  runRefused: { variant: "outline", className: "bg-card", icon: <ClockIcon /> },
+  notJudged: { variant: "outline", className: "bg-card", icon: <ClockIcon /> },
   lateRejected: { variant: "outline", className: "bg-card", icon: <ClockIcon /> },
 };
 

@@ -25,6 +25,7 @@ export type NwAdminTeam = Pick<Tables<"nw_teams">, "registration_id" | "code" | 
 export type NwLeaderboardMode = "auto" | "open" | "closed";
 
 export type NwAdminState = {
+  serverNow: string;
   settings: NwSettings;
   leaderboardMode: NwLeaderboardMode;
   currentRound: number | null;
@@ -33,10 +34,12 @@ export type NwAdminState = {
   // Booths closed for a round. A booth without a row is open.
   closedBooths: { booth: NwBooth; round: number }[];
   pendingCorrections: number;
+  // Events of the current round that could not run.
+  failedEvents: number;
 };
 
-export type NwRoundControlProps = { rounds: NwRound[]; currentRound: number | null };
-export type NwRoundClockProps = { round: NwRound };
+export type NwRoundControlProps = { rounds: NwRound[]; currentRound: number | null; serverNow: string };
+export type NwRoundClockProps = { round: NwRound; serverNow: string };
 export type NwRoundsTableProps = { rounds: NwRound[] };
 export type NwRoundRowProps = { round: NwRound };
 export type NwTeamsCardProps = { teams: NwAdminTeam[]; started: boolean; maxHp: number; lang: Locale };
@@ -48,6 +51,7 @@ export type NwRoundStepButtonProps = {
   step: "start" | "pause" | "resume" | "convert";
   round?: number;
   variant?: "default" | "outline";
+  disabled?: boolean;
 };
 
 // ----- What the nw_* functions return -----
@@ -153,6 +157,7 @@ export type NwMyTeam = NwTeamView & {
   shield: number;
   max_hp: number;
   clock: NwClock;
+  disqualified: boolean;
   qr_token: string;
   post: { name: string; location: string | null; explanation: string } | null;
   news: { round: number; title: string; page_ids: string[]; body: string }[];
@@ -177,7 +182,7 @@ export type NwMonitorState = {
 
 export type NwAdminItem = Pick<Tables<"nw_items">, "id" | "name" | "kind" | "amount" | "is_percent" | "price" | "drop_weight" | "is_active">;
 export type NwAdminAsset = Pick<Tables<"nw_assets">, "id" | "name" | "base_price" | "sigma" | "current_price">;
-export type NwAdminNews = Pick<Tables<"nw_news">, "round" | "title" | "body">;
+export type NwAdminNews = Pick<Tables<"nw_news">, "round" | "title" | "body" | "updated_at">;
 export type NwAdminContent = { items: NwAdminItem[]; assets: NwAdminAsset[]; news: NwAdminNews[]; rounds: NwRound[] };
 export type NwAdminEvent = Pick<
   Tables<"nw_events">,
@@ -204,7 +209,6 @@ export type NwAdminCorrections = { corrections: NwAdminCorrection[]; teams: NwOp
 export type NwClockProps = { clock: NwClock; size?: "default" | "lg" };
 export type NwAdminHeaderProps = { lang: Locale; current: "game" | "events" | "content" | "corrections" };
 export type NwLeaderboardCardProps = { mode: NwLeaderboardMode; freezeMin: number };
-export type NwPageProps = { params: Promise<{ lang: string }> };
 export type NwPostPageProps = { params: Promise<{ lang: string; id: string }> };
 export type NwBoothPageProps = { params: Promise<{ lang: string; booth: string }> };
 export type NwPostStationProps = { initial: NwPosState; seen: number };
@@ -219,7 +223,7 @@ export type NwSavedResultsProps = { results: NwPosSaved[]; onNext: () => void };
 export type NwPostResultsProps = { results: NwPosRecent[]; onChanged: () => void };
 export type NwCorrectionDialogProps = { result: NwPosRecent; onChanged: () => void };
 export type NwBoothStationProps = { booth: NwBooth; initial: NwCatalog; seen: number };
-export type NwTeamSummaryProps = { team: NwBoothTeam; onNext: () => void; disabled: boolean };
+export type NwTeamSummaryProps = { team: NwBoothTeam; onNext: () => void; onReload: () => void; disabled: boolean };
 export type NwBoothPanelProps = { catalog: NwCatalog; team: NwBoothTeam; disabled: boolean; onDeal: NwDealHandler };
 export type NwDealButtonProps = {
   deal: NwDeal | null;
@@ -235,7 +239,7 @@ export type NwTradeRowProps = {
   name: string;
   note?: string;
   price: number;
-  sellPrice: number;
+  sellPct: number;
   owned: number;
   maxBuy: number;
   teamName: string;
@@ -259,6 +263,7 @@ export type NwRegionFilterProps = {
   onIsland: (island: string) => void;
   onQuery: (query: string) => void;
 };
+export type NwAdminLiveProps = { seen: number };
 export type NwTeamLiveProps = { registrationId: string; seen: number };
 export type NwNotificationsProps = { notifications: NwNotification[] };
 export type NwTeamTabsProps = { registrationId: string; notifications: NwNotification[]; assets: ReactNode; news: ReactNode };
@@ -274,7 +279,13 @@ export type NwEventFieldsProps = { type: NwEventType; options: NwEventOptions; e
 export type NwInputFieldProps = Omit<ComponentProps<typeof Input>, "name"> & { name: string; label: string; hint?: string; errors: FieldErrors };
 export type NwEventFormProps = { options: NwEventOptions; currentRound: number | null };
 export type NwEventsTableProps = { events: NwAdminEvent[]; options: NwEventOptions; lang: Locale };
-export type NwConfirmButtonProps = { texts: string; action: () => Promise<ActionResult>; variant?: "default" | "outline" };
+export type NwConfirmButtonProps = {
+  texts: string;
+  params?: Record<string, string | number>;
+  action: () => Promise<ActionResult>;
+  variant?: "default" | "outline";
+  size?: "default" | "sm";
+};
 export type NwSelectFieldProps = { name: string; label: string; items: NwOption[]; defaultValue?: string; value?: string; onValueChange?: (value: string) => void };
 export type NwItemsCardProps = { items: NwAdminItem[]; lang: Locale };
 export type NwItemDialogProps = { item?: NwAdminItem };

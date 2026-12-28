@@ -23,7 +23,7 @@ export async function SiteFooter({ lang }: LangProps) {
     <footer className="bg-background mt-auto border-t print:hidden">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-[minmax(0,21rem)_auto_auto] md:justify-between md:gap-12">
         <div className="space-y-3">
-          <Link href={localePath(lang, "/")} className="inline-flex items-center gap-2">
+          <Link prefetch={false} href={localePath(lang, "/")} className="inline-flex items-center gap-2">
             <Image src="/shared/logo-star.webp" alt="" width={21} height={26} />
             <Image src="/shared/logo-nplc-xiv.webp" alt={t("meta.siteName")} width={128} height={26} className="h-[26px] w-auto" />
           </Link>

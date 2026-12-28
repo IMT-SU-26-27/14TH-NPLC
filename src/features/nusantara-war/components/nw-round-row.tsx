@@ -1,10 +1,9 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
-import { toast } from "sonner";
 import { updateNwRound } from "@/lib/actions/admin-nusantara-war";
-import { initialFormState } from "@/lib/form";
 import { keepInputOnError } from "@/lib/keep-input";
+import { useActionToast } from "@/hooks/use-action-toast";
+import { useFormAction } from "@/hooks/use-form-action";
 import { useI18n } from "@/hooks/use-i18n";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,17 +14,13 @@ import type { NwRoundRowProps } from "@/types/nusantara-war";
 
 // Only rounds that have not started can change. The inputs sit in other cells and join the form by its id.
 export function NwRoundRow({ round }: NwRoundRowProps) {
-  const [state, action, pending] = useActionState(updateNwRound, initialFormState);
+  const [state, action, pending] = useFormAction(updateNwRound.bind(null, round));
   const { t } = useI18n();
   const formId = `nw-round-${round.number}`;
   const editable = round.status === "pending";
   const errors = state.fieldErrors ?? {};
 
-  useEffect(() => {
-    if (state.status === "success" && state.message) toast.success(t(state.message));
-    if (state.status === "error" && state.message) toast.error(t(state.message, state.params));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- toast once per action result
-  }, [state]);
+  useActionToast(state, { withFieldErrors: true });
 
   return (
     <TableRow>
@@ -33,6 +28,7 @@ export function NwRoundRow({ round }: NwRoundRowProps) {
       <TableCell>
         {editable ? (
           <Input
+            key={round.duration_sec}
             form={formId}
             name="durationMin"
             type="number"
@@ -51,6 +47,7 @@ export function NwRoundRow({ round }: NwRoundRowProps) {
       <TableCell>
         {editable ? (
           <Input
+            key={round.value_multiplier}
             form={formId}
             name="multiplier"
             type="number"

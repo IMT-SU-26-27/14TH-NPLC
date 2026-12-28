@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { resolveLang } from "@/lib/i18n/server";
 import { Skeleton } from "@/components/ui/skeleton";
+import { NwCutLoadGuard } from "@/features/nusantara-war/components/nw-cut-load-guard";
 import { NwMonitorSection } from "@/features/nusantara-war/components/nw-monitor-section";
 import type { LangPageProps } from "@/types/i18n";
 
@@ -13,8 +14,11 @@ export async function generateMetadata({ params }: LangPageProps): Promise<Metad
 
 export default function AdminNwMonitorPage() {
   return (
-    <Suspense fallback={<Skeleton className="fixed inset-0 z-50 rounded-none" />}>
-      <NwMonitorSection />
-    </Suspense>
+    <>
+      <NwCutLoadGuard />
+      <Suspense fallback={<Skeleton className="fixed inset-0 z-50 rounded-none" />}>
+        <NwMonitorSection />
+      </Suspense>
+    </>
   );
 }

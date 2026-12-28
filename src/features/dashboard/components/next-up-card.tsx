@@ -17,11 +17,12 @@ const hud = "text-primary font-mono text-xs font-medium tracking-[0.14em] upperc
 const todoLink = "focus-visible:ring-ring/50 inline-flex items-center gap-2 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3";
 
 // "// SELANJUTNYA" for an accepted team: the next date on the timeline for its competition, what happens there, a
-// short to-do list and the contact person. The contest button (CP) or the leaderboard (Rally) appears here on its own
-// once the admin starts the session.
-export function NextUpCard({ team, lang, event, mainEvent, contestOpen, rallyStatus, waGroupAvailable }: NextUpCardProps) {
+// short to-do list and the contact person. The waiting room button (CP) turns into the contest button, and the leaderboard
+// (Rally) appears, on its own once the admin starts the session.
+export function NextUpCard({ team, lang, event, mainEvent, contestStatus, rallyStatus, waGroupAvailable }: NextUpCardProps) {
   const t = getT(lang);
   const isCp = team.competition.type === "competitive_programming";
+  const contestOpen = contestStatus !== null && contestStatus !== "scheduled";
   const date = event ? formatDateRange(event.starts_on, event.ends_on, lang) : null;
   // The Rally QR shows on the Rally day itself, which is not always the next date (e.g. while registration runs).
   const rallyDay = mainEvent ? formatDateRange(mainEvent.starts_on, mainEvent.ends_on, lang) : null;
@@ -37,6 +38,11 @@ export function NextUpCard({ team, lang, event, mainEvent, contestOpen, rallySta
     contestOpen ? (
       <Link href={localePath(lang, "/cp")} className={cn(buttonVariants(), "rounded-[8px]")}>
         {t("dashboard.goToContest")}
+        <ArrowRightIcon data-icon="inline-end" />
+      </Link>
+    ) : contestStatus === "scheduled" ? (
+      <Link href={localePath(lang, "/cp/waiting")} className={cn(buttonVariants({ variant: "outline" }), "border-primary text-primary rounded-[8px]")}>
+        {t("cp.waiting.title")}
         <ArrowRightIcon data-icon="inline-end" />
       </Link>
     ) : null

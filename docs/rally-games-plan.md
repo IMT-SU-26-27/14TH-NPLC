@@ -304,7 +304,7 @@ Kolom "Asumsi sementara" dipakai kalau pengembangan harus jalan sebelum ada jawa
 | 3 | Boleh main ulang di pos yang sama? Kalau boleh, poin mana yang dihitung? | Tidak boleh | Indeks unik dan rumus skor |
 | 4 | Format hasil cukup Menang/Kalah/Seri, atau ada pos dengan skor angka? | Tanpa skor angka | Kolom dan UI input |
 | 5 | Lawan di pos: tim lain, AI, atau panitia? Kalau antar tim, satu input untuk dua tim? | Satu input per tim | Alur LO jadi dua kali scan |
-| 6 | Tie-break leaderboard kalau poin sama? | Menang terbanyak, lalu yang lebih dulu mencapai poin itu | Urutan leaderboard |
+| 6 | Tie-break leaderboard kalau poin sama? | Pos selesai terbanyak, lalu yang hasil terakhirnya lebih dulu tersimpan | Urutan leaderboard |
 | 7 | Kapan leaderboard dibekukan? | **Dijawab:** otomatis 15 menit sebelum selesai; admin juga bisa manual | Sudah dibuat |
 | 8 | Kapan batas waktu rally? Input setelah waktu habis diterima? | Admin mengakhiri manual. Guidebook: rally dan final di hari yang sama | Akhir otomatis, seperti CP |
 | 9 | Siapa yang masuk final? 4 besar keseluruhan atau ada aturan lain? Finalnya memakai sistem ini? | **Dijawab guidebook:** 4 tim dengan poin rally tertinggi. Pemenang dari total poin master games, jadi final dicatat di sistem (fase 5). Nilai poin master games belum ada | Fitur notifikasi dan alur final |

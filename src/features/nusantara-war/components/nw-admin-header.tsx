@@ -24,7 +24,7 @@ export function NwAdminHeader({ lang, current }: NwAdminHeaderProps) {
 
   return (
     <div className="space-y-4">
-      <Link href={localePath(lang, "/admin/rally")} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
+      <Link prefetch={false} href={localePath(lang, "/admin/rally")} className={buttonVariants({ variant: "ghost", size: "sm", className: "-ml-2" })}>
         <ArrowLeftIcon />
         {t("rally.admin.title")}
       </Link>
@@ -39,6 +39,7 @@ export function NwAdminHeader({ lang, current }: NwAdminHeaderProps) {
         {PAGES.map(([key, path]) => (
           <Link
             key={key}
+            prefetch={false}
             href={localePath(lang, path)}
             aria-current={key === current ? "page" : undefined}
             className={buttonVariants({ variant: key === current ? "secondary" : "ghost", size: "sm" })}

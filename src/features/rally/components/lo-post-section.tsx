@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ArrowLeftIcon, CircleOffIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
+import { getNwStatus } from "@/lib/data/nusantara-war";
 import { getRallySession, listMyLoPosts, listRecentRallyResults } from "@/lib/data/rally";
 import { localePath } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n/get-dictionary";
@@ -19,6 +20,8 @@ export async function LoPostSection({ params }: LoPostPageProps) {
   if (!uuidSchema.safeParse(id).success) notFound();
 
   const user = await requireUser(`/lo/posts/${id}`);
+  // In Nusantara War posts pay money. A saved link to this page must not record points.
+  if ((await getNwStatus()).ready) redirect(localePath(lang, `/lo/nusantara-war/posts/${id}`));
   const posts = await listMyLoPosts(user.id);
   const post = posts.find((p) => p.id === id);
   if (!post) notFound();

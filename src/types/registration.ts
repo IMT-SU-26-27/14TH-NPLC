@@ -172,7 +172,8 @@ export type NextUpCardProps = {
   lang: Locale;
   event: TimelineEvent | null;
   mainEvent: TimelineEvent | null;
-  contestOpen: boolean;
+  // Null for a Rally team, or before a CP session exists.
+  contestStatus: CpSessionStatus | null;
   rallyStatus: RallySessionStatus | null;
   waGroupAvailable: boolean;
 };
