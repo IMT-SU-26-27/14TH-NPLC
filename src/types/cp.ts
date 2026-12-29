@@ -140,6 +140,20 @@ export type QualificationResultProps = {
   lang: Locale;
   teamName: string;
   qualified: boolean;
+  // null when the standing cannot be read.
+  standing: PreliminaryStanding | null;
+  // The final standings page is open: the preliminary has ended and the final has not started.
+  showStandings: boolean;
+};
+
+export type PreliminaryStanding = {
+  rank: number;
+  // null once the final has started: a team can then read only its own archived line.
+  teamCount: number | null;
+  score: number;
+  solved: number;
+  problemCount: number;
+  totalRuntimeMs: number;
 };
 
 export type DisqualifiedResultProps = {

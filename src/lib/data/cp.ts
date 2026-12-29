@@ -24,6 +24,7 @@ import type {
   FocusSummaryRow,
   LeaderboardProblem,
   LeaderboardRow,
+  PreliminaryStanding,
   ProblemView,
   RecentSubmission,
   TeamStanding,
@@ -240,6 +241,54 @@ export async function getLeaderboard(competitionId: string, source: "live" | "sn
     .order("last_solved_at", { ascending: true, nullsFirst: false })
     .order("team_name", { ascending: true }).throwOnError();
   return data ?? [];
+}
+
+// The team's own preliminary standing for the results page. Until the final starts it is a line of the final standings,
+// which teams may read once the finalists are announced (RLS); afterwards it is the team's archived line. Null when
+// neither can be read.
+export async function getPreliminaryStanding(context: ContestContext): Promise<PreliminaryStanding | null> {
+  const { competitionId, registrationId, session } = context;
+  if (!registrationId) return null;
+  const [problems, standing] = await Promise.all([
+    listFinishedProblems(competitionId),
+    session.round === "preliminary" ? fromStandings(competitionId, registrationId) : fromArchive(competitionId, registrationId),
+  ]);
+  if (!standing) return null;
+  return { ...standing, problemCount: problems.filter((p) => p.round === "preliminary").length };
+}
+
+async function fromStandings(competitionId: string, registrationId: string) {
+  const rows = await getLeaderboard(competitionId);
+  const index = rows.findIndex((row) => row.registration_id === registrationId);
+  if (index < 0) return null;
+  const own = rows[index];
+  return {
+    rank: index + 1,
+    teamCount: rows.length,
+    score: Number(own.total_points),
+    solved: own.solved,
+    totalRuntimeMs: Number(own.total_runtime_ms),
+  };
+}
+
+async function fromArchive(competitionId: string, registrationId: string) {
+  const supabase = await createSupabaseServerClient();
+  const { data } = await supabase
+    .from("cp_round_results")
+    .select("rank, total_points, solved, total_runtime_ms")
+    .eq("competition_id", competitionId)
+    .eq("registration_id", registrationId)
+    .eq("round", "preliminary")
+    .maybeSingle()
+    .throwOnError();
+  if (!data) return null;
+  return {
+    rank: data.rank,
+    teamCount: null,
+    score: Number(data.total_points),
+    solved: data.solved,
+    totalRuntimeMs: Number(data.total_runtime_ms),
+  };
 }
 
 // The leaderboard's problem columns: published problems of the current round in level order (participants only
