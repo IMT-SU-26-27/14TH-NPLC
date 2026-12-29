@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/data/auth";
 import { searchPattern } from "@/lib/search-pattern";
@@ -46,8 +47,9 @@ export async function getOwnCpAccess() {
 }
 
 // The CP competition the signed-in user plays in (participants), or the first CP competition (admins).
-// RLS keeps participants to their own accepted team and its competition.
-export async function getContestContext(isAdmin: boolean): Promise<ContestContext | null> {
+// RLS keeps participants to their own accepted team and its competition. Cached per request: the layout's access gate
+// and the page both read it.
+export const getContestContext = cache(async (isAdmin: boolean): Promise<ContestContext | null> => {
   const supabase = await createSupabaseServerClient();
 
   let competitionId: string | null = null;
@@ -80,7 +82,7 @@ export async function getContestContext(isAdmin: boolean): Promise<ContestContex
   if (!session) return null;
 
   return { competitionId, registrationId, teamName, session, autoFreezeAt: autoFreezeAt ?? null };
-}
+});
 
 // The participant's own CP team (RLS: own registration only). Null for admins and teams outside CP.
 export async function getCpTeamResult(): Promise<CpTeamResult | null> {

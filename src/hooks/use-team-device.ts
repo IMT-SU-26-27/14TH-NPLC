@@ -23,6 +23,7 @@ const UNKNOWN: TeamDeviceState = {
   requestName: null,
   requestLabel: null,
   requestAt: null,
+  ownLabel: null,
 };
 
 // This browser's hold on its team. state is null until the first answer; a failed check keeps the last state, so a

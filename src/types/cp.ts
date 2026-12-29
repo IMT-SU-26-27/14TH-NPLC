@@ -261,7 +261,7 @@ export type ScoreDeltaProps = {
   className?: string;
 };
 
-export type ContestBarView = "problems" | "problem" | "leaderboard" | "waiting";
+export type ContestBarView = "problems" | "problem" | "leaderboard" | "waiting" | "locked";
 
 // What the status badge says. Derived from the session (and the team) by contestBarStatus().
 export type ContestBarStatus = "live" | "paused" | "ended" | "disqualified" | "scheduled" | "unscheduled";

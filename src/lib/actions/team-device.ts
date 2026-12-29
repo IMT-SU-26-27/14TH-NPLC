@@ -17,6 +17,7 @@ const OFF: TeamDeviceState = {
   requestName: null,
   requestLabel: null,
   requestAt: null,
+  ownLabel: null,
 };
 
 // Heartbeat of a contest page: keeps this browser's hold on the team, or reports who holds it. request = true asks
@@ -29,10 +30,11 @@ export async function syncTeamDevice(competitionId: string, request: boolean): P
   if (user.role !== "participant") return { ok: true, data: OFF };
 
   const supabase = await createSupabaseServerClient();
+  const ownLabel = await currentDeviceLabel();
   const { data, error } = await supabase.rpc("team_device_sync", {
     p_competition_id: parsed.data.competitionId,
     p_device_id: await ensureDeviceId(),
-    p_label: await currentDeviceLabel(),
+    p_label: ownLabel,
     p_request: parsed.data.request,
   });
   const row = data?.[0];
@@ -47,6 +49,7 @@ export async function syncTeamDevice(competitionId: string, request: boolean): P
       requestName: row.request_name,
       requestLabel: row.request_label,
       requestAt: row.request_at,
+      ownLabel,
     },
   };
 }

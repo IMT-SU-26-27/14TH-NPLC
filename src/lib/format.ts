@@ -131,6 +131,11 @@ export function formatClock(seconds: number): string {
   return [h, m, s].map((v) => String(v).padStart(2, "0")).join(":");
 }
 
+// 47 -> "0:47", for waits under a few minutes.
+export function formatShortClock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 // 9000 -> "2 jam 30 menit" / "2 h 30 min".
 export function formatDuration(seconds: number, lang: Locale): string {
   const t = getT(lang);

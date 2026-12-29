@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import type { z } from "zod";
 import type { Database } from "@/types/database";
-import type { Locale } from "@/types/i18n";
+import type { ContestContext } from "@/types/cp";
+import type { LangPageProps, Locale } from "@/types/i18n";
 import type { teamDeviceAnswerSchema } from "@/lib/validations/team-device";
 
 export type TeamDeviceStatus = "off" | "active" | "waiting" | "blocked" | "rejected" | "expired";
@@ -19,20 +20,26 @@ export type TeamDeviceState = {
   requestName: string | null;
   requestLabel: string | null;
   requestAt: string | null;
+  // This browser's own label, shown while it waits for an answer.
+  ownLabel: string | null;
 };
 
 export type TeamDeviceGuardProps = {
   competitionId: string;
   // Rendered only while this device holds the team (the leave-the-page monitor).
   monitor: ReactNode;
+  // The contest bar of the lock screen.
+  bar: ReactNode;
   children: ReactNode;
 };
 
 export type ContestAccessGateProps = {
+  params: LangPageProps["params"];
   children: ReactNode;
 };
 
 export type SingleTabGuardProps = {
+  bar: ReactNode;
   children: ReactNode;
 };
 
@@ -46,6 +53,40 @@ export type TeamDeviceLockScreenProps = {
   // This browser held the team earlier in this visit and lost it.
   movedAway: boolean;
   onRequest: () => Promise<void>;
+  bar: ReactNode;
+};
+
+export type DeviceGateProps = {
+  bar: ReactNode;
+  icon: ReactNode;
+  title: string;
+  lead: string;
+  // Between the text and the buttons: countdown, device lines.
+  children?: ReactNode;
+  actions?: ReactNode;
+  hint?: string | null;
+};
+
+export type DeviceFactProps = {
+  label: string;
+  device: string | null;
+  children: ReactNode;
+};
+
+export type DeviceRequestCountdownProps = {
+  requestAt: string | null;
+  label: string;
+  className?: string;
+};
+
+export type LockedContestBarProps = {
+  lang: Locale;
+  context: ContestContext;
+};
+
+export type ContestBarRefreshProps = {
+  competitionId: string;
+  updatedAt: string;
 };
 
 export type TeamDevicePerson = { full_name: string; email: string } | null;

@@ -5,41 +5,36 @@ import { AppWindowIcon } from "lucide-react";
 import { useI18n } from "@/hooks/use-i18n";
 import { useSingleTab } from "@/hooks/use-single-tab";
 import { localePath } from "@/lib/i18n/config";
+import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { DeviceGate } from "@/features/cp/components/device-gate";
 import type { SingleTabGuardProps } from "@/types/team-device";
 
 // Shown instead of the contest pages in every tab but the active one. The page, the device lock and the
 // leave-the-page monitor unmount here, so a blocked tab neither holds the team nor logs leaves of its own.
-export function SingleTabGuard({ children }: SingleTabGuardProps) {
+export function SingleTabGuard({ bar, children }: SingleTabGuardProps) {
   const { t, lang } = useI18n();
   const { blocked, takeOver } = useSingleTab();
 
   if (!blocked) return children;
 
   return (
-    <main className="flex flex-1 items-center justify-center px-4 py-12">
-      <Empty className="bg-card ring-foreground/10 w-full max-w-md flex-none rounded-xl ring-1">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <AppWindowIcon />
-          </EmptyMedia>
-          <div role="status" aria-live="polite" className="space-y-2">
-            <EmptyTitle>
-              <h1 className="font-heading text-lg font-semibold">{t("cp.tab.blockedTitle")}</h1>
-            </EmptyTitle>
-            <EmptyDescription>{t("cp.tab.blockedLead")}</EmptyDescription>
-          </div>
-        </EmptyHeader>
-        <EmptyContent className="gap-4">
-          <Button className="w-full" onClick={takeOver}>
+    <DeviceGate
+      bar={bar}
+      icon={<AppWindowIcon />}
+      title={t("cp.tab.blockedTitle")}
+      lead={t("cp.tab.blockedLead")}
+      hint={t("cp.tab.codeHint")}
+      actions={
+        <>
+          <Button size="lg" className="h-11 px-4 sm:h-9" onClick={takeOver}>
             {t("cp.tab.useHere")}
           </Button>
-          <Link href={localePath(lang, "/dashboard")} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+          <Link href={localePath(lang, "/dashboard")} className={cn(buttonVariants({ variant: "outline", size: "lg" }), "bg-card h-11 px-4 sm:h-9")}>
             {t("cp.device.dashboard")}
           </Link>
-        </EmptyContent>
-      </Empty>
-    </main>
+        </>
+      }
+    />
   );
 }
