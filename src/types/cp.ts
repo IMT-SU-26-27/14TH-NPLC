@@ -242,6 +242,11 @@ export type FinishedProblem = Pick<CpProblem, "id" | "round" | "level" | "title"
 // One Submit in the team's history of the whole contest; problem is null when an admin unpublished it afterwards.
 export type TeamSubmission = Omit<RecentSubmission, "number"> & { problem: (FinishedProblem & { letter: string }) | null };
 
+export type TeamSubmissionRowsProps = {
+  submissions: TeamSubmission[];
+  lang: Locale;
+};
+
 export type ResultHeadingProps = {
   lang: Locale;
   title: string;

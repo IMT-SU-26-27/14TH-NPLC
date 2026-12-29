@@ -2,23 +2,17 @@ import { redirect } from "next/navigation";
 import { HistoryIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
 import { getContestContext, listTeamSubmissions } from "@/lib/data/cp";
-import { submissionOutcome } from "@/lib/cp/outcome";
-import { problemTitle } from "@/lib/cp/problem-text";
-import { formatMegabytes, formatSeconds, formatWibTime } from "@/lib/format";
 import { localePath } from "@/lib/i18n/config";
 import { getT } from "@/lib/i18n/get-dictionary";
-import { isJudgeFailure } from "@/lib/judge0/verdict";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { CpContestRefresh } from "@/components/shared/cp-contest-refresh";
 import { ResultHeading } from "@/features/cp/components/result-heading";
-import { ScoreDelta } from "@/features/cp/components/score-delta";
-import { VerdictBadge } from "@/features/cp/components/verdict-badge";
+import { TeamSubmissionList } from "@/features/cp/components/team-submission-list";
+import { TeamSubmissionTable } from "@/features/cp/components/team-submission-table";
 import type { LangProps } from "@/types/i18n";
 
-// Everything the team submitted, open once the round has ended. Plain version with the real data; the screens team
-// designs it.
+// Everything the team submitted, open once the round has ended: the totals, then one block per round, newest first.
 export async function TeamSubmissions({ lang }: LangProps) {
   await requireUser("/cp");
   const context = await getContestContext(false);
@@ -26,8 +20,17 @@ export async function TeamSubmissions({ lang }: LangProps) {
   if (!context?.registrationId) redirect(localePath(lang, "/cp"));
   const submissions = await listTeamSubmissions(context.competitionId, context.registrationId);
   const t = getT(lang);
-  const showRound = submissions.some((s) => s.problem?.round === "final");
-  const number = "text-right font-mono tabular-nums";
+
+  // A problem counts once, however often it was sent. already_solved marks a repeat of an accepted one.
+  const problems = new Set(submissions.map((s) => s.problem?.id).filter(Boolean));
+  const accepted = new Set(submissions.filter((s) => s.verdict === "accepted").map((s) => s.problem?.id).filter(Boolean));
+  const totals = [
+    { label: t("cp.afterContest.totalSubmits"), value: submissions.length },
+    { label: t("cp.afterContest.totalProblems"), value: problems.size },
+    { label: t("cp.afterContest.totalAccepted"), value: accepted.size },
+  ];
+  // Newest first already, so the final's block (if any) comes before the preliminary's.
+  const rounds = [...Map.groupBy(submissions, (s) => s.problem?.round ?? context.session.round)];
 
   return (
     <>
@@ -43,46 +46,29 @@ export async function TeamSubmissions({ lang }: LangProps) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <Card className="py-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-4">{t("cp.contest.panel.historyTime")}</TableHead>
-                <TableHead>{t("cp.statement")}</TableHead>
-                <TableHead>{t("cp.contest.panel.historyVerdict")}</TableHead>
-                <TableHead className="text-right">{t("cp.contest.panel.historyScore")}</TableHead>
-                <TableHead>{t("cp.contest.panel.historyLanguage")}</TableHead>
-                <TableHead className="text-right">{t("cp.contest.panel.historyRuntime")}</TableHead>
-                <TableHead className="pr-4 text-right">{t("cp.contest.panel.historyMemory")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {submissions.map((s) => (
-                <TableRow key={s.id}>
-                  <TableCell className="pl-4 font-mono tabular-nums">{formatWibTime(s.created_at, lang)}</TableCell>
-                  <TableCell className="max-w-64 truncate">
-                    {s.problem ? s.problem.letter : "–"}
-                    {s.problem && <span className="max-sm:sr-only">. {problemTitle(s.problem, lang)}</span>}
-                    {showRound && s.problem && (
-                      <span className="text-muted-foreground"> · {t(`cp.contest.round.${s.problem.round}`)}</span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    <VerdictBadge kind={submissionOutcome(s.verdict, s.already_solved)} />
-                  </TableCell>
-                  <TableCell className={number}>
-                    <ScoreDelta score={isJudgeFailure(s.verdict) ? null : Number(s.score)} />
-                  </TableCell>
-                  <TableCell>{t(`cp.languages.${s.language}`)}</TableCell>
-                  <TableCell className={number}>{s.max_time_ms === null ? "–" : formatSeconds(s.max_time_ms, lang)}</TableCell>
-                  <TableCell className={`${number} pr-4`}>
-                    {s.max_memory_kb === null ? "–" : formatMegabytes(s.max_memory_kb, lang)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
+        <>
+          <Card className="py-0">
+            <CardContent className="px-0">
+              <dl className="bg-border grid grid-cols-3 gap-px">
+                {totals.map((total) => (
+                  <div key={total.label} className="bg-card flex flex-col justify-between gap-1 p-4">
+                    <dt className="text-muted-foreground text-xs font-medium">{total.label}</dt>
+                    <dd className="font-mono text-2xl font-semibold tabular-nums">{total.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </CardContent>
+          </Card>
+          {rounds.map(([round, list]) => (
+            <section key={round} className="space-y-3">
+              {rounds.length > 1 && <h2 className="font-heading text-lg font-semibold">{t(`cp.contest.round.${round}`)}</h2>}
+              <Card className="py-0">
+                <TeamSubmissionTable submissions={list} lang={lang} />
+                <TeamSubmissionList submissions={list} lang={lang} />
+              </Card>
+            </section>
+          ))}
+        </>
       )}
     </>
   );

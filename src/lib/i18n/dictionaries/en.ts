@@ -1674,6 +1674,11 @@ export const en: Dictionary = {
       historyLead: "Every Submit your team made in the contest, newest first. Runs are not in the history.",
       historyEmpty: "Your team has not submitted anything",
       back: "Back",
+      totalSubmits: "Total submits",
+      totalProblems: "Problems tried",
+      totalAccepted: "Problems accepted",
+      runtime: "Runtime (s)",
+      memory: "Memory (MB)",
     },
     waiting: {
       title: "Waiting room",

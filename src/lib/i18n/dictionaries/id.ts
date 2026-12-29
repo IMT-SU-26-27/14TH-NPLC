@@ -1675,6 +1675,11 @@ export const id = {
       historyLead: "Semua Submit tim kamu selama lomba, dari yang terbaru. Run tidak masuk riwayat.",
       historyEmpty: "Tim kamu belum pernah Submit",
       back: "Kembali",
+      totalSubmits: "Total Submit",
+      totalProblems: "Soal dicoba",
+      totalAccepted: "Soal Accepted",
+      runtime: "Runtime (dtk)",
+      memory: "Memori (MB)",
     },
     waiting: {
       title: "Ruang tunggu",
