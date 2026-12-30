@@ -9,7 +9,14 @@ import type { CpSessionStatus } from "@/types/cp";
 // connection is up when the session changed since the page was rendered (`updatedAt`): a pause or start made before that
 // never reaches this device. One small read per connection: the callers decide by status, and refreshing the whole page
 // on every device at once is heavier.
-export function useCpSessionRealtime(competitionId: string, updatedAt: string | undefined, onStatus: (status: CpSessionStatus) => void) {
+// Supabase hands back an existing channel of the same name, even one still being removed. A listener that swaps places
+// with a page's own listener (the contest bar of the device screens) passes its own channelName.
+export function useCpSessionRealtime(
+  competitionId: string,
+  updatedAt: string | undefined,
+  onStatus: (status: CpSessionStatus) => void,
+  channelName = "cp-session",
+) {
   const latest = useRef({ updatedAt, onStatus });
   useEffect(() => {
     latest.current = { updatedAt, onStatus };
@@ -17,7 +24,7 @@ export function useCpSessionRealtime(competitionId: string, updatedAt: string | 
 
   useEffect(() => {
     return subscribeAuthed(
-      `cp-session:${competitionId}`,
+      `${channelName}:${competitionId}`,
       (channel) =>
         channel.on(
           "postgres_changes",
@@ -35,5 +42,5 @@ export function useCpSessionRealtime(competitionId: string, updatedAt: string | 
           });
       },
     );
-  }, [competitionId]);
+  }, [competitionId, channelName]);
 }

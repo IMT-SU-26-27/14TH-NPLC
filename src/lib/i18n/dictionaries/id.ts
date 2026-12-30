@@ -1599,6 +1599,7 @@ export const id = {
       blockedTitle: "Lomba sudah terbuka di tab lain",
       blockedLead: "Kerjakan lomba di satu tab saja. Pindah ke tab lain tercatat sebagai keluar dari halaman lomba.",
       useHere: "Pakai tab ini",
+      codeHint: "Kodemu tersimpan di browser ini, jadi ikut terbuka di tab yang kamu pakai.",
     },
     device: {
       blockedTitle: "Tim kamu sedang aktif di device lain",
@@ -1620,6 +1621,10 @@ export const id = {
       askAgain: "Minta izin lagi",
       useHere: "Pakai device ini lagi",
       dashboard: "Ke dasbor",
+      activeDevice: "Device aktif",
+      thisDevice: "Device ini",
+      requestValid: "Permintaan berlaku",
+      help: "Butuh bantuan? CP Competitive Programming · {name} ·",
       requestTitle: "Pindahkan lomba ke device lain?",
       requestLead: "{name} ingin memakai {device} untuk lomba. Kalau diizinkan, device ini langsung keluar dari halaman lomba.",
       requestCode: "Kode yang belum di-submit di device ini tidak ikut pindah. Submit atau salin dulu.",

@@ -12,14 +12,14 @@ import type { TeamDeviceGuardProps } from "@/types/team-device";
 // pages render hidden and inert behind a placeholder, so they neither flash nor remount once the check is in.
 // This is a screen, not the enforcement: Run and Submit are refused on the server for any other device.
 // The results page is outside the rule: every member reads the team's result on their own phone.
-export function TeamDeviceGuard({ competitionId, monitor, children }: TeamDeviceGuardProps) {
+export function TeamDeviceGuard({ competitionId, monitor, bar, children }: TeamDeviceGuardProps) {
   const onResult = usePathname().includes("/cp/result");
   const { state, movedAway, request, answer } = useTeamDevice(competitionId, !onResult);
 
   if (onResult) return children;
 
   if (state !== null && state.status !== "active" && state.status !== "off") {
-    return <TeamDeviceLockScreen state={state} movedAway={movedAway} onRequest={request} />;
+    return <TeamDeviceLockScreen state={state} movedAway={movedAway} onRequest={request} bar={bar} />;
   }
 
   const checking = state === null;

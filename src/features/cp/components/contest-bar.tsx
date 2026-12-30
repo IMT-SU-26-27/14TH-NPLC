@@ -24,8 +24,9 @@ export function ContestBar({ lang, context, view, round = "preliminary", disqual
   // Participants lose the leaderboard in the last 15 minutes; the link says so before they open it.
   const closed = session.leaderboard_frozen_at !== null;
 
-  const showProblems = view !== "waiting";
-  const showLeaderboard = view !== "waiting" || session.status === "paused";
+  // The device and tab screens ("locked") stand in for the contest pages, so they link to none of them.
+  const showProblems = view !== "waiting" && view !== "locked";
+  const showLeaderboard = showProblems || (view === "waiting" && session.status === "paused");
   const onProblems = view === "problems" || view === "problem";
   const onLeaderboard = view === "leaderboard";
   const navClass = (active: boolean) =>
