@@ -20,13 +20,13 @@ values
    'Lomba pemrograman individu atau tim (maks. 3 orang). Selesaikan soal algoritmik yang dinilai otomatis.',
    'A programming contest for individuals or teams of up to 3. Solve algorithmic problems with automatic judging.',
    true, 1, 100000, 1, 3, 20,
-   'bank_transfer', '003202798281', 'Angga Dhammika Jaya', 'https://canva.link/twibbonnplcxiv',
+   'bank_transfer', '003202798281', 'Angga Dhammika Jaya', 'https://canva.link/jk12gtgunihy1me',
    '2026-11-10 00:00:00+07', '2027-01-10 23:59:59+07', null),
   ('logic-rally-games', 'Logic Rally Games', 'logic',
    'Rally beregu dengan beberapa pos logika, fisik dan digital. Kumpulkan poin di setiap pos dan bersaing di leaderboard.',
    'A team rally with several logic posts, physical and digital. Collect points at every post and climb the leaderboard.',
    true, 2, 100000, 3, 3, 35,
-   'bank_transfer', '003202798281', 'Angga Dhammika Jaya', 'https://canva.link/twibbonnplcxiv',
+   'bank_transfer', '003202798281', 'Angga Dhammika Jaya', 'https://canva.link/jk12gtgunihy1me',
    '2026-11-10 00:00:00+07', '2027-01-10 23:59:59+07', null)
 on conflict (slug) do update set
   name = excluded.name,
