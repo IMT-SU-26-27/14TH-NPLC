@@ -45,6 +45,16 @@ export async function getOwnCpAccess() {
   return data?.[0] ?? null;
 }
 
+export async function countTeamMembers(registrationId: string): Promise<number> {
+  const supabase = await createSupabaseServerClient();
+  const { count } = await supabase
+    .from("registration_members")
+    .select("id", { count: "exact", head: true })
+    .eq("registration_id", registrationId)
+    .throwOnError();
+  return count ?? 0;
+}
+
 // The CP competition the signed-in user plays in (participants), or the first CP competition (admins).
 // RLS keeps participants to their own accepted team and its competition.
 export async function getContestContext(isAdmin: boolean): Promise<ContestContext | null> {

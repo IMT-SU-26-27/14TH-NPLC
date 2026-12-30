@@ -18,6 +18,12 @@ export function formatDateTime(value: string | null, lang: Locale): string {
   return `${formatted} WIB`;
 }
 
+// "Senin, 18 Januari 2027 · 09.00 WIB"
+export function formatEventStart(value: string, lang: Locale): string {
+  const date = new Intl.DateTimeFormat(INTL_LOCALE[lang], { dateStyle: "full", timeZone: "Asia/Jakarta" }).format(new Date(value));
+  return `${date} · ${formatWibTime(value, lang)} WIB`;
+}
+
 // Date and time of an event on two lines, e.g. "10 Nov 2026" and "14.32 WIB".
 export function formatDateTimeParts(value: string, lang: Locale): { date: string; time: string } {
   const at = new Date(value);
@@ -36,6 +42,15 @@ export function formatWibTime(value: string, lang: Locale): string {
   return new Intl.DateTimeFormat(INTL_LOCALE[lang], { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" }).format(
     new Date(value),
   );
+}
+
+// A clock with whole days shown apart, e.g. "3 hari 04:59:58". The no-break space keeps the number with its unit.
+export function formatCountdown(seconds: number, lang: Locale): string {
+  const days = Math.floor(seconds / 86400);
+  const clock = formatClock(seconds % 86400);
+  if (days === 0) return clock;
+  const unit = lang === "id" ? "hari" : days === 1 ? "day" : "days";
+  return `${days}\u00a0${unit} ${clock}`;
 }
 
 // With seconds and without the zone label, e.g. "10.38.02" (id) / "10:38:02" (en).

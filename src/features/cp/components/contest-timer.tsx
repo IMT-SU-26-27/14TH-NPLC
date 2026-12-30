@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { InfoIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatClock, formatWibTime } from "@/lib/format";
+import { formatClock, formatCountdown, formatWibTime } from "@/lib/format";
 import { finishContestIfTimeUp } from "@/lib/actions/cp-clock";
 import { useContestClosed } from "@/hooks/use-contest-closed";
 import { useCountdown } from "@/hooks/use-countdown";
@@ -66,7 +66,7 @@ export function ContestTimer({
     tip = scheduledStartAt
       ? t("cp.contest.timer.tooltipStart", { time: formatWibTime(scheduledStartAt, lang) })
       : t("cp.contest.timer.tooltipUnscheduled");
-    value = scheduledStartAt ? (left === null ? null : formatClock(left)) : t("cp.contest.timer.notScheduled");
+    value = scheduledStartAt ? (left === null ? null : formatCountdown(left, lang)) : t("cp.contest.timer.notScheduled");
   } else {
     label = t("cp.contest.timer.left");
     tip = endsAt ? t("cp.contest.timer.tooltipLive", { time: formatWibTime(endsAt, lang) }) : label;
