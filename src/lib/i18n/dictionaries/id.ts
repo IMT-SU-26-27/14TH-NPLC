@@ -641,6 +641,7 @@ export const id = {
     nextLabel: "Selanjutnya",
     nextCpHint: "Penyisihan online lewat website ini. Buka ruang tunggu sebelum lomba: halamannya masuk ke kontes sendiri saat panitia menekan Mulai.",
     nextCpLive: "Kontes sudah dibuka. Masuk lewat tombol Ke kontes.",
+    nextCpEnded: "Babak ini sudah selesai. Lihat infonya lewat tombol Ke kontes.",
     nextRallyHint: "Rally Games di Universitas Ciputra. QR tim muncul di sini saat hari-H, {date}.",
     nextRallyHintNoDate: "Rally Games di Universitas Ciputra. QR tim muncul di sini saat hari-H.",
     nextRallyLive: "Rally Games sedang berlangsung. Tunjukkan QR tim di bawah ke LO di setiap pos.",

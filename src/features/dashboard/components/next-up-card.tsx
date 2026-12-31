@@ -27,7 +27,7 @@ export function NextUpCard({ team, lang, event, mainEvent, contestStatus, rallyS
   // The Rally QR shows on the Rally day itself, which is not always the next date (e.g. while registration runs).
   const rallyDay = mainEvent ? formatDateRange(mainEvent.starts_on, mainEvent.ends_on, lang) : null;
   const hint = isCp
-    ? t(contestOpen ? "dashboard.nextCpLive" : "dashboard.nextCpHint")
+    ? t(contestStatus === "ended" ? "dashboard.nextCpEnded" : contestOpen ? "dashboard.nextCpLive" : "dashboard.nextCpHint")
     : rallyQrVisible(rallyStatus)
       ? t("dashboard.nextRallyLive")
       : rallyDay
