@@ -640,6 +640,7 @@ export const en: Dictionary = {
     nextLabel: "What's next",
     nextCpHint: "The preliminary round runs online on this site. Open the waiting room before the contest: it moves into the contest by itself when the committee presses Start.",
     nextCpLive: "The contest is open. Go in with the Go to contest button.",
+    nextCpEnded: "This round has ended. See the details with the Go to contest button.",
     nextRallyHint: "Rally Games at Universitas Ciputra. Your team QR appears here on the day, {date}.",
     nextRallyHintNoDate: "Rally Games at Universitas Ciputra. Your team QR appears here on the day.",
     nextRallyLive: "Rally Games is running. Show the team QR below to the LO at every post.",
