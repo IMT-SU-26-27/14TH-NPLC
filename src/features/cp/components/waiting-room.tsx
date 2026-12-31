@@ -1,15 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CircleCheckIcon, ClockIcon, LogOutIcon, TimerIcon } from "lucide-react";
+import { CircleCheckIcon, ClockIcon, HistoryIcon, LogOutIcon, TimerIcon } from "lucide-react";
 import { toast } from "sonner";
 import { formatClock, formatCountdown, formatEventStart } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useCountdown } from "@/hooks/use-countdown";
 import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
 import { useServerClockOffset } from "@/hooks/use-server-clock-offset";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { WaitingFacts } from "@/features/cp/components/waiting-facts";
 import type { WaitingRoomProps } from "@/types/cp";
@@ -104,6 +107,17 @@ export function WaitingRoom({
           teamName={teamName}
           memberCount={memberCount}
         />
+        {/* Admins preview this page without a team, so they have no history. */}
+        {ended && memberCount !== null && (
+          <Link
+            href={href("/cp/result/submissions")}
+            prefetch={false}
+            className={cn(buttonVariants({ variant: "outline", size: "lg" }), "bg-card mt-1 h-11 w-full sm:h-9 sm:w-auto")}
+          >
+            <HistoryIcon />
+            {t("cp.result.historyButton")}
+          </Link>
+        )}
       </CardContent>
     </Card>
   );

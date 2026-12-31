@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { notFound, redirect } from "next/navigation";
 import { CodeIcon } from "lucide-react";
 import { requireUser } from "@/lib/data/auth";
-import { countTeamMembers, getContestContext, getCpTeamResult, getFinalistPicks, getLeaderboard, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
+import { countTeamMembers, getContestContext, getCpTeamResult, getFinalistPicks, getLeaderboard, getPreliminaryStanding, getTeamStanding, listContestProblems, listLeaderboardProblems } from "@/lib/data/cp";
 import { getT } from "@/lib/i18n/get-dictionary";
 import { localePath } from "@/lib/i18n/config";
 import { resolveLang } from "@/lib/i18n/server";
@@ -104,10 +104,17 @@ export async function ContestResult({ lang }: LangProps) {
   // Nothing to show any more (announcement hidden, contest started again), or the final is on: the proxy knows where to.
   const qualified = result.qualification === "qualified";
   if (!result.qualification || (qualified && context.session.status === "live")) redirect(localePath(lang, "/cp"));
+  const standing = await getPreliminaryStanding(context);
   return (
     <>
       <CpContestRefresh competitionId={context.competitionId} updatedAt={context.session.updated_at} />
-      <QualificationResult lang={lang} teamName={result.teamName} qualified={qualified} />
+      <QualificationResult
+        lang={lang}
+        teamName={result.teamName}
+        qualified={qualified}
+        standing={standing}
+        showStandings={context.session.status === "ended" && context.session.round === "preliminary"}
+      />
     </>
   );
 }
