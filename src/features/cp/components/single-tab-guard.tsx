@@ -7,7 +7,7 @@ import { useSingleTab } from "@/hooks/use-single-tab";
 import { localePath } from "@/lib/i18n/config";
 import { cn } from "@/lib/utils";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { DeviceGate } from "@/features/cp/components/device-gate";
+import { DeviceGate } from "@/components/shared/device-gate";
 import type { SingleTabGuardProps } from "@/types/team-device";
 
 // Shown instead of the contest pages in every tab but the active one. The page, the device lock and the
@@ -20,6 +20,7 @@ export function SingleTabGuard({ bar, children }: SingleTabGuardProps) {
 
   return (
     <DeviceGate
+      competitionType="competitive_programming"
       bar={bar}
       icon={<AppWindowIcon />}
       title={t("cp.tab.blockedTitle")}

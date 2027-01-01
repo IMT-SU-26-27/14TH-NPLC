@@ -289,15 +289,16 @@ The rules are those of the Programming guidebook (sections 06, 08 and 11). The d
 
 ## One device per team
 
-Kenneth (26 Nov 2026): only one device of a team may use the contest website; Rally Games uses the same rule (20 Nov meeting notes B1a). Built for the CP pages; the Rally participant pages get the same guard once they exist.
+Kenneth (26 Nov 2026): only one device of a team may use the contest website; Rally Games uses the same rule (20 Nov meeting notes B1a). Built for the CP pages, and since January 2027 also the Nusantara War team pages.
 
 - A device is one browser, identified by a random id in the httpOnly `nplc_device` cookie, so tabs of one browser count as one device whoever is signed in. Clearing site data or a private window is a new device.
-- The rule starts with the contest. While the session is `scheduled` every device may open the waiting room and none checks in (`ContestAccessGate`), so looking at the countdown never holds the team.
+- The rule starts with the contest. While the session is `scheduled` every device may open the waiting room and none checks in (`ContestAccessGate`), so looking at the countdown never holds the team. In Nusantara War it starts as soon as the teams are loaded into the game (`NwDeviceGate`).
+- In Nusantara War a phone whose screen is off for 90 s counts as offline too, so a teammate who opens the page then gets in without asking. The participant pages only read, so nothing is refused on the server there.
 - The first device of a team to open a contest page after the start holds the team. Another device sees a lock screen and can ask; the active device gets a dialog and approves or rejects. On approval the old device is locked out. One request at a time.
 - A request not answered within 60 s expires. A holder silent for 90 s (its heartbeat is every 10 s, and immediately when the tab becomes visible) is offline, and the next device takes over without asking.
 - Run and Submit check `team_device_allows` on the server; the lock screen alone is not the enforcement. The page content is still part of the server response, so this is a barrier and a log, not a guarantee: supervision on Zoom still applies.
 - The leave-the-page monitor runs only on the active device, so a locked device never adds warnings to its team.
-- Admin → CP → Activity shows each team's device with Online/Offline, a Reset per team, the last 20 events and the `single_device` switch (off lets every device in, as before the rule).
+- Admin → CP → Activity, and Admin → Rally → Nusantara War for the Rally, show each team's device with Online/Offline, a Reset per team, the last 20 events and the `single_device` switch (off lets every device in, as before the rule).
 
 ## Leaderboard freeze at the end
 

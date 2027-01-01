@@ -70,7 +70,7 @@ Catatan: QR tim di dasbor hanya tampil saat sesi Rally lama dibuka ([session-vis
 - [ ] Uji beban yang sama di server yang dipakai saat lomba
 - [x] Coba satu permainan penuh (4 ronde) di nplc14, 25 Desember 2026
 - [ ] Screenshot tiap layar di PR #155
-- [ ] Satu device per tim untuk halaman Rally. Untuk CP sudah ada, lihat 3.2
+- [x] Satu device per tim untuk halaman Nusantara War, sama seperti CP: [nw-device-gate.tsx](../src/features/nusantara-war/components/nw-device-gate.tsx), reset dan saklarnya di `/admin/rally/nusantara-war`
 - [ ] Scan QR di iPhone Safari dan di ruangan redup
 
 ## 2. Rally lama (poin per pos)

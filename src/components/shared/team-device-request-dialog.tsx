@@ -14,12 +14,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Spinner } from "@/components/ui/spinner";
-import { DeviceRequestCountdown } from "@/features/cp/components/device-request-countdown";
+import { DeviceRequestCountdown } from "@/components/shared/device-request-countdown";
 import type { TeamDeviceRequestDialogProps } from "@/types/team-device";
 
 // On the active device when another device of the team asks to take over. It stays open until answered or until the
 // request expires (the guard then unmounts it); Escape does not dismiss it, so the answer is always a choice.
-export function TeamDeviceRequestDialog({ state, onAnswer }: TeamDeviceRequestDialogProps) {
+export function TeamDeviceRequestDialog({ competitionType, state, onAnswer }: TeamDeviceRequestDialogProps) {
   const { t } = useI18n();
   const [pending, setPending] = useState<"approve" | "reject" | null>(null);
 
@@ -41,10 +41,12 @@ export function TeamDeviceRequestDialog({ state, onAnswer }: TeamDeviceRequestDi
             })}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <p className="flex items-start gap-2 text-sm">
-          <TriangleAlertIcon aria-hidden className="text-warning mt-0.5 size-4 shrink-0" />
-          {t("cp.device.requestCode")}
-        </p>
+        {competitionType === "competitive_programming" && (
+          <p className="flex items-start gap-2 text-sm">
+            <TriangleAlertIcon aria-hidden className="text-warning mt-0.5 size-4 shrink-0" />
+            {t("cp.device.requestCode")}
+          </p>
+        )}
         <div className="flex items-center justify-between gap-4 border-t pt-3">
           <p className="text-muted-foreground text-xs">{t("cp.device.requestTimeout")}</p>
           <DeviceRequestCountdown requestAt={state.requestAt} label={t("cp.device.requestValid")} className="shrink-0 text-base" />

@@ -16,7 +16,7 @@ import { FocusFilters } from "@/features/cp/components/focus-filters";
 import { FocusKindBadge } from "@/features/cp/components/focus-kind-badge";
 import { FocusWarningsBadge } from "@/features/cp/components/focus-warnings-badge";
 import { StillAwayBadge } from "@/features/cp/components/still-away-badge";
-import { TeamDevicesCard } from "@/features/cp/components/team-devices-card";
+import { TeamDevicesCard } from "@/components/shared/team-devices-card";
 import type { AdminFocusSectionProps, FocusFilters as Filters } from "@/types/cp";
 import type { Locale } from "@/types/i18n";
 

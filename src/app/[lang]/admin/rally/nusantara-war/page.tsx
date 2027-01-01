@@ -4,6 +4,7 @@ import { getT } from "@/lib/i18n/get-dictionary";
 import { resolveLang } from "@/lib/i18n/server";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NwAdminHeader } from "@/features/nusantara-war/components/nw-admin-header";
+import { NwAdminDevicesSection } from "@/features/nusantara-war/components/nw-admin-devices-section";
 import { NwAdminSection } from "@/features/nusantara-war/components/nw-admin-section";
 import type { LangPageProps } from "@/types/i18n";
 
@@ -20,6 +21,9 @@ export default async function AdminNusantaraWarPage({ params }: LangPageProps) {
       <NwAdminHeader lang={lang} current="game" />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <NwAdminSection lang={lang} />
+      </Suspense>
+      <Suspense fallback={<Skeleton className="h-96" />}>
+        <NwAdminDevicesSection lang={lang} />
       </Suspense>
     </div>
   );

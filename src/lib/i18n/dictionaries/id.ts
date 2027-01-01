@@ -1625,7 +1625,7 @@ export const id = {
       activeDevice: "Device aktif",
       thisDevice: "Device ini",
       requestValid: "Permintaan berlaku",
-      help: "Butuh bantuan? CP Competitive Programming · {name} ·",
+      help: "Butuh bantuan? CP {label} · {name} ·",
       requestTitle: "Pindahkan lomba ke device lain?",
       requestLead: "{name} ingin memakai {device} untuk lomba. Kalau diizinkan, device ini langsung keluar dari halaman lomba.",
       requestCode: "Kode yang belum di-submit di device ini tidak ikut pindah. Submit atau salin dulu.",
