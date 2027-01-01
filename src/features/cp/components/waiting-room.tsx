@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { CircleCheckIcon, ClockIcon, LogOutIcon, TimerIcon } from "lucide-react";
 import { toast } from "sonner";
 import { formatClock, formatCountdown, formatEventStart } from "@/lib/format";
@@ -8,6 +7,7 @@ import { useCountdown } from "@/hooks/use-countdown";
 import { useCpSessionRealtime } from "@/hooks/use-cp-session-realtime";
 import { useI18n } from "@/hooks/use-i18n";
 import { useServerClockOffset } from "@/hooks/use-server-clock-offset";
+import { useSpreadRefresh } from "@/hooks/use-spread-refresh";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -30,7 +30,7 @@ export function WaitingRoom({
   memberCount,
   aside,
 }: WaitingRoomProps) {
-  const router = useRouter();
+  const { refresh } = useSpreadRefresh();
   const { t, href, lang } = useI18n();
   const offset = useServerClockOffset();
   const left = useCountdown(status === "scheduled" ? scheduledStartAt : null, offset);
@@ -43,7 +43,8 @@ export function WaitingRoom({
       // The finalists were announced (or hidden again): the proxy picks the results page or this one.
       window.location.replace(href("/cp"));
     } else {
-      router.refresh();
+      // A new schedule or the end reaches every waiting device in the same second, and nobody has to act on it at once.
+      refresh();
     }
   });
 
