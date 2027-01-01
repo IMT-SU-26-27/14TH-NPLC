@@ -73,7 +73,8 @@ begin
     raise exception 'FAILED: the freeze keeps the tests passed (got %)', v_tests;
   end if;
 
-  -- The final: archives the standings, then starts everyone at 0.
+  -- The final: archives the standings with the disqualified team last, then starts everyone at 0.
+  update public.registrations set disqualification_reason = 'Test' where id = t[2];
   update public.cp_sessions set status = 'ended' where competition_id = c;
   select leader_id into u from public.registrations where id = t[1];
   update public.profiles set role = 'admin' where id = u;
@@ -81,7 +82,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
   perform public.cp_start_final(c);
   select array_agg(team_name order by rank) into v_order from public.cp_round_results where competition_id = c;
-  if v_order is distinct from v_names then
+  if v_order is distinct from array_remove(v_names, 'D solved slow') || 'D solved slow'::text then
     raise exception 'FAILED: order of the preliminary (got %)', v_order;
   end if;
   if (select tests_passed from public.cp_scores where registration_id = t[1]) <> 0 then
