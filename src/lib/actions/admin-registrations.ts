@@ -108,6 +108,13 @@ export async function updateTeamSchool(_prev: FormState, formData: FormData): Pr
   return successState("admin.detail.schoolSaved");
 }
 
+// The hall's screen and the contest pages read again who is disqualified only when the session changes. Without this the
+// hall keeps showing a disqualified team. Only while live: every other status change reloads them by itself.
+async function refreshContestScreens(competitionId: string) {
+  const supabase = await createSupabaseServerClient();
+  await supabase.from("cp_sessions").update({ updated_at: new Date().toISOString() }).eq("competition_id", competitionId).eq("status", "live");
+}
+
 // Disqualifies an accepted team with a reason it reads on its dashboard. Results are kept; it can be lifted.
 export async function disqualifyTeam(_prev: FormState, formData: FormData): Promise<FormState> {
   if (!(await isAdmin())) return errorState(NOT_ADMIN);
@@ -122,10 +129,11 @@ export async function disqualifyTeam(_prev: FormState, formData: FormData): Prom
     .from("registrations")
     .update({ disqualification_reason: parsed.data.reason })
     .eq("id", parsed.data.registrationId)
-    .select("id");
+    .select("competition_id");
   if (error) return errorState(databaseErrorMessage(error));
   if (saved.length === 0) return errorState("errors.teamRemoved");
 
+  await refreshContestScreens(saved[0].competition_id);
   refresh();
   return successState("admin.detail.disqualified");
 }
@@ -136,9 +144,14 @@ export async function liftDisqualification(registrationId: string): Promise<Acti
   if (!id.success) return { ok: false, message: "errors.invalidRequest" };
 
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("registrations").update({ disqualification_reason: null }).eq("id", id.data);
+  const { data: saved, error } = await supabase
+    .from("registrations")
+    .update({ disqualification_reason: null })
+    .eq("id", id.data)
+    .select("competition_id");
   if (error) return { ok: false, message: databaseErrorMessage(error) };
 
+  if (saved.length > 0) await refreshContestScreens(saved[0].competition_id);
   refresh();
   return { ok: true, data: undefined, message: "admin.detail.disqualificationLifted" };
 }
