@@ -9,13 +9,13 @@ import { cn } from "@/lib/utils";
 import { localePath } from "@/lib/i18n/config";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
-import { DeviceFact } from "@/features/cp/components/device-fact";
-import { DeviceGate } from "@/features/cp/components/device-gate";
-import { DeviceRequestCountdown } from "@/features/cp/components/device-request-countdown";
+import { DeviceFact } from "@/components/shared/device-fact";
+import { DeviceGate } from "@/components/shared/device-gate";
+import { DeviceRequestCountdown } from "@/components/shared/device-request-countdown";
 import type { TeamDeviceLockScreenProps } from "@/types/team-device";
 
 // Shown instead of the contest pages on a device that does not hold its team.
-export function TeamDeviceLockScreen({ state, movedAway, onRequest, bar }: TeamDeviceLockScreenProps) {
+export function TeamDeviceLockScreen({ competitionType, state, movedAway, onRequest, bar }: TeamDeviceLockScreenProps) {
   const { t, lang } = useI18n();
   const [pending, setPending] = useState(false);
 
@@ -53,6 +53,7 @@ export function TeamDeviceLockScreen({ state, movedAway, onRequest, bar }: TeamD
 
   return (
     <DeviceGate
+      competitionType={competitionType}
       bar={bar}
       icon={view.icon}
       title={t(view.title)}

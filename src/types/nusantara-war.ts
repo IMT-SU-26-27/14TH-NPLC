@@ -206,6 +206,7 @@ export type NwAdminCorrections = { corrections: NwAdminCorrection[]; teams: NwOp
 
 // ----- Component props -----
 
+export type NwDeviceGateProps = { children: ReactNode };
 export type NwClockProps = { clock: NwClock; size?: "default" | "lg" };
 export type NwAdminHeaderProps = { lang: Locale; current: "game" | "events" | "content" | "corrections" };
 export type NwLeaderboardCardProps = { mode: NwLeaderboardMode; freezeMin: number };

@@ -5,9 +5,9 @@ import { Card, CardContent } from "@/components/ui/card";
 import type { DeviceGateProps } from "@/types/team-device";
 
 // Layout of the screens that stand in for the contest pages: another device holds the team, or another tab is open.
-export function DeviceGate({ bar, icon, title, lead, children, actions, hint }: DeviceGateProps) {
+export function DeviceGate({ competitionType, bar, icon, title, lead, children, actions, hint }: DeviceGateProps) {
   const { t } = useI18n();
-  const contact = contactFor("competitive_programming");
+  const contact = contactFor(competitionType);
 
   return (
     <>
@@ -32,7 +32,7 @@ export function DeviceGate({ bar, icon, title, lead, children, actions, hint }: 
             <p className="text-muted-foreground flex items-start gap-2 text-[13px] sm:text-sm">
               <PhoneIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
               <span>
-                {t("cp.device.help", { name: contact.name })}{" "}
+                {t("cp.device.help", { label: contact.label, name: contact.name })}{" "}
                 <a
                   href={whatsappUrl(contact.whatsapp)}
                   target="_blank"

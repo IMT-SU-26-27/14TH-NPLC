@@ -4,7 +4,7 @@ import { resolveLang } from "@/lib/i18n/server";
 import { ContestFocusMonitor } from "@/features/cp/components/contest-focus-monitor";
 import { LockedContestBar } from "@/features/cp/components/locked-contest-bar";
 import { SingleTabGuard } from "@/features/cp/components/single-tab-guard";
-import { TeamDeviceGuard } from "@/features/cp/components/team-device-guard";
+import { TeamDeviceGuard } from "@/components/shared/team-device-guard";
 import type { ContestAccessGateProps } from "@/types/team-device";
 
 // Participants get one contest tab per browser and, once their team's contest has started, the one-device-per-team lock
@@ -22,6 +22,7 @@ export async function ContestAccessGate({ params, children }: ContestAccessGateP
       {access && access.session_status !== "scheduled" ? (
         <TeamDeviceGuard
           competitionId={access.competition_id}
+          competitionType="competitive_programming"
           monitor={<ContestFocusMonitor live={access.session_status === "live"} />}
           bar={bar}
         >

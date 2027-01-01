@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { z } from "zod";
+import type { CompetitionType } from "@/types/competition";
 import type { Database } from "@/types/database";
 import type { ContestContext } from "@/types/cp";
 import type { LangPageProps, Locale } from "@/types/i18n";
@@ -26,10 +27,11 @@ export type TeamDeviceState = {
 
 export type TeamDeviceGuardProps = {
   competitionId: string;
+  competitionType: CompetitionType;
   // Rendered only while this device holds the team (the leave-the-page monitor).
-  monitor: ReactNode;
+  monitor?: ReactNode;
   // The contest bar of the lock screen.
-  bar: ReactNode;
+  bar?: ReactNode;
   children: ReactNode;
 };
 
@@ -44,11 +46,13 @@ export type SingleTabGuardProps = {
 };
 
 export type TeamDeviceRequestDialogProps = {
+  competitionType: CompetitionType;
   state: TeamDeviceState;
   onAnswer: (approve: boolean) => Promise<void>;
 };
 
 export type TeamDeviceLockScreenProps = {
+  competitionType: CompetitionType;
   state: TeamDeviceState;
   // This browser held the team earlier in this visit and lost it.
   movedAway: boolean;
@@ -57,6 +61,8 @@ export type TeamDeviceLockScreenProps = {
 };
 
 export type DeviceGateProps = {
+  // Whose contact person the help line names.
+  competitionType: CompetitionType;
   bar: ReactNode;
   icon: ReactNode;
   title: string;

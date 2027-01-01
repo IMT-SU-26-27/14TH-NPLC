@@ -10,7 +10,7 @@ function personName(person: TeamDevicePerson): string | null {
   return person ? person.full_name.trim() || person.email : null;
 }
 
-// Admin -> CP -> Activity: the rule switch, each team's active device and the latest changes (RLS: admins only).
+// For TeamDevicesCard: the rule switch, each team's active device and the latest changes (RLS: admins only).
 export async function getAdminTeamDevices(competitionId: string): Promise<AdminTeamDevices> {
   const supabase = await createSupabaseServerClient();
   const [competition, devices, events] = await Promise.all([

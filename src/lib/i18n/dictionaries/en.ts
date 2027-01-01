@@ -1624,7 +1624,7 @@ export const en: Dictionary = {
       activeDevice: "Active device",
       thisDevice: "This device",
       requestValid: "Request valid for",
-      help: "Need help? CP Competitive Programming · {name} ·",
+      help: "Need help? CP {label} · {name} ·",
       requestTitle: "Move the contest to another device?",
       requestLead: "{name} wants to use {device} for the contest. If you allow it, this device leaves the contest page right away.",
       requestCode: "Code that isn't submitted on this device won't move. Submit or copy it first.",

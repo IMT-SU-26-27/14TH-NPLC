@@ -7,11 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { SingleDeviceSwitch } from "@/features/cp/components/single-device-switch";
-import { TeamDeviceResetButton } from "@/features/cp/components/team-device-reset-button";
+import { SingleDeviceSwitch } from "@/components/shared/single-device-switch";
+import { TeamDeviceResetButton } from "@/components/shared/team-device-reset-button";
 import type { TeamDevicesCardProps } from "@/types/team-device";
 
-// Admin -> CP -> Activity: which device holds each team, a reset per team, the rule switch and the latest changes.
+// Admin -> CP -> Activity and Admin -> Rally -> Nusantara War: which device holds each team, a reset per team, the rule
+// switch and the latest changes.
 export async function TeamDevicesCard({ competitionId, lang }: TeamDevicesCardProps) {
   const t = getT(lang);
   const { singleDevice, devices, events } = await getAdminTeamDevices(competitionId);
