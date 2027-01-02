@@ -89,6 +89,7 @@ The schema is defined in [`supabase/migrations/`](../supabase/migrations/). Star
 | `20261226160000_nw_shorter_game_keeps_investments.sql` | `nw_save_settings` refuses to end the game at a round already converted while teams still hold investments (`investments_not_converted`), because only the last round always pays them out |
 | `20261226170000_nw_item_names_unique.sql` | Item names are unique (case and outer spaces ignored), so a new item sent again after a lost answer is refused instead of made twice |
 | `20261227100000_cp_results_after_contest.sql` | Participants read the preliminary's final standings again once the finalists are announced (`private.cp_participant_leaderboard`), and `cp_problem_names` gives them the problem names of a finished round. Checked by `supabase/tests/cp-results-after-contest.sql` |
+| `20270102100000_cp_archived_rank_without_disqualified.sql` | `cp_start_final` archives disqualified teams last, so a team keeps the rank it read before the final was prepared. Checked by `supabase/tests/cp-tie-break.sql` |
 
 Where migrations are applied, and how each database keeps track:
 
